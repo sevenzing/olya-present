@@ -2,7 +2,14 @@ node_modules/
 dist/
 .DS_Store
 .next/
-output/
-.local/
 .env*
+*.local*
 !.env.example
+
+output/
+scripts/
+reports/
+source/
+references/
+assets
+config

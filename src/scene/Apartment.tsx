@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Bounds, Environment, OrbitControls, useGLTF } from '@react-three/drei';
+import { Bounds, Environment, OrbitControls, Outlines, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { objects, type InteractiveObject } from '../game/quests';
+import { OBJECT_HIGHLIGHT_MODE } from './highlight-config';
 
 type HitArea = {
   object: InteractiveObject;
   position: THREE.Vector3;
   size: THREE.Vector3;
   outlineSize: THREE.Vector3;
+  meshes: THREE.Mesh[];
 };
 
-function ObjectOutline({ area }: { area: HitArea }) {
+function BoundsHighlight({ area }: { area: HitArea }) {
   const outline = useMemo(() => {
     const proxyGeometry = new THREE.BoxGeometry(1, 1, 1);
     const geometry = new THREE.EdgesGeometry(proxyGeometry);
@@ -41,6 +43,53 @@ function ObjectOutline({ area }: { area: HitArea }) {
       material={outline.material}
       renderOrder={2}
     />
+  );
+}
+
+function OutlineMesh({ source }: { source: THREE.Mesh }) {
+  const mesh = useMemo(() => {
+    source.updateWorldMatrix(true, false);
+    const highlightedMesh = source.clone(false);
+    highlightedMesh.material = new THREE.MeshBasicMaterial({
+      colorWrite: false,
+      depthTest: true,
+      depthWrite: false,
+    });
+    highlightedMesh.matrix.copy(source.matrixWorld);
+    highlightedMesh.matrixAutoUpdate = false;
+    return highlightedMesh;
+  }, [source]);
+
+  useEffect(
+    () => () => {
+      const material = mesh.material;
+      if (Array.isArray(material)) material.forEach((entry) => entry.dispose());
+      else material.dispose();
+    },
+    [mesh],
+  );
+
+  return (
+    <primitive object={mesh}>
+      <Outlines
+        color="white"
+        opacity={0.95}
+        thickness={3}
+        angle={0}
+        toneMapped={false}
+        renderOrder={3}
+      />
+    </primitive>
+  );
+}
+
+function ObjectSilhouette({ area }: { area: HitArea }) {
+  return (
+    <group>
+      {area.meshes.map((mesh) => (
+        <OutlineMesh key={mesh.uuid} source={mesh} />
+      ))}
+    </group>
   );
 }
 
@@ -101,22 +150,36 @@ function ApartmentModel({
   }, [clone]);
   const interactables = useMemo(() => {
     clone.updateMatrixWorld(true);
-    const grouped = new Map<string, { object: InteractiveObject; box: THREE.Box3 }>();
+    const grouped = new Map<
+      string,
+      { object: InteractiveObject; box: THREE.Box3; meshes: Set<THREE.Mesh> }
+    >();
     for (const [node, object] of map) {
       let entry = grouped.get(object.id);
       if (!entry) {
-        entry = { object, box: new THREE.Box3() };
+        entry = { object, box: new THREE.Box3(), meshes: new Set() };
         grouped.set(object.id, entry);
       }
       entry.box.expandByObject(node);
+      node.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) entry.meshes.add(child as THREE.Mesh);
+      });
     }
-    return [...grouped.values()].flatMap(({ object, box }) => {
+    return [...grouped.values()].flatMap(({ object, box, meshes }) => {
       if (box.isEmpty()) return [];
       const outlineSize = box.getSize(new THREE.Vector3());
       const size = outlineSize.clone();
       const padding = object.hitPadding ?? 0.04;
       size.addScalar(padding * 2);
-      return [{ object, position: box.getCenter(new THREE.Vector3()), size, outlineSize }];
+      return [
+        {
+          object,
+          position: box.getCenter(new THREE.Vector3()),
+          size,
+          outlineSize,
+          meshes: [...meshes],
+        },
+      ];
     });
   }, [clone, map]);
   const [hovered, setHovered] = useState<HitArea | null>(null);
@@ -212,7 +275,12 @@ function ApartmentModel({
           />
         </mesh>
       ))}
-      {hovered && <ObjectOutline area={hovered} />}
+      {hovered &&
+        (OBJECT_HIGHLIGHT_MODE === 'outline' ? (
+          <ObjectSilhouette area={hovered} />
+        ) : (
+          <BoundsHighlight area={hovered} />
+        ))}
     </group>
   );
 }

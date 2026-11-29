@@ -1,0 +1,98 @@
+# Product brief
+
+## Purpose
+
+Creator name is Lev/Лев.
+
+Create a memorable birthday gift for Olya, the Lev's wife, by involving her friends in a playful mix of online game content and real-life activities at a birthday gathering in their home.
+
+The virtual apartment is a familiar map of the real home. Guests help Olya solve quests that connect to the apartment, household objects, personal details, and the friends themselves. The quests lead her toward the real gift.
+
+## Intended experience
+
+The game is shown on a computer connected to the TV. Friends join the shared session from their phones through a QR code. They become “agents” who help Olya, the main player, solve quests. The host has a separate admin view on a phone to manage the session. Human answer review is out of scope for v1.
+
+After the guests join, Olya starts the game. A short, playful introduction frames her husband as the villain who has stolen her present. Present it as a character dialogue: a warm text panel sits at the bottom center, with static illustrated portraits of Olya on the left and the villain on the right. The same dialogue presentation returns after brewing coffee for the villain's ending lines. Dialogue is advanced using a mouse control. Keep the introduction light and brief.
+
+The player-facing interface and all quest text should be in Russian.
+
+Olya explores a 3D recreation of the apartment. Interactive objects have a familiar, Sims-inspired menu with an incidental “Inspect” action and a primary action to start or continue a quest. “Inspect” displays a short flavor message; it is not itself a quest.
+
+Room access uses closed doors and fog of war. The main big-room is visible and interactive from the start. Other rooms are initially hidden and their objects cannot be clicked. Opening an interior door reveals that room and enables its objects. The apartment exit door is permanently closed.
+
+## Roles and devices
+
+- **Olya / player:** plays on the large TV display and performs the real-world tasks.
+- **Friends / agents:** join on their phones and reveal or provide information that helps Olya.
+- **Host / admin:** manages the session from a phone. In v1, answers are checked automatically and there is no answer-review workflow.
+
+The TV view and phone views serve different roles. Agent instructions should be private to the agent's phone and communicated to Olya verbally; agents should be told not to show Olya their phone screen unless a task explicitly calls for it.
+
+## Quest flow
+
+1. Each guest enters their name and joins the session. The game automatically assigns a free `agent-####` identity from the configured pool and displays it near the top of their phone screen.
+2. Olya starts the game and sees the introduction.
+3. Olya explores the apartment and chooses an interactive object.
+4. The quest window shows the assigned agent's identity (`agent-####`) and a task-opening code (`show-####`), but no task text.
+5. Olya tells the assigned agent the opening code. The agent enters it on their phone and sees the task instructions. Olya never sees the task text.
+6. The agent explains the task to Olya. Olya performs it and enters an answer in the abstract answer field. For a physical code answer, `aks-####` is one possible answer format, not a separate quest-finish step.
+7. In v1, answers are checked automatically. Numeric answers use configured accepted ranges; non-numeric answers use exact matching against one or more configured accepted variants. There is no host answer-review flow in v1.
+8. A completed quest awards one coffee bean.
+9. After all 11 required beans are collected, Olya interacts with the coffee machine to learn where the gift is and trigger the ending.
+
+Quest answer inputs should be abstract: the player should not be able to infer the answer from a field label or validation message. On a wrong answer, show `Упс! Кажется был введен неверный ответ. Попробуй еще раз через N секунд.` Use the same message immediately after the wrong answer and while the field is locked, with a live countdown for `N`. Lock only that quest's field for `min(number of other open quests × 15 seconds, 180 seconds)`. Olya can move to other open quests during the lock. If there are no other open quests, do not lock the field and allow an immediate retry.
+
+Use three distinct code families: `agent-####` identifies an agent, `show-####` opens a task for an agent, and `aks-####` is a code-format answer. Their four-digit values are randomly selected in advance and then predefined in configuration. Keep answers and opening codes out of browser-delivered bundles when the multiplayer backend is introduced. The agent code is an automatically assigned identity shown on the guest's phone, not an answer anyone needs to type. Guests enter their own names; the game assigns each a free identity from the pool. In an answer field expecting an `aks-####` value, lowercase the input and prepend `aks-` when the player enters exactly four digits.
+
+Quest themes include personal memory questions, looking for or counting something in the apartment, and tasks that involve a friend. The current 11 task ideas are listed in `docs/quests/quest-inventory.md`.
+
+## Cooperative puzzle example: hidden-wall maze
+
+Olya sees a square maze without its walls and navigates by choosing up, down, left, or right. Agents use the same task code to open a view that reveals part of the maze walls. They guide Olya verbally without showing her their screens. If Olya moves into a wall, show a brief collision animation and return her to the start.
+
+The maze is divided into 9 numbered/viewable parts. Assign parts in guest join order as evenly as possible: each agent gets `floor(9 / guest count)` parts, with the remainder given one by one to the earliest joiners. At the target of 7 guests, the first 2 get 2 parts each and the other 5 get 1. At the maximum of 9 guests, each gets 1. The actual maze layout and safe start/finish positions still need to be designed.
+
+## Progression and ending
+
+Coffee beans are the visible collectible. A quest completion awards one bean; the number of required beans comes from the quest set. The coffee machine is the final interaction and stays unavailable until the required beans are collected. Brewing coffee is the final game action and should lead into the ending and the real gift.
+
+Quests can be completed in any order. There are currently 11 planned quest rewards; each awards one coffee bean. Once all 11 beans are collected, the coffee machine becomes available and tells Olya where to find the real present. The coffee machine is an additional interactive object, not a twelfth quest.
+
+## Scale and attendance
+
+The current plan is 11 quests, a target of 7 guests, and a maximum of 9. The roster is known at game start because guests register before Olya starts. Shuffle the quest assignments pseudorandomly, then distribute them as evenly as possible over the agents in join order. Give the remainder to the earliest joiners. With 7 agents, the first 4 get 2 quests and the remaining 3 get 1 each; with 9, the first 2 get 2 and the remaining 7 get 1. This ensures every registered agent receives at least one quest when there is at least one guest.
+
+The quest inventory may grow later through configuration. The initial agent-code pool may contain reserve codes, but the session admits no more than 9 guests.
+
+## Product and technical direction
+
+- The experience is a shared, live session rather than the current single-browser save game.
+- The computer/TV is the main player display; friends and the host use phones.
+- The game needs a backend, persistent shared session state, and real-time communication. A database and WebSockets are the current architectural expectation; provider and deployment choices are open.
+- The app is being developed with Next.js, TypeScript, React, Three.js, React Three Fiber, and Drei.
+- The apartment remains a Blender-exported GLB and should be replaceable without rewriting quest logic.
+- The event happens at home, so game actions can intentionally cross into the physical apartment and social setting.
+- The player-facing interface and quest content are in Russian.
+
+## Confirmed direction
+
+- Make the birthday gift collaborative and connect online play to real-world activities.
+- Olya is the main player; friends are agents; the host has an admin role.
+- Use a TV-sized apartment game and phone-based guest/admin views.
+- Use quests, coffee-bean progression, and coffee brewing as the final action.
+- Use one reusable, mouse-driven character dialogue presentation for the opening and coffee-machine ending; static illustrated portraits flank a bottom-centered dialogue panel.
+- Keep quest instructions on the assigned agent's device and never show the task text to Olya.
+- Keep task text private to the assigned agent; automatically validate submitted answers in v1 without a host review interface.
+- Use configured four-digit codes with distinct prefixes: `agent-` for agent identity, `show-` to open a task, and `aks-` as a possible answer format.
+- Let quests run in any order and reveal the real gift location at the coffee machine after all 11 current quest rewards are collected.
+
+## Provisional details
+
+- The villain introduction and exact joke/dialogue.
+- The exact 3D maze layout and finish/start positions.
+
+## Open questions
+
+- Owner-only details still needed for final quest content are listed in `docs/owner-inputs.md`.
+
+Backend selection, identity/reconnect behavior, generated code values, and maze implementation are assigned to the agent tasks in `docs/plans/first-multiplayer-stage.md`, not left as questions for the owner.
