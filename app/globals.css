@@ -1,0 +1,656 @@
+:root {
+  font-family: 'Avenir Next', 'Trebuchet MS', sans-serif;
+  color: #48392f;
+  background: #eee8df;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+.game {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #eee8df;
+}
+.game canvas {
+  display: block;
+  cursor: grab;
+}
+.game canvas:active {
+  cursor: grabbing;
+}
+.topbar {
+  position: absolute;
+  top: 22px;
+  left: 24px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  pointer-events: none;
+}
+.topbar > * {
+  pointer-events: auto;
+}
+.brand,
+.bean-card {
+  display: flex;
+  align-items: center;
+  background: rgba(255, 252, 247, 0.94);
+  border: 1px solid rgba(120, 88, 65, 0.12);
+  box-shadow: 0 8px 28px #604a3514;
+  backdrop-filter: blur(14px);
+}
+.brand {
+  gap: 10px;
+  padding: 9px 16px 9px 10px;
+  border-radius: 18px;
+}
+.brand-icon {
+  height: 38px;
+  width: 38px;
+  border-radius: 13px;
+  background: #f5e5d1;
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+}
+.brand strong,
+.brand span,
+.bean-card strong,
+.bean-card span {
+  display: block;
+}
+.brand strong {
+  font-family: 'Avenir Next', 'Trebuchet MS', sans-serif;
+  font-size: 14px;
+}
+.brand span {
+  font-size: 11px;
+  color: #9b8879;
+  margin-top: 2px;
+}
+.bean-card {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 11px;
+  border-radius: 18px;
+  padding: 8px 16px;
+}
+.bean-icon {
+  height: 35px;
+  width: 35px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #f5ead9;
+  color: #ae7441;
+  font-size: 19px;
+}
+.bean-card strong {
+  font:
+    800 18px 'Avenir Next',
+    'Trebuchet MS',
+    sans-serif;
+  color: #594235;
+}
+.bean-card strong small {
+  font-size: 13px;
+  color: #a08e7e;
+}
+.bean-card span {
+  font-size: 10px;
+  color: #9b8879;
+}
+.bean-track {
+  width: 74px;
+  height: 5px;
+  background: #eee3d5;
+  border-radius: 8px;
+  margin-left: 4px;
+  overflow: hidden;
+}
+.bean-track i {
+  display: block;
+  height: 100%;
+  background: #cd9767;
+  border-radius: 8px;
+  transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.icon-button,
+.camera-dock button {
+  border: 0;
+  background: #fffcf7;
+  color: #725b49;
+  box-shadow: 0 6px 24px #604a3518;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.settings-btn {
+  margin-left: auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 15px;
+}
+.hint-pill {
+  position: absolute;
+  top: 99px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 30px;
+  background: #fffdf9db;
+  padding: 9px 15px;
+  color: #8a7563;
+  font-size: 12px;
+  box-shadow: 0 4px 18px #604a3510;
+  pointer-events: none;
+}
+.camera-dock {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 12px 7px 7px;
+  border-radius: 15px;
+  background: #fffdf9dc;
+  color: #8d7b6b;
+  font-size: 10px;
+  box-shadow: 0 5px 20px #604a3517;
+  white-space: nowrap;
+}
+.camera-dock button {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+.hover-label {
+  position: absolute;
+  left: 50%;
+  bottom: 83px;
+  transform: translateX(-50%);
+  border-radius: 11px;
+  background: #fffdf8;
+  padding: 9px 14px;
+  font-size: 12px;
+  box-shadow: 0 5px 20px #604a3526;
+  pointer-events: none;
+}
+.hover-label span {
+  color: #9c8979;
+}
+.hotspot-label {
+  background: #fffdf6e8;
+  color: #655141;
+  border: 1px solid #e4d6c4;
+  border-radius: 10px;
+  padding: 5px 9px;
+  font-size: 11px;
+  white-space: nowrap;
+  box-shadow: 0 3px 12px #543c251a;
+}
+.menu-card {
+  position: absolute;
+  right: 28px;
+  top: 50%;
+  transform: translateY(-35%);
+  width: 255px;
+  border-radius: 20px;
+  padding: 17px;
+  background: #fffdf8;
+  box-shadow: 0 16px 55px #4233262b;
+  animation: pop 0.2s ease-out;
+}
+.menu-heading {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  margin: 1px 0 17px;
+}
+.menu-icon {
+  display: grid;
+  place-items: center;
+  background: #f6e9d8;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  color: #ad7951;
+}
+.menu-heading b,
+.menu-heading small {
+  display: block;
+}
+.menu-heading b {
+  font:
+    800 16px 'Avenir Next',
+    'Trebuchet MS',
+    sans-serif;
+}
+.menu-heading small {
+  font-size: 11px;
+  color: #988474;
+  margin-top: 3px;
+}
+.close-small,
+.close {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  background: transparent;
+  border: 0;
+  color: #9c8a79;
+  cursor: pointer;
+}
+.menu-action,
+.menu-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 13px;
+  border: 0;
+  border-radius: 12px;
+  text-align: left;
+  font:
+    600 13px 'Avenir Next',
+    'Trebuchet MS',
+    sans-serif;
+  cursor: pointer;
+}
+.menu-action {
+  background: #836548;
+  color: white;
+}
+.menu-action:hover,
+.primary:hover {
+  background: #6f533d;
+}
+.menu-action span,
+.menu-secondary span {
+  font-size: 19px;
+  line-height: 12px;
+}
+.menu-secondary {
+  margin-top: 6px;
+  background: #f7f1e9;
+  color: #776351;
+}
+.toast {
+  position: absolute;
+  bottom: 85px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #fffdf7;
+  color: #73563e;
+  border: 1px solid #ecdac1;
+  border-radius: 15px;
+  padding: 13px 18px;
+  box-shadow: 0 8px 28px #50392220;
+  font-size: 13px;
+  animation: pop 0.2s ease-out;
+  white-space: nowrap;
+}
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: #30261e46;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(3px);
+  padding: 20px;
+  animation: fade 0.16s ease-out;
+}
+.quest-card,
+.settings-card {
+  position: relative;
+  width: min(100%, 430px);
+  background: #fffdf8;
+  border-radius: 26px;
+  padding: 31px 34px 26px;
+  box-shadow: 0 22px 80px #271a1240;
+  text-align: center;
+  animation: pop 0.22s ease-out;
+}
+.quest-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  color: #ae825d;
+}
+.quest-art {
+  margin: 17px auto 4px;
+  width: 65px;
+  height: 65px;
+  border-radius: 21px;
+  background: #f6e8d7;
+  display: grid;
+  place-items: center;
+  font-size: 34px;
+}
+.quest-card h1,
+.settings-card h2 {
+  font:
+    800 25px 'Avenir Next',
+    'Trebuchet MS',
+    sans-serif;
+  margin: 8px 0;
+  color: #49382d;
+}
+.quest-card p,
+.settings-card p {
+  color: #8a7868;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 8px 0 18px;
+}
+.quest-card label {
+  display: block;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  margin: 0 0 7px 1px;
+  color: #725c48;
+}
+.quest-card input {
+  width: 100%;
+  padding: 13px 14px;
+  border-radius: 12px;
+  border: 1px solid #e5d9ca;
+  background: #fffcf7;
+  font:
+    14px 'Avenir Next',
+    'Trebuchet MS',
+    sans-serif;
+  color: #49382d;
+  outline: none;
+}
+.quest-card input:focus {
+  border-color: #bc956e;
+  box-shadow: 0 0 0 3px #bc956e23;
+}
+.quest-tip {
+  text-align: left;
+  color: #a29181;
+  font-size: 10px;
+  margin: 7px 0 16px;
+}
+.primary,
+.secondary,
+.danger {
+  border: 0;
+  border-radius: 12px;
+  padding: 13px 16px;
+  font:
+    700 13px 'Avenir Next',
+    'Trebuchet MS',
+    sans-serif;
+  cursor: pointer;
+}
+.primary {
+  width: 100%;
+  background: #836548;
+  color: #fff;
+}
+.primary:disabled {
+  background: #d8cdc0;
+  color: #fffdf8;
+  cursor: not-allowed;
+}
+.primary span {
+  margin-left: 7px;
+}
+.reward-line {
+  font-size: 10px;
+  color: #9a897a;
+  margin-top: 15px;
+}
+.reward-line b {
+  color: #8a6441;
+}
+.settings-card {
+  width: min(100%, 370px);
+  padding: 32px;
+}
+.settings-card h2 {
+  margin-top: 16px;
+}
+.wide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 9px;
+}
+.secondary {
+  background: #f5eee5;
+  color: #775f49;
+}
+.danger {
+  background: #f5e9e3;
+  color: #9c6550;
+}
+.muted {
+  display: block;
+  margin-top: 19px;
+  color: #a39383;
+  font-size: 10px;
+}
+.ending-cup {
+  font-size: 61px;
+  margin: 18px 0 4px;
+}
+.ending-card {
+  padding-top: 33px;
+}
+.ending-card .primary {
+  margin-top: 8px;
+}
+.brand-stamp {
+  position: absolute;
+  bottom: 25px;
+  left: 25px;
+  color: #c4b4a3;
+  font-size: 12px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.brand-stamp span {
+  font-size: 10px;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(7px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (max-width: 620px) {
+  .topbar {
+    left: 12px;
+    right: 12px;
+    top: 12px;
+  }
+  .brand {
+    padding-right: 10px;
+  }
+  .brand strong {
+    font-size: 12px;
+  }
+  .bean-card {
+    top: 60px;
+    left: auto;
+    right: 0;
+    transform: none;
+    padding: 7px 12px;
+  }
+  .hint-pill {
+    top: 111px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .camera-dock {
+    bottom: 13px;
+  }
+  .camera-dock span {
+    max-width: 210px;
+    white-space: normal;
+    line-height: 1.4;
+  }
+  .settings-btn {
+    width: 38px;
+    height: 38px;
+  }
+  .menu-card {
+    right: 12px;
+    top: auto;
+    bottom: 74px;
+    transform: none;
+    width: 240px;
+  }
+  .brand-stamp {
+    display: none;
+  }
+  .quest-card {
+    padding: 28px 23px 23px;
+  }
+}
+.interaction-menu {
+  position: absolute;
+  z-index: 15;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.interaction-choice {
+  --choice-x: 0px;
+  --choice-y: 0px;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(var(--choice-x), var(--choice-y));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 13px;
+  min-width: 116px;
+  max-width: 190px;
+  padding: 9px 15px;
+  border: 1px solid #ffffffd9;
+  border-radius: 999px;
+  background: #fffefa;
+  color: #665543;
+  box-shadow: 0 5px 16px #43321d30;
+  font:
+    700 12px 'Avenir Next',
+    'Trebuchet MS',
+    sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  scale: 0.82;
+  animation: interaction-choice-pop 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: var(--choice-delay, 0ms);
+  transition:
+    background 0.16s,
+    box-shadow 0.16s,
+    color 0.16s;
+}
+.interaction-choice span {
+  font-size: 16px;
+  line-height: 10px;
+  opacity: 0.65;
+}
+.interaction-choice--mint {
+  color: #5b8063;
+  background: #f7fff5;
+}
+.interaction-choice--sky {
+  color: #607a98;
+  background: #f8fbff;
+}
+.interaction-choice:hover {
+  background: #fff;
+  color: #59442f;
+  box-shadow: 0 7px 21px #43321d38;
+}
+@keyframes interaction-choice-pop {
+  0% {
+    opacity: 0;
+    scale: 0.75;
+  }
+  72% {
+    opacity: 1;
+    scale: 1.05;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.complete-note {
+  border-radius: 13px;
+  background: #eff3e8;
+  color: #69784f;
+  padding: 13px 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 18px 0;
+}
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  background: #f7f1e9;
+  padding: 12px 13px;
+  margin: 14px 0;
+  color: #725c48;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+.toggle-row input {
+  accent-color: #836548;
+  width: 16px;
+  height: 16px;
+}
+.scene-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #8a7563;
+  font-size: 13px;
+  pointer-events: none;
+}

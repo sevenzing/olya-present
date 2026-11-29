@@ -1,0 +1,127 @@
+import type { CSSProperties } from 'react';
+import { MousePointer2, RotateCcw, Settings, Sparkles } from 'lucide-react';
+import type { InteractiveObject } from '../game/quests';
+
+export type InteractionChoice = {
+  label: string;
+  tone: 'mint' | 'sky';
+  offset: { x: number; y: number };
+  onChoose: () => void;
+};
+
+type GameHudProps = {
+  beanCount: number;
+  beanTotal: number;
+  hoveredObject: InteractiveObject | null;
+  selectedObject: InteractiveObject | null;
+  menuPoint: { x: number; y: number };
+  menuChoices: InteractionChoice[];
+  notice: string;
+  onOpenSettings: () => void;
+  onResetCamera: () => void;
+};
+
+export function GameHud({
+  beanCount,
+  beanTotal,
+  hoveredObject,
+  selectedObject,
+  menuPoint,
+  menuChoices,
+  notice,
+  onOpenSettings,
+  onResetCamera,
+}: GameHudProps) {
+  const viewportWidth = typeof window === 'undefined' ? 0 : window.innerWidth;
+  const viewportHeight = typeof window === 'undefined' ? 0 : window.innerHeight;
+  const menuX = Math.max(190, Math.min(viewportWidth - 190, menuPoint.x));
+  const menuY = Math.max(150, Math.min(viewportHeight - 140, menuPoint.y));
+  const progress = beanTotal ? Math.min((beanCount / beanTotal) * 100, 100) : 0;
+
+  return (
+    <>
+      <header className="topbar">
+        <div className="brand">
+          <div className="brand-icon">☕</div>
+          <div>
+            <strong>Olya's little quest</strong>
+            <span>A cozy day at home</span>
+          </div>
+        </div>
+
+        <div className="bean-card">
+          <div className="bean-icon">✿</div>
+          <div>
+            <strong>
+              {beanCount} <small>/ {beanTotal}</small>
+            </strong>
+            <span>coffee beans</span>
+          </div>
+          <div className="bean-track">
+            <i style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+
+        <button className="icon-button settings-btn" aria-label="Settings" onClick={onOpenSettings}>
+          <Settings size={19} />
+        </button>
+      </header>
+
+      <div className="hint-pill">
+        <MousePointer2 size={14} /> Click objects to interact · doors open in full-wall view
+      </div>
+
+      <div className="camera-dock">
+        <button onClick={onResetCamera} title="Reset view" aria-label="Reset view">
+          <RotateCcw size={17} />
+        </button>
+        <span>Right drag to rotate · Middle drag to move · Wheel to zoom</span>
+      </div>
+
+      {hoveredObject && !selectedObject && (
+        <div className="hover-label">
+          {hoveredObject.label}
+          <span>
+            {hoveredObject.id.startsWith('door-hinge-')
+              ? ' · click to open or close'
+              : ' · click to interact'}
+          </span>
+        </div>
+      )}
+
+      {selectedObject && (
+        <div className="interaction-menu" style={{ left: menuX, top: menuY }}>
+          {menuChoices.map((choice, index) => (
+            <button
+              key={choice.label}
+              aria-label={`${selectedObject.label}: ${choice.label}`}
+              className={`interaction-choice interaction-choice--${choice.tone}`}
+              style={
+                {
+                  '--choice-x': `${choice.offset.x}px`,
+                  '--choice-y': `${choice.offset.y}px`,
+                  '--choice-delay': `${index * 55}ms`,
+                } as CSSProperties
+              }
+              onClick={choice.onChoose}
+            >
+              {choice.label}
+              <span>›</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {notice && (
+        <div className="toast">
+          <Sparkles size={17} />
+          {notice}
+        </div>
+      )}
+
+      <div className="brand-stamp">
+        <span>made with</span> ♡ <span>for Olya</span>
+      </div>
+    </>
+  );
+}
