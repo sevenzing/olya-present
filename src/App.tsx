@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { quests, type InteractiveObject, type Quest } from './game/quests';
+import { awardQuest } from './game/progression';
 import { loadSave, saveGame, type Save } from './game/storage';
 import { EndingDialog } from './ui/EndingDialog';
 import { GameHud, type InteractionChoice } from './ui/GameHud';
@@ -78,10 +79,7 @@ export default function App() {
       return;
     }
 
-    const nextSave: Save = {
-      ...save,
-      completed: [...new Set([...save.completed, activeQuest.id])],
-    };
+    const nextSave = awardQuest(save, activeQuest.id);
 
     setSave(nextSave);
     saveGame(nextSave);

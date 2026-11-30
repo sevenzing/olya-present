@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { objects, type InteractiveObject } from '../game/quests';
 import { OBJECT_HIGHLIGHT_MODE } from './highlight-config';
 
+const apartmentModelUrl = process.env.NEXT_PUBLIC_APARTMENT_MODEL_URL ?? '/apartment.glb';
+
 type HitArea = {
   object: InteractiveObject;
   position: THREE.Vector3;
@@ -106,7 +108,7 @@ function ApartmentModel({
   wallsCutaway: boolean;
   onReady: (bounds: THREE.Box3) => void;
 }) {
-  const { scene } = useGLTF('/apartment.glb');
+  const { scene } = useGLTF(apartmentModelUrl);
   const clone = useMemo(() => {
     const model = scene.clone(true);
     for (const [name, visible] of [
@@ -451,4 +453,4 @@ export function Apartment({
     </Canvas>
   );
 }
-useGLTF.preload('/apartment.glb');
+useGLTF.preload(apartmentModelUrl);
