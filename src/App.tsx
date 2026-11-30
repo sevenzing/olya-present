@@ -9,10 +9,11 @@ import { EndingDialog } from './ui/EndingDialog';
 import { GameHud, type InteractionChoice } from './ui/GameHud';
 import { QuestDialog } from './ui/QuestDialog';
 import { SettingsDialog } from './ui/SettingsDialog';
+import { ru } from './config/locale';
 
 const Apartment = dynamic(() => import('./scene/Apartment').then((module) => module.Apartment), {
   ssr: false,
-  loading: () => <div className="scene-loading">Preparing the apartment…</div>,
+  loading: () => <div className="scene-loading">{ru.app.loadingApartment}</div>,
 });
 
 type Point = { x: number; y: number };
@@ -85,16 +86,13 @@ export default function App() {
     saveGame(nextSave);
     setAnswerDrafts((current) => ({ ...current, [activeQuest.id]: '' }));
     setActiveQuest(null);
-    showNotice('Coffee bean collected!', 2600);
+    showNotice(ru.game.beanCollected, 2600);
   }, [activeQuest, completedQuests, isSaveLoaded, save, showNotice]);
 
   const inspectObject = useCallback(
     (object: InteractiveObject) => {
       setSelectedObject(null);
-      showNotice(
-        object.message || `You take a closer look at the ${object.label.toLowerCase()}.`,
-        2600,
-      );
+      showNotice(object.message || ru.game.inspectFallback(object.label), 2600);
     },
     [showNotice],
   );
@@ -112,8 +110,7 @@ export default function App() {
       if (object.action === 'coffee') {
         if (beanCount < beanTotal) {
           const remainingBeans = beanTotal - beanCount;
-          const noun = remainingBeans === 1 ? 'bean' : 'beans';
-          showNotice(`The coffee machine needs ${remainingBeans} more ${noun}.`);
+          showNotice(ru.game.coffeeNeeds(remainingBeans));
           return;
         }
 
@@ -121,20 +118,20 @@ export default function App() {
         return;
       }
 
-      showNotice(object.message || 'You take a closer look.');
+      showNotice(object.message || ru.game.inspectFallback(object.label));
     },
     [beanCount, beanTotal, showNotice],
   );
 
   const resetProgress = useCallback(() => {
-    if (!window.confirm('Reset all quest progress?')) return;
+    if (!window.confirm(ru.game.resetConfirm)) return;
 
     setSave(emptySave);
     saveGame(emptySave);
     setAnswerDrafts({});
     setSettingsOpen(false);
     setEndingOpen(false);
-    showNotice('Progress reset. Your quest is ready again!', 2500);
+    showNotice(ru.game.resetDone, 2500);
   }, [showNotice]);
 
   const brewCoffee = useCallback(() => {
@@ -142,7 +139,7 @@ export default function App() {
     setSave(nextSave);
     saveGame(nextSave);
     setEndingOpen(false);
-    showNotice('Fresh coffee brewed. Happy birthday, Olya!', 4000);
+    showNotice(ru.game.brewed, 4000);
   }, [save, showNotice]);
 
   const menuChoices = useMemo<InteractionChoice[]>(() => {
@@ -154,13 +151,13 @@ export default function App() {
 
       return [
         {
-          label: isCompleted ? 'Continue quest' : 'Start quest',
+          label: isCompleted ? ru.game.continueQuest : ru.game.startQuest,
           tone: 'mint',
           offset: { x: -48, y: -68 },
           onChoose: () => handleObjectAction(selectedObject),
         },
         {
-          label: 'Inspect',
+          label: ru.game.inspect,
           tone: 'sky',
           offset: { x: -145, y: 8 },
           onChoose: () => inspectObject(selectedObject),
@@ -171,9 +168,9 @@ export default function App() {
     const actionLabel =
       selectedObject.action === 'coffee'
         ? beanCount >= beanTotal
-          ? 'Brew coffee'
-          : 'Check coffee progress'
-        : 'Inspect';
+          ? ru.game.brewCoffee
+          : ru.game.coffeeProgress
+        : ru.game.inspect;
 
     return [
       {

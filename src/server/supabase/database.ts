@@ -1,0 +1,73 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type GameSession = {
+  id: string;
+  host_user_id: string;
+  phase: 'lobby' | 'started';
+  created_at: string;
+  started_at: string | null;
+};
+
+export type Participant = {
+  id: string;
+  session_id: string;
+  auth_user_id: string;
+  role: 'host' | 'agent';
+  display_name: string;
+  agent_code: string | null;
+  join_order: number | null;
+  joined_at: string;
+};
+
+export type Database = {
+  public: {
+    Tables: {
+      agent_code_pool: {
+        Row: { code: string; sort_order: number; slug: string; emoji: string };
+        Insert: { code: string; sort_order: number; slug: string; emoji: string };
+        Update: { code?: string; sort_order?: number; slug?: string; emoji?: string };
+        Relationships: [];
+      };
+      game_sessions: {
+        Row: GameSession;
+        Insert: { id?: string; host_user_id: string; phase?: 'lobby' | 'started' };
+        Update: { phase?: 'lobby' | 'started'; started_at?: string | null };
+        Relationships: [];
+      };
+      participants: {
+        Row: Participant;
+        Insert: {
+          id?: string;
+          session_id: string;
+          auth_user_id: string;
+          role: 'host' | 'agent';
+          display_name: string;
+          agent_code?: string | null;
+          join_order?: number | null;
+        };
+        Update: { display_name?: string };
+        Relationships: [];
+      };
+    };
+    Views: Record<string, never>;
+    Functions: {
+      create_game_lobby: {
+        Args: { p_host_user_id: string; p_host_name: string };
+        Returns: GameSession;
+      };
+      join_game_lobby: {
+        Args: { p_session_id: string; p_user_id: string; p_display_name: string };
+        Returns: Participant;
+      };
+      user_can_read_lobby_topic: {
+        Args: { p_user_id: string; p_topic: string };
+        Returns: boolean;
+      };
+    };
+    Enums: {
+      session_phase: 'lobby' | 'started';
+      participant_role: 'host' | 'agent';
+    };
+    CompositeTypes: Record<string, never>;
+  };
+};

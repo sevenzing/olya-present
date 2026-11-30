@@ -1,4 +1,5 @@
 import { RotateCcw, X } from 'lucide-react';
+import { ru } from '../config/locale';
 
 type SettingsDialogProps = {
   wallsCutaway: boolean;
@@ -21,27 +22,27 @@ export function SettingsDialog({
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <section className="settings-card">
-        <button className="close" onClick={onClose} aria-label="Close settings">
+        <button className="close" onClick={onClose} aria-label={ru.quest.close}>
           <X />
         </button>
-        <div className="quest-eyebrow">YOUR LITTLE CORNER</div>
-        <h2>Settings</h2>
-        <p>Progress is saved in this browser.</p>
+        <div className="quest-eyebrow">{ru.quest.settingsEyebrow}</div>
+        <h2>{ru.quest.settings}</h2>
+        <p>{ru.quest.savedLocally}</p>
         <label className="toggle-row">
           <input
             type="checkbox"
             checked={wallsCutaway}
             onChange={(event) => onWallsCutawayChange(event.target.checked)}
           />
-          <span>Show short walls (Sims-style)</span>
+          <span>{ru.quest.showShortWalls}</span>
         </label>
         <button className="secondary wide" onClick={onResetCamera}>
-          Reset camera view <RotateCcw size={16} />
+          {ru.quest.resetCamera} <RotateCcw size={16} />
         </button>
         <button className="danger wide" onClick={onResetProgress}>
-          Reset game progress <RotateCcw size={16} />
+          {ru.quest.resetProgress} <RotateCcw size={16} />
         </button>
-        <small className="muted">Mouse: left click · right drag · middle drag · scroll</small>
+        <small className="muted">{ru.quest.mouseHelp}</small>
       </section>
     </div>
   );

@@ -2,11 +2,13 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createClient } from '@supabase/supabase-js';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const fixturePath = resolve(projectRoot, 'public/test-apartment.glb');
 const nextCli = resolve(projectRoot, 'node_modules/next/dist/bin/next');
 const playwrightCli = resolve(projectRoot, 'node_modules/@playwright/test/cli.js');
+const supabaseCli = resolve(projectRoot, 'node_modules/supabase/dist/supabase.js');
 
 function createApartmentFixture() {
   const positions = [
@@ -94,14 +96,61 @@ function run(command, args, env = process.env) {
   return result.status ?? 1;
 }
 
+function readLocalSupabaseEnvironment() {
+  const result = spawnSync(process.execPath, [supabaseCli, 'status', '-o', 'env'], {
+    cwd: projectRoot,
+    encoding: 'utf8',
+  });
+  if (result.status !== 0) {
+    throw new Error('Start local Supabase first with `npx supabase start`.');
+  }
+
+  return Object.fromEntries(
+    result.stdout
+      .split('\n')
+      .map((line) => line.match(/^([A-Z_]+)="(.*)"$/))
+      .filter(Boolean)
+      .map(([, key, value]) => [key, value]),
+  );
+}
+
+async function seedHostAccount(apiUrl, secretKey) {
+  const supabase = createClient(apiUrl, secretKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const email = 'host@example.test';
+  const { data: users, error: listError } = await supabase.auth.admin.listUsers();
+  if (listError) throw listError;
+
+  const previousUser = users.users.find((user) => user.email === email);
+  if (previousUser) {
+    const { error } = await supabase.auth.admin.deleteUser(previousUser.id);
+    if (error) throw error;
+  }
+
+  const { error } = await supabase.auth.admin.createUser({
+    email,
+    password: 'host-test-password',
+    email_confirm: true,
+  });
+  if (error) throw error;
+}
+
 await mkdir(dirname(fixturePath), { recursive: true });
 await writeFile(fixturePath, createApartmentFixture());
 
 let exitCode = 1;
 
 try {
+  const localSupabase = readLocalSupabaseEnvironment();
+  await seedHostAccount(localSupabase.API_URL, localSupabase.SECRET_KEY);
+
   const testEnvironment = {
     ...process.env,
+    NEXT_PUBLIC_SUPABASE_URL: localSupabase.API_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: localSupabase.PUBLISHABLE_KEY,
+    SUPABASE_SECRET_KEY: localSupabase.SECRET_KEY,
+    HOST_EMAIL: 'host@example.test',
     NEXT_PUBLIC_APARTMENT_MODEL_URL: '/test-apartment.glb',
   };
   exitCode = run(process.execPath, [nextCli, 'build'], testEnvironment);
@@ -109,6 +158,10 @@ try {
   if (exitCode === 0) {
     const browserTestEnvironment = {
       ...process.env,
+      NEXT_PUBLIC_SUPABASE_URL: localSupabase.API_URL,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: localSupabase.PUBLISHABLE_KEY,
+      SUPABASE_SECRET_KEY: localSupabase.SECRET_KEY,
+      HOST_EMAIL: 'host@example.test',
       PLAYWRIGHT_PORT: String(4000 + (process.pid % 2000)),
     };
     exitCode = run(process.execPath, [playwrightCli, 'test'], browserTestEnvironment);

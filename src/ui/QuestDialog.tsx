@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import type { Quest } from '../game/quests';
 import { QuestContent } from '../game/QuestContent';
+import { ru } from '../config/locale';
 
 type QuestDialogProps = {
   quest: Quest;
@@ -25,11 +26,11 @@ export function QuestDialog({
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <section className="quest-card">
-        <button className="close" onClick={onClose} aria-label="Close">
+        <button className="close" onClick={onClose} aria-label={ru.quest.close}>
           <X />
         </button>
         <div className="quest-eyebrow">
-          {quest.kind === 'phone' ? 'A LITTLE MEMORY QUEST' : 'A LITTLE QUEST'}
+          {quest.kind === 'phone' ? ru.quest.phoneEyebrow : ru.quest.defaultEyebrow}
         </div>
         <div className="quest-art">{quest.kind === 'phone' ? '📱' : '✦'}</div>
         <h1>{quest.title}</h1>
