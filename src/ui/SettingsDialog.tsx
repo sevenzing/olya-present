@@ -5,7 +5,6 @@ type SettingsDialogProps = {
   wallsCutaway: boolean;
   onWallsCutawayChange: (visible: boolean) => void;
   onClose: () => void;
-  onResetCamera: () => void;
   onResetProgress: () => void;
 };
 
@@ -13,7 +12,6 @@ export function SettingsDialog({
   wallsCutaway,
   onWallsCutawayChange,
   onClose,
-  onResetCamera,
   onResetProgress,
 }: SettingsDialogProps) {
   return (
@@ -36,9 +34,6 @@ export function SettingsDialog({
           />
           <span>{ru.quest.showShortWalls}</span>
         </label>
-        <button className="secondary wide" onClick={onResetCamera}>
-          {ru.quest.resetCamera} <RotateCcw size={16} />
-        </button>
         <button className="danger wide" onClick={onResetProgress}>
           {ru.quest.resetProgress} <RotateCcw size={16} />
         </button>

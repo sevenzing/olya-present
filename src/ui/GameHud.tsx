@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { MousePointer2, RotateCcw, Settings, Sparkles } from 'lucide-react';
+import { MousePointer2, Settings, Sparkles } from 'lucide-react';
 import type { InteractiveObject } from '../game/quests';
 import { ru } from '../config/locale';
 
@@ -19,7 +19,6 @@ type GameHudProps = {
   menuChoices: InteractionChoice[];
   notice: string;
   onOpenSettings: () => void;
-  onResetCamera: () => void;
 };
 
 export function GameHud({
@@ -31,7 +30,6 @@ export function GameHud({
   menuChoices,
   notice,
   onOpenSettings,
-  onResetCamera,
 }: GameHudProps) {
   const viewportWidth = typeof window === 'undefined' ? 0 : window.innerWidth;
   const viewportHeight = typeof window === 'undefined' ? 0 : window.innerHeight;
@@ -77,9 +75,6 @@ export function GameHud({
       </div>
 
       <div className="camera-dock">
-        <button onClick={onResetCamera} title={ru.game.resetView} aria-label={ru.game.resetView}>
-          <RotateCcw size={17} />
-        </button>
         <span>{ru.game.cameraControls}</span>
       </div>
 

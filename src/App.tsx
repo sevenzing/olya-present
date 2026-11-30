@@ -35,7 +35,6 @@ export default function App() {
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [isEndingOpen, setEndingOpen] = useState(false);
   const [wallsCutaway, setWallsCutaway] = useState(true);
-  const [resetCamera, setResetCamera] = useState<() => void>(() => () => {});
   const [isSaveLoaded, setSaveLoaded] = useState(false);
   const noticeTimeout = useRef<number | null>(null);
 
@@ -68,10 +67,6 @@ export default function App() {
   }, []);
 
   const dismissMenu = useCallback(() => setSelectedObject(null), []);
-  const registerCameraReset = useCallback((reset: () => void) => {
-    setResetCamera(() => reset);
-  }, []);
-
   const completeQuest = useCallback(() => {
     if (!activeQuest || !isSaveLoaded) return;
 
@@ -188,7 +183,6 @@ export default function App() {
         onPick={pickObject}
         onHover={setHoveredObject}
         onDismiss={dismissMenu}
-        onReset={registerCameraReset}
         wallsCutaway={wallsCutaway}
       />
 
@@ -201,7 +195,6 @@ export default function App() {
         menuChoices={menuChoices}
         notice={notice}
         onOpenSettings={() => setSettingsOpen(true)}
-        onResetCamera={resetCamera}
       />
 
       {activeQuest && (
@@ -222,7 +215,6 @@ export default function App() {
           wallsCutaway={wallsCutaway}
           onWallsCutawayChange={setWallsCutaway}
           onClose={() => setSettingsOpen(false)}
-          onResetCamera={resetCamera}
           onResetProgress={resetProgress}
         />
       )}
