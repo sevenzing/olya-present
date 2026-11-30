@@ -5,6 +5,9 @@ dist/
 .env*
 *.local*
 !.env.example
+test-results/
+playwright-report/
+public/test-apartment.glb
 
 output/
 scripts/

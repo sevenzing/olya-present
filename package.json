@@ -7,8 +7,11 @@
     "dev": "next dev --hostname 0.0.0.0",
     "build": "next build",
     "start": "next start --hostname 0.0.0.0",
+    "typecheck": "tsc --noEmit --incremental false",
+    "test:unit": "vitest run",
+    "test:e2e": "node tests/run-e2e.mjs",
     "format": "prettier --write \"app/**/*.{ts,tsx,css}\" \"src/**/*.{ts,tsx,css}\" package.json tsconfig.json README.md",
-    "format:check": "prettier --check \"app/**/*.{ts,tsx,css}\" \"src/**/*.{ts,tsx,css}\" package.json tsconfig.json README.md"
+    "format:check": "prettier --check \"app/**/*.{ts,tsx,css}\" \"src/**/*.{ts,tsx,css}\" \"tests/**/*.{ts,tsx}\" \"tests/**/*.mjs\" package.json tsconfig.json vitest.config.ts playwright.config.ts README.md"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.6",
@@ -20,11 +23,13 @@
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/node": "^24.19.4",
     "@types/react": "^19.1.16",
     "@types/react-dom": "^19.1.9",
     "@types/three": "^0.180.0",
     "prettier": "^3.10.1",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
   }
 }

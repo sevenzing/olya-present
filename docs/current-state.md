@@ -17,6 +17,12 @@ The product direction has expanded from a solo apartment quest into a live birth
 - The scene and quest flow were visually checked in a desktop browser after the Next.js migration. The production build and formatting check passed.
 - The prototype UI and sample quest are currently in English; the intended game language is Russian.
 
+## Automated checks
+
+- GitHub Actions runs formatting, TypeScript, unit tests, production build, and Chromium E2E on pull requests to `main`.
+- Local test commands and the branch-protection setup are in `docs/testing.md`.
+- TASK-001 test and CI foundation is implemented in branch `task/001-test-ci`. Formatting, typecheck, unit tests, normal production build, and the full browser E2E passed locally. The E2E waits for the scene canvas to finish its initial resize before it calculates click coordinates.
+
 ## Not implemented yet
 
 - Guest lobby, QR join flow, friend roster, or shared session.
