@@ -5,6 +5,7 @@ import { Users } from 'lucide-react';
 import { getSupabaseBrowserClient } from '@/src/server/supabase/browser';
 import { ru } from '@/src/config/locale';
 import type { Guest, JoinedAgent, LobbySession } from './types';
+import { FinishedRoom } from './FinishedRoom';
 
 type LobbyJoinProps = { sessionId: string };
 type JoinResult = {
@@ -31,6 +32,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
     if (body.session) setSession(body.session);
     if (body.participant?.role === 'agent') setAgent(body.participant as JoinedAgent);
     if (body.guests) setGuests(body.guests);
+    return body;
   }, [sessionId]);
 
   const joinLobby = useCallback(
@@ -69,7 +71,15 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
     setReady(true);
     if (savedName) {
       void joinLobby(savedName).catch((joinError) => {
-        setError(joinError instanceof Error ? joinError.message : ru.lobby.reconnectError);
+        void readSnapshot()
+          .then((snapshot) => {
+            if (snapshot.session?.phase !== 'finished') {
+              setError(joinError instanceof Error ? joinError.message : ru.lobby.reconnectError);
+            }
+          })
+          .catch(() => {
+            setError(joinError instanceof Error ? joinError.message : ru.lobby.reconnectError);
+          });
       });
     } else {
       void readSnapshot().catch((snapshotError) => {
@@ -79,7 +89,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
   }, [joinLobby, readSnapshot, sessionId]);
 
   useEffect(() => {
-    if (!agent || !session || session.phase !== 'lobby') return;
+    if (!agent || !session || session.phase === 'finished') return;
 
     const supabase = getSupabaseBrowserClient();
     const channel = supabase
@@ -115,6 +125,10 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
         <div className="lobby-loading">{ru.lobby.connecting}</div>
       </main>
     );
+  }
+
+  if (session?.phase === 'finished') {
+    return <FinishedRoom isHost={false} />;
   }
 
   if (agent) {

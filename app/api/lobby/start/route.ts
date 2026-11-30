@@ -26,7 +26,8 @@ export async function POST(request: Request) {
       .update({ phase: 'started', started_at: new Date().toISOString() })
       .eq('id', sessionId)
       .eq('host_user_id', user.id)
-      .select('id, phase, created_at, started_at')
+      .eq('phase', 'lobby')
+      .select('id, phase, created_at, started_at, finished_at')
       .maybeSingle();
 
     if (error) return jsonError(ru.lobby.startError, 500);

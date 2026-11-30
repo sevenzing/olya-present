@@ -1,5 +1,5 @@
 begin;
-select plan(11);
+select plan(15);
 
 select is(
   (select count(*)::integer from public.agent_code_pool),
@@ -122,6 +122,42 @@ select throws_ok(
   'P0001',
   'SESSION_CLOSED',
   'a new agent cannot join after the game starts'
+);
+
+update public.game_sessions
+set phase = 'finished', finished_at = now()
+where id = (select session_id from lobby_test_state);
+
+select is(
+  (select phase::text from public.game_sessions where id = (select session_id from lobby_test_state)),
+  'finished',
+  'finishing a game stores its terminal phase'
+);
+
+select is(
+  (select count(*)::integer from public.participants where session_id = (select session_id from lobby_test_state)),
+  10,
+  'finishing a game preserves its host and agent roster'
+);
+
+select throws_ok(
+  $$select public.join_game_lobby(
+    (select session_id from lobby_test_state),
+    '10000000-0000-0000-0000-000000000002',
+    'Returning agent'
+  )$$,
+  'P0001',
+  'SESSION_FINISHED',
+  'an agent cannot rejoin a finished game'
+);
+
+select is(
+  (
+    select (public.create_game_lobby('10000000-0000-0000-0000-000000000001', 'Host')).id
+      <> (select session_id from lobby_test_state)
+  ),
+  true,
+  'the host gets a new room after finishing the previous one'
 );
 
 select set_config(

@@ -8,9 +8,10 @@ export type Guest = {
 
 export type LobbySession = {
   id: string;
-  phase: 'lobby' | 'started';
+  phase: 'lobby' | 'started' | 'finished';
   created_at: string;
   started_at: string | null;
+  finished_at: string | null;
 };
 
 export type LobbySnapshot = {

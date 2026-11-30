@@ -3,9 +3,10 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type GameSession = {
   id: string;
   host_user_id: string;
-  phase: 'lobby' | 'started';
+  phase: 'lobby' | 'started' | 'finished';
   created_at: string;
   started_at: string | null;
+  finished_at: string | null;
 };
 
 export type Participant = {
@@ -30,8 +31,12 @@ export type Database = {
       };
       game_sessions: {
         Row: GameSession;
-        Insert: { id?: string; host_user_id: string; phase?: 'lobby' | 'started' };
-        Update: { phase?: 'lobby' | 'started'; started_at?: string | null };
+        Insert: { id?: string; host_user_id: string; phase?: 'lobby' | 'started' | 'finished' };
+        Update: {
+          phase?: 'lobby' | 'started' | 'finished';
+          started_at?: string | null;
+          finished_at?: string | null;
+        };
         Relationships: [];
       };
       participants: {
@@ -65,7 +70,7 @@ export type Database = {
       };
     };
     Enums: {
-      session_phase: 'lobby' | 'started';
+      session_phase: 'lobby' | 'started' | 'finished';
       participant_role: 'host' | 'agent';
     };
     CompositeTypes: Record<string, never>;

@@ -11,6 +11,9 @@ type JoinBody = {
 
 function joinError(error: { message: string }) {
   if (error.message.includes('SESSION_NOT_FOUND')) return jsonError(ru.lobby.roomNotFound, 404);
+  if (error.message.includes('SESSION_FINISHED')) {
+    return jsonError(ru.lobby.finishedJoinError, 409);
+  }
   if (error.message.includes('SESSION_CLOSED')) return jsonError(ru.lobby.gameStarted, 409);
   if (error.message.includes('SESSION_FULL') || error.message.includes('AGENT_CODES_EXHAUSTED')) {
     return jsonError(ru.lobby.roomFull, 409);
@@ -50,7 +53,7 @@ export async function POST(request: Request) {
 
     const { data: session, error: sessionError } = await admin
       .from('game_sessions')
-      .select('id, phase, created_at, started_at')
+      .select('id, phase, created_at, started_at, finished_at')
       .eq('id', sessionId)
       .single();
 

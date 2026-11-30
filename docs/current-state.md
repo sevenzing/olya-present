@@ -13,8 +13,10 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Mouse camera controls, object selection, contextual interactions, hover highlighting, and wall visibility mode.
 - Object hover style is selected in `src/scene/highlight-config.ts`: the default is a white silhouette outline based on the object's meshes; the previous bounding-box outline remains available as `bounds`.
 - One laptop quest, coffee-bean progression, coffee-machine ending, and localStorage progress persistence.
-- Settings include camera reset, wall visibility, and progress reset.
+- Settings include wall visibility and progress reset.
 - The scene and quest flow were visually checked in a desktop browser after the Next.js migration. The production build and formatting check passed.
+- Camera reset controls were removed from the HUD and settings; the scene still frames itself automatically on load.
+- TASK-012 adds a confirmed host action to finish a started room. The terminal state is persisted, sent to connected guest phones, and shown after guest reload; the host can create a new room while preserving the finished session.
 - Player-facing UI strings and sample quest copy are centralized in `src/config/locale.ts` and shown in Russian.
 - TASK-003 adds a Russian host lobby with a QR code/link, helper roster, and start action. Guests join with anonymous Supabase accounts and receive a visual emoji identity. Sessions and roster updates are stored in Supabase; private Realtime broadcasts have polling fallback.
 - Lobby database tests cover the agent-code pool, host registration, idempotent reconnect, nine-agent cap, and closed registration after start. Playwright covers the solo quest and the TV plus two-guest lobby flow.
@@ -45,7 +47,7 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Quest assignments and maze map pieces are distributed from the actual pre-start guest roster.
 - The expected guest count is 7 and the maximum is 9.
 - Quests are available in any order; after all 11 current beans, the coffee machine reveals the real gift location.
-- Hosting choice is Vercel Hobby for the Next.js app and Supabase Free for Postgres/Auth/Realtime. The owner has created both hosted projects and the custom domain `https://olya-gift-2026.llev.me/` exists; preview works. Apply the new helper identity migration to hosted Supabase before deploying this update. Production GLB still needs verification in Vercel. The `ferry` server is not part of the initial deployment plan.
+- Hosting choice is Vercel Hobby for the Next.js app and Supabase Free for Postgres/Auth/Realtime. The owner has created both hosted projects and the custom domain `https://olya-gift-2026.llev.me/` exists; preview works. Apply pending lobby migrations to hosted Supabase before deploying this update. Production GLB still needs verification in Vercel. The `ferry` server is not part of the initial deployment plan.
 
 ## Current technical shape
 
@@ -63,4 +65,4 @@ The lobby uses a hosted-ready session model, while prototype game progress still
 
 ## Next useful step
 
-Apply the lobby migration and environment variables to hosted Supabase/Vercel, then verify the deployed domain and GLB. Next implement TASK-004 for roster freeze and quest assignment.
+Apply the latest lobby migration to hosted Supabase, then verify the deployed domain and GLB. Next implement TASK-004 for roster freeze and quest assignment, then continue through the quest tasks before full rehearsal.

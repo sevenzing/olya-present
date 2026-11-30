@@ -9,6 +9,7 @@ import { EndingDialog } from './ui/EndingDialog';
 import { GameHud, type InteractionChoice } from './ui/GameHud';
 import { QuestDialog } from './ui/QuestDialog';
 import { SettingsDialog } from './ui/SettingsDialog';
+import { EndGameDialog } from './ui/EndGameDialog';
 import { ru } from './config/locale';
 
 const Apartment = dynamic(() => import('./scene/Apartment').then((module) => module.Apartment), {
@@ -24,7 +25,9 @@ function findQuestForObject(objectId: string): Quest | undefined {
   return quests.find((quest) => quest.objectId === objectId);
 }
 
-export default function App() {
+type AppProps = { onEndGame?: () => Promise<void> };
+
+export default function App({ onEndGame }: AppProps) {
   const [save, setSave] = useState<Save>(emptySave);
   const [hoveredObject, setHoveredObject] = useState<InteractiveObject | null>(null);
   const [selectedObject, setSelectedObject] = useState<InteractiveObject | null>(null);
@@ -34,8 +37,10 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [isEndingOpen, setEndingOpen] = useState(false);
+  const [isEndGameConfirmationOpen, setEndGameConfirmationOpen] = useState(false);
+  const [isEndingGame, setEndingGame] = useState(false);
+  const [endGameError, setEndGameError] = useState('');
   const [wallsCutaway, setWallsCutaway] = useState(true);
-  const [resetCamera, setResetCamera] = useState<() => void>(() => () => {});
   const [isSaveLoaded, setSaveLoaded] = useState(false);
   const noticeTimeout = useRef<number | null>(null);
 
@@ -68,10 +73,6 @@ export default function App() {
   }, []);
 
   const dismissMenu = useCallback(() => setSelectedObject(null), []);
-  const registerCameraReset = useCallback((reset: () => void) => {
-    setResetCamera(() => reset);
-  }, []);
-
   const completeQuest = useCallback(() => {
     if (!activeQuest || !isSaveLoaded) return;
 
@@ -142,6 +143,19 @@ export default function App() {
     showNotice(ru.game.brewed, 4000);
   }, [save, showNotice]);
 
+  const confirmEndGame = useCallback(async () => {
+    if (!onEndGame) return;
+    setEndingGame(true);
+    setEndGameError('');
+
+    try {
+      await onEndGame();
+    } catch {
+      setEndGameError(ru.lobby.endGameError);
+      setEndingGame(false);
+    }
+  }, [onEndGame]);
+
   const menuChoices = useMemo<InteractionChoice[]>(() => {
     if (!selectedObject) return [];
 
@@ -188,7 +202,6 @@ export default function App() {
         onPick={pickObject}
         onHover={setHoveredObject}
         onDismiss={dismissMenu}
-        onReset={registerCameraReset}
         wallsCutaway={wallsCutaway}
       />
 
@@ -201,7 +214,6 @@ export default function App() {
         menuChoices={menuChoices}
         notice={notice}
         onOpenSettings={() => setSettingsOpen(true)}
-        onResetCamera={resetCamera}
       />
 
       {activeQuest && (
@@ -222,8 +234,25 @@ export default function App() {
           wallsCutaway={wallsCutaway}
           onWallsCutawayChange={setWallsCutaway}
           onClose={() => setSettingsOpen(false)}
-          onResetCamera={resetCamera}
           onResetProgress={resetProgress}
+          onEndGame={
+            onEndGame
+              ? () => {
+                  setSettingsOpen(false);
+                  setEndGameError('');
+                  setEndGameConfirmationOpen(true);
+                }
+              : undefined
+          }
+        />
+      )}
+
+      {isEndGameConfirmationOpen && (
+        <EndGameDialog
+          isBusy={isEndingGame}
+          error={endGameError}
+          onConfirm={() => void confirmEndGame()}
+          onClose={() => setEndGameConfirmationOpen(false)}
         />
       )}
 
