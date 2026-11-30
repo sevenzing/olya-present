@@ -6,6 +6,7 @@ type SettingsDialogProps = {
   onWallsCutawayChange: (visible: boolean) => void;
   onClose: () => void;
   onResetProgress: () => void;
+  onEndGame?: () => void;
 };
 
 export function SettingsDialog({
@@ -13,6 +14,7 @@ export function SettingsDialog({
   onWallsCutawayChange,
   onClose,
   onResetProgress,
+  onEndGame,
 }: SettingsDialogProps) {
   return (
     <div
@@ -37,6 +39,11 @@ export function SettingsDialog({
         <button className="danger wide" onClick={onResetProgress}>
           {ru.quest.resetProgress} <RotateCcw size={16} />
         </button>
+        {onEndGame && (
+          <button className="danger wide end-game-button" onClick={onEndGame}>
+            {ru.lobby.endGame}
+          </button>
+        )}
         <small className="muted">{ru.quest.mouseHelp}</small>
       </section>
     </div>

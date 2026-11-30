@@ -6,6 +6,7 @@ import { QrCode, Users, LogOut, Sparkles, Copy, Check } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { getSupabaseBrowserClient } from '@/src/server/supabase/browser';
 import { ru } from '@/src/config/locale';
+import { FinishedRoom } from './FinishedRoom';
 import type { LobbySession, LobbySnapshot } from './types';
 
 const PrototypeGame = dynamic(() => import('../App'), {
@@ -53,7 +54,7 @@ export function LobbyHost() {
   }, []);
 
   useEffect(() => {
-    if (!lobby.session || lobby.session.phase !== 'lobby') return;
+    if (!lobby.session || lobby.session.phase === 'finished') return;
 
     const supabase = getSupabaseBrowserClient();
     const channel = supabase
@@ -127,6 +128,17 @@ export function LobbyHost() {
     }
   };
 
+  const finishGame = async () => {
+    if (!lobby.session) return;
+    const response = await fetch('/api/lobby/finish', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ sessionId: lobby.session.id }),
+    });
+    const body = (await readResponse(response)) as { session: LobbySession };
+    setLobby((current) => ({ ...current, session: body.session }));
+  };
+
   const signOut = async () => {
     await getSupabaseBrowserClient().auth.signOut();
     setSignedIn(false);
@@ -140,7 +152,7 @@ export function LobbyHost() {
     window.setTimeout(() => setLinkCopied(false), 1600);
   };
 
-  if (lobby.session?.phase === 'started') return <PrototypeGame />;
+  if (lobby.session?.phase === 'started') return <PrototypeGame onEndGame={finishGame} />;
 
   if (isChecking) {
     return (
@@ -229,6 +241,18 @@ export function LobbyHost() {
           </button>
         </section>
       </main>
+    );
+  }
+
+  if (lobby.session.phase === 'finished') {
+    return (
+      <FinishedRoom
+        isHost
+        isBusy={isBusy}
+        error={error}
+        onCreateRoom={createLobby}
+        onSignOut={signOut}
+      />
     );
   }
 

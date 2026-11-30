@@ -41,6 +41,22 @@ export const ru = {
     genericActionError: 'Не удалось выполнить действие.',
     createError: 'Не удалось создать комнату.',
     startError: 'Не удалось начать игру.',
+    endGame: 'Закончить игру',
+    endGameTitle: 'Закончить эту игру?',
+    endGameDescription:
+      'Все экраны вернутся к комнате завершённой игры. Прогресс комнаты сохранится.',
+    confirmEndGame: 'Да, закончить игру',
+    continueGame: 'Продолжить игру',
+    endingGame: 'Завершаем…',
+    endGameError: 'Не удалось завершить игру. Попробуйте ещё раз.',
+    finishedTitle: 'Игра завершена',
+    finishedDescription:
+      'Спасибо, что помогли Оле пройти этот квест. Можно выдохнуть и отпраздновать вместе ☕',
+    finishedHostDescription:
+      'Эта комната сохранена. Вы можете собрать новую комнату для следующей игры.',
+    createNewRoom: 'Создать новую комнату',
+    creatingNewRoom: 'Создаём…',
+    finishedJoinError: 'Эта игра уже завершена. Войти в неё нельзя.',
     roomNotFound: 'Комната не найдена.',
     updateRoomError: 'Не удалось обновить комнату.',
     joinError: 'Не удалось войти в комнату.',

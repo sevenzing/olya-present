@@ -15,7 +15,7 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
     const admin = createAdminSupabaseClient();
     const { data: session, error: sessionError } = await admin
       .from('game_sessions')
-      .select('id, host_user_id, phase, created_at, started_at')
+      .select('id, host_user_id, phase, created_at, started_at, finished_at')
       .eq('id', sessionId)
       .maybeSingle();
 
@@ -55,6 +55,7 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
           phase: session.phase,
           created_at: session.created_at,
           started_at: session.started_at,
+          finished_at: session.finished_at,
         },
         participant: participantWithIdentity,
         guests: guestsWithIdentity,
