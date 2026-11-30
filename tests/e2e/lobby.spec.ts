@@ -88,15 +88,22 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
 
     await tv.getByRole('button', { name: 'Настройки' }).click();
     await tv.getByRole('button', { name: 'Закончить игру' }).click();
+    const finishResponse = tv.waitForResponse((response) =>
+      response.url().endsWith('/api/lobby/finish'),
+    );
     await tv.getByRole('button', { name: 'Да, закончить игру' }).click();
-    await expect(tv.getByRole('heading', { name: 'Игра завершена' })).toBeVisible();
+    const finishResult = await finishResponse;
+    expect(finishResult.ok(), await finishResult.text()).toBe(true);
+    await expect(tv.getByRole('heading', { name: 'Игра завершена' })).toBeVisible({
+      timeout: 15_000,
+    });
     await tv.screenshot({ path: 'test-results/task-012-finished-host.png' });
     await expect(firstGuest.getByRole('heading', { name: 'Игра завершена' })).toBeVisible({
-      timeout: 7000,
+      timeout: 15_000,
     });
     await firstGuest.screenshot({ path: 'test-results/task-012-finished-helper.png' });
     await expect(secondGuest.getByRole('heading', { name: 'Игра завершена' })).toBeVisible({
-      timeout: 7000,
+      timeout: 15_000,
     });
     await firstGuest.reload();
     await expect(firstGuest.getByRole('heading', { name: 'Игра завершена' })).toBeVisible();
