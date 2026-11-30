@@ -47,6 +47,22 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
     'background-position',
     '0% 0%',
   );
+  await page.getByRole('button', { name: 'Дальше' }).click();
+  const longDialogueLine = page.locator('.dialogue-line');
+  await expect(longDialogueLine).toHaveAttribute('aria-label', /Злой Злюкинс Злодюкинс/);
+  await expect
+    .poll(() =>
+      longDialogueLine.evaluate((element) => {
+        return element.clientHeight > 68 && element.scrollWidth <= element.clientWidth;
+      }),
+    )
+    .toBe(true);
+  const fullDialogueText = await longDialogueLine.getAttribute('aria-label');
+  if (!fullDialogueText) throw new Error('Dialogue text is missing its accessible label.');
+  await expect
+    .poll(() => longDialogueLine.evaluate((element) => element.textContent?.length ?? 0))
+    .toBe(Array.from(fullDialogueText).length);
+  await page.screenshot({ path: 'test-results/task-011-dialogue-wrap.png' });
   await advanceOpeningDialogue(page);
 
   await expect(scene).toBeVisible();

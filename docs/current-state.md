@@ -21,6 +21,7 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Lobby database tests cover the agent-code pool, host registration, idempotent reconnect, nine-agent cap, and closed registration after start. Playwright covers the solo quest and the TV plus two-guest lobby flow.
 - Playwright also covers the opening, quest play, ending dialogue, final screen, and saved final state after reload.
 - Dialogue E2E checks sprite states, hides the message-count indicator, confirms the apartment stays concealed before `mapReveal`, and waits through the five-second reveal and final camera event.
+- Dialogue text now wraps inside its panel while the character-by-character appearance animation plays; Playwright checks the long opening line for overflow and captures its wrapped layout.
 
 ## Automated checks
 

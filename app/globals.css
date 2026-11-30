@@ -715,12 +715,14 @@ body {
   font-size: clamp(18px, 2vw, 24px);
   font-weight: 600;
   line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
   animation: dialogue-line-appear 220ms ease-out both;
 }
 .dialogue-line span {
   opacity: 0;
-  animation: dialogue-character-reveal 1ms steps(1, end) forwards;
-  animation-delay: calc(var(--character-index) * 17ms);
+  animation: dialogue-character-reveal 80ms ease-out forwards;
 }
 .dialogue-next {
   display: flex;

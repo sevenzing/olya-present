@@ -51,9 +51,11 @@ export function DialogueScene({
   onComplete,
 }: DialogueSceneProps) {
   const [entryIndex, setEntryIndex] = useState(0);
+  const [visibleCharacterCount, setVisibleCharacterCount] = useState(0);
   const entry = lines[entryIndex];
   const speech = isSpeech(entry) ? entry : null;
   const speaker = speech ? ru.dialogue.characters[speech.speaker] : null;
+  const speechCharacters = speech ? Array.from(speech.text) : [];
   const hasMoreSpeech = lines.slice(entryIndex + 1).some(isSpeech);
   const actionLabel = hasMoreSpeech
     ? ru.dialogue.continue
@@ -67,6 +69,20 @@ export function DialogueScene({
       portrait.src = character.portrait;
     }
   }, []);
+
+  useEffect(() => {
+    setVisibleCharacterCount(0);
+    if (!speech) return;
+
+    let visibleCount = 0;
+    const timeout = window.setInterval(() => {
+      visibleCount = Math.min(visibleCount + 2, speechCharacters.length);
+      setVisibleCharacterCount(visibleCount);
+      if (visibleCount === speechCharacters.length) window.clearInterval(timeout);
+    }, 20);
+
+    return () => window.clearInterval(timeout);
+  }, [entryIndex, speech?.text, speechCharacters.length]);
 
   useEffect(() => {
     if (!entry || isSpeech(entry) || !isSceneReady) return;
@@ -119,13 +135,9 @@ export function DialogueScene({
         <section aria-live="polite" className="dialogue-panel">
           <p className="dialogue-speaker">{speaker?.name}</p>
           <p aria-label={speech.text} className="dialogue-line" key={`${mode}-${entryIndex}`}>
-            {Array.from(speech.text).map((character, index) => (
-              <span
-                aria-hidden="true"
-                key={`${index}-${character}`}
-                style={{ '--character-index': index } as CSSProperties}
-              >
-                {character === ' ' ? '\u00a0' : character}
+            {speechCharacters.slice(0, visibleCharacterCount).map((character, index) => (
+              <span aria-hidden="true" key={`${index}-${character}`}>
+                {character}
               </span>
             ))}
           </p>
