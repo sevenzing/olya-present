@@ -86,7 +86,10 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
     ),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Налить чашечку' }).click();
-  await expect(page.getByText('С тобой дома стало ещё уютнее.')).toBeVisible();
+  await expect(page.getByText('Кофе готов! С днём рождения, Оля!')).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('olya-sims-quest-v1')))
+    .toContain('"brewed":true');
 
   await page.reload();
   await expect(progress).toHaveText('1 / 1');
