@@ -25,7 +25,7 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
     await tv.getByRole('button', { name: 'Войти' }).click();
     await tv.getByRole('button', { name: 'Создать лобби' }).click();
 
-    const joinUrl = (await tv.locator('.lobby-link-box strong').textContent())?.trim();
+    const joinUrl = await tv.locator('.lobby-link-row input').inputValue();
     expect(joinUrl).toMatch(/\/join\/[0-9a-f-]+$/);
     if (!joinUrl) throw new Error('The lobby did not show a guest link.');
     const startButton = tv.getByRole('button', { name: 'Начать игру' });
@@ -33,11 +33,8 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
 
     await firstGuest.goto(joinUrl);
     await firstGuest.getByLabel('Как тебя зовут?').fill('Наташа');
-    await firstGuest.getByRole('button', { name: 'Войти' }).click();
-    const firstAgentCode = (
-      await firstGuest.locator('.agent-code-card strong').textContent()
-    )?.trim();
-    expect(firstAgentCode).toBe('agent-1111');
+    await firstGuest.getByRole('button', { name: 'Присоединиться' }).click();
+    await expect(firstGuest.locator('.agent-identity-emoji')).toHaveText('🦄');
     const firstRosterRow = tv.locator('.lobby-guest-row').filter({ hasText: 'Наташа' });
     await expect(firstRosterRow).toBeVisible({ timeout: 7000 });
     await expect
@@ -47,20 +44,22 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
 
     await secondGuest.goto(joinUrl);
     await secondGuest.getByLabel('Как тебя зовут?').fill('Маша');
-    await secondGuest.getByRole('button', { name: 'Войти' }).click();
-    await expect(secondGuest.locator('.agent-code-card strong')).toHaveText('agent-6666');
-    await expect(tv.getByRole('heading', { name: '2 / 9 агентов' })).toBeVisible({ timeout: 7000 });
+    await secondGuest.getByRole('button', { name: 'Присоединиться' }).click();
+    await expect(secondGuest.locator('.agent-identity-emoji')).toHaveText('🦆');
+    await expect(tv.getByRole('heading', { name: '2 / 9 помощников' })).toBeVisible({
+      timeout: 7000,
+    });
 
     await firstGuest.reload();
-    await expect(firstGuest.locator('.agent-code-card strong')).toHaveText('agent-1111');
-    await expect(tv.getByRole('heading', { name: '2 / 9 агентов' })).toBeVisible();
+    await expect(firstGuest.locator('.agent-identity-emoji')).toHaveText('🦄');
+    await expect(tv.getByRole('heading', { name: '2 / 9 помощников' })).toBeVisible();
 
     await tv.getByRole('button', { name: 'Начать игру' }).click();
     await expect(tv.locator('canvas')).toBeVisible();
 
     await lateGuest.goto(joinUrl);
     await lateGuest.getByLabel('Как тебя зовут?').fill('Катя');
-    await lateGuest.getByRole('button', { name: 'Войти' }).click();
+    await lateGuest.getByRole('button', { name: 'Присоединиться' }).click();
     await expect(lateGuest.locator('.lobby-error')).toHaveText('Игра уже началась. Вход закрыт.');
   } finally {
     await Promise.all([
