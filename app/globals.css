@@ -126,8 +126,7 @@ body {
   border-radius: 8px;
   transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.icon-button,
-.camera-dock button {
+.icon-button {
   border: 0;
   background: #fffcf7;
   color: #725b49;
@@ -173,11 +172,6 @@ body {
   font-size: 10px;
   box-shadow: 0 5px 20px #604a3517;
   white-space: nowrap;
-}
-.camera-dock button {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
 }
 .hover-label {
   position: absolute;

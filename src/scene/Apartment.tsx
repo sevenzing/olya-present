@@ -286,18 +286,9 @@ function ApartmentModel({
     </group>
   );
 }
-function CameraRig({
-  onReset,
-  sceneBounds,
-}: {
-  onReset: (f: () => void) => void;
-  sceneBounds: THREE.Box3 | null;
-}) {
+function CameraRig({ sceneBounds }: { sceneBounds: THREE.Box3 | null }) {
   const controls = useRef<ComponentRef<typeof OrbitControls> | null>(null);
   const { camera } = useThree();
-  const start = useRef<{ position: THREE.Vector3; target: THREE.Vector3; zoom: number } | null>(
-    null,
-  );
   useEffect(() => {
     if (!sceneBounds) return;
     const ortho = camera as THREE.OrthographicCamera;
@@ -329,9 +320,7 @@ function CameraRig({
     ortho.zoom = Math.max(fitZoom, 0.001);
     ortho.updateProjectionMatrix();
     controls.current?.update();
-    const fittedTarget = controls.current?.target.clone() ?? center;
     const zoom = ortho.zoom;
-    start.current = { position: camera.position.clone(), target: fittedTarget, zoom };
     if (controls.current) {
       // Keep ordinary wheel ticks gentle, while leaving enough headroom for
       // close inspection and preventing a huge zoom-out.
@@ -339,17 +328,7 @@ function CameraRig({
       controls.current.maxZoom = zoom * 5;
       controls.current.update();
     }
-    onReset(() => {
-      if (!start.current) return;
-      camera.position.copy(start.current.position);
-      ortho.zoom = start.current.zoom;
-      ortho.updateProjectionMatrix();
-      if (controls.current) {
-        controls.current.target.copy(start.current.target);
-        controls.current.update();
-      }
-    });
-  }, [camera, onReset, sceneBounds]);
+  }, [camera, sceneBounds]);
   useFrame(() => {
     if (!controls.current || !sceneBounds) return;
     const ortho = camera as THREE.OrthographicCamera;
@@ -410,13 +389,11 @@ export function Apartment({
   onPick,
   onHover,
   onDismiss,
-  onReset,
   wallsCutaway = false,
 }: {
   onPick: (o: InteractiveObject, point: { x: number; y: number }) => void;
   onHover: (o: InteractiveObject | null) => void;
   onDismiss: () => void;
-  onReset: (f: () => void) => void;
   wallsCutaway?: boolean;
 }) {
   const [sceneBounds, setSceneBounds] = useState<THREE.Box3 | null>(null);
@@ -449,7 +426,7 @@ export function Apartment({
           onReady={markSceneReady}
         />
       </Bounds>
-      <CameraRig onReset={onReset} sceneBounds={sceneBounds} />
+      <CameraRig sceneBounds={sceneBounds} />
     </Canvas>
   );
 }
