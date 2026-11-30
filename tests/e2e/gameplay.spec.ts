@@ -80,12 +80,13 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
   await page.mouse.click(bounds.x + bounds.width * 0.72, bounds.y + bounds.height * 0.5);
   await page.getByRole('button', { name: 'Кофемашина: Сварить кофе' }).click();
   await expect(page.getByRole('heading', { name: 'Кофе готов!' })).toBeVisible();
-  await page.getByRole('button', { name: 'Налить чашечку' }).click();
   await expect(
     page.getByText(
       'Ты собрала все зёрнышки и сварила праздничный кофе. За новые уютные дни вместе!',
     ),
   ).toBeVisible();
+  await page.getByRole('button', { name: 'Налить чашечку' }).click();
+  await expect(page.getByText('С тобой дома стало ещё уютнее.')).toBeVisible();
 
   await page.reload();
   await expect(progress).toHaveText('1 / 1');
