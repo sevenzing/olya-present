@@ -23,7 +23,7 @@ async function hoverObject(
 
 test('completes one quest, persists its single bean, and brews coffee', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/');
+  await page.goto('/preview');
 
   const progress = page.locator('.bean-card strong');
   const scene = page.locator('canvas');

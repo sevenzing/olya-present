@@ -16,3 +16,6 @@ source/
 references/
 assets
 config
+
+/supabase/.branches/
+/supabase/.temp/

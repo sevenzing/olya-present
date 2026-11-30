@@ -1,0 +1,116 @@
+begin;
+select plan(6);
+
+select is(
+  (select count(*)::integer from public.agent_code_pool),
+  11,
+  'the configured agent code pool has eleven codes'
+);
+
+insert into auth.users (
+  id,
+  instance_id,
+  aud,
+  role,
+  email,
+  encrypted_password,
+  email_confirmed_at,
+  raw_app_meta_data,
+  raw_user_meta_data,
+  created_at,
+  updated_at
+)
+select
+  ('10000000-0000-0000-0000-' || lpad(number::text, 12, '0'))::uuid,
+  '00000000-0000-0000-0000-000000000000',
+  'authenticated',
+  'authenticated',
+  'lobby-test-' || number || '@example.test',
+  '',
+  now(),
+  '{"provider":"email","providers":["email"]}'::jsonb,
+  '{}'::jsonb,
+  now(),
+  now()
+from generate_series(1, 11) as generated(number);
+
+create temporary table lobby_test_state (
+  session_id uuid not null,
+  first_agent_code text
+);
+
+insert into lobby_test_state (session_id)
+select (public.create_game_lobby('10000000-0000-0000-0000-000000000001', 'Host')).id;
+
+update lobby_test_state
+set first_agent_code = (public.join_game_lobby(
+  session_id,
+  '10000000-0000-0000-0000-000000000002',
+  'First agent'
+)).agent_code;
+
+select is(
+  (
+    select count(*)::integer
+    from public.participants
+    where role = 'host' and auth_user_id = '10000000-0000-0000-0000-000000000001'
+  ),
+  1,
+  'creating a lobby registers its host'
+);
+
+select is(
+  (select agent_code from public.join_game_lobby(
+    (select session_id from lobby_test_state),
+    '10000000-0000-0000-0000-000000000002',
+    'Renamed agent'
+  )),
+  (select first_agent_code from lobby_test_state),
+  'joining again reuses the original agent identity'
+);
+
+select public.join_game_lobby(
+  (select session_id from lobby_test_state),
+  ('10000000-0000-0000-0000-' || lpad(number::text, 12, '0'))::uuid,
+  'Agent ' || number
+)
+from generate_series(3, 10) as generated(number);
+
+select is(
+  (
+    select count(*)::integer
+    from public.participants
+    where role = 'agent' and session_id = (select session_id from lobby_test_state)
+  ),
+  9,
+  'a lobby accepts nine agents'
+);
+
+select throws_ok(
+  $$select public.join_game_lobby(
+    (select session_id from lobby_test_state),
+    '10000000-0000-0000-0000-000000000011',
+    'Tenth agent'
+  )$$,
+  'P0001',
+  'SESSION_FULL',
+  'a tenth agent cannot join'
+);
+
+update public.game_sessions
+set phase = 'started', started_at = now()
+where id = (select session_id from lobby_test_state);
+
+select throws_ok(
+  $$select public.join_game_lobby(
+    (select session_id from lobby_test_state),
+    '10000000-0000-0000-0000-000000000011',
+    'Late agent'
+  )$$,
+  'P0001',
+  'SESSION_CLOSED',
+  'a new agent cannot join after the game starts'
+);
+
+select * from finish();
+rollback;
