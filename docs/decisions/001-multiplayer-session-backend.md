@@ -10,9 +10,13 @@
 
 Текущий проект — Next.js App Router и TypeScript. Реализация должна уложиться в короткую подготовку к празднику и иметь воспроизводимый локальный режим.
 
+Владелец сообщил, что доступен сервер по SSH alias `ferry`, на нём уже работают личные сервисы и Caddy с TLS. Домен проекта будет под `<something>.llev.me`; точный поддомен ещё не выбран. Это делает self-hosting реальным вариантом, но ресурсы, способ безопасного развёртывания и свободный маршрут Caddy пока неизвестны. Сервер не проверялся, к нему нельзя подключаться в рамках этой задачи.
+
 ## Решение
 
-Использовать **Supabase для Postgres, Auth и Realtime** и **Vercel для Next.js-приложения**.
+Использовать **Supabase Hosted для Postgres, Auth и Realtime** независимо от места размещения приложения. Для Next.js предварительно рекомендовать **существующий сервер `ferry` за Caddy**, если владелец подтвердит проверки из раздела «Выбор хоста приложения». Если сервер не проходит эти проверки или владелец не хочет самостоятельно обслуживать приложение, fallback — **Vercel для Next.js**, оставляя Supabase Hosted backend без изменений.
+
+Таким образом backend и web-хостинг — два независимых решения: Supabase Hosted подходит с обоими вариантами, а наличие Supabase не требует Vercel.
 
 ### Аутентификация и роли
 
@@ -73,12 +77,37 @@ CI запускает отдельную локальную Supabase stack/БД 
 
 ### Развёртывание
 
-- Подключить GitHub-репозиторий к Vercel для preview/production Next.js deployments.
-- Создать отдельный Supabase hosted project для production только после отдельного решения владельца; в нём настроить Auth redirect URL, RLS и production env vars в Vercel.
-- Миграции сначала проверять локально и в preview/staging, затем применять к production через reviewable Supabase CLI migration. Не запускать destructive remote reset.
-- Не создавать аккаунты, проекты, платные ресурсы или production secrets в рамках ADR.
+- **Supabase Hosted:** отдельный hosted project для production создаётся только по решению владельца. БД, Auth и Realtime остаются у Supabase независимо от того, где работает Next.js. Перед созданием проверить подходящий регион/лимиты проекта и что сервер может обращаться к Supabase по HTTPS/WSS. Auth redirect URL задаётся после выбора точного игрового поддомена.
+- **Предпочтительный вариант приложения — self-host на `ferry`:** собрать Next.js в production standalone output или стандартный production server; запустить его как отдельный изолированный сервис под отдельным пользователем или контейнером, слушающим только localhost/private network. Caddy добавляет отдельный host route для `<app-name>.llev.me` к уникальному свободному upstream port и сохраняет TLS/HTTPS. Не выставлять Node-порт в интернет и не менять Caddy-конфигурацию личных сервисов без отдельного одобрения владельца.
+- Self-host deploy должен иметь понятную процедуру обновления/отката, проверку health endpoint и graceful restart. До готовности автоматического deploy — ручной deploy после принятия PR безопаснее, чем workflow с SSH-ключом к персональному серверу.
+- **Vercel fallback:** подключить GitHub-репозиторий для preview/production deployments; настроить env vars для Next.js отдельно от Supabase. Vercel предпочтительнее, если серверные ограничения/изоляция не подтверждены или владелец хочет managed deployment и preview deployments.
+- Миграции сначала проверять локально, затем на отдельном preview/staging проекте, после ревью применять к production через reviewable Supabase CLI migration. Не запускать destructive remote reset.
+- Не создавать аккаунты, проекты, платные ресурсы, production secrets и не менять deployment/DNS/Caddy в рамках ADR.
+
+### Выбор хоста приложения: обязательные проверки владельца
+
+Рекомендация self-host на `ferry` остаётся предварительной до ответов на эти вопросы. Их нужно проверить с владельцем перед реализацией/развёртыванием, не подключаясь к серверу в рамках данного ADR:
+
+1. Есть ли на `ferry` Docker/Podman либо разрешённый способ отдельного Node.js-сервиса; доступна ли поддерживаемая версия Node.js для текущего Next.js.
+2. Есть ли достаточные CPU/RAM/disk и свободное место для отдельной сборки/запуска, не влияя на уже работающие личные сервисы.
+3. Можно ли запускать приложение изолированно, под отдельным пользователем или контейнером, с рестартом при сбое и ограниченными ресурсами.
+4. Каковы доступный локальный порт и способ добавить отдельный `<app-name>.llev.me` virtual host в Caddy без конфликта с текущими правилами; Caddy должен направлять трафик только на локальный upstream.
+5. Кто добавляет DNS-запись для точного поддомена и когда это можно делать; наличие TLS в Caddy для других сайтов не доказывает, что запись и сертификат для нового имени уже настроены.
+6. Как доставлять код и откатывать релиз, не помещая SSH private key от личного сервера в публично доступные окружения. Секреты Supabase хранятся вне репозитория и не в образе/standalone bundle.
+7. Подтвердить, что Supabase Auth redirect URLs, app origin/CORS и Realtime WSS с выбранного домена/сервера проходят тест на реальном телефоне и ТВ.
+
+Если любой из пунктов не подтверждается или обслуживание собственного Next.js не подходит владельцу — использовать Vercel для приложения. Supabase Hosted можно оставить в обоих случаях.
 
 `SUPABASE_URL` и publishable key — публичная конфигурация. Secret key и секреты ведущего — только server-side env; не добавлять к ним префикс `NEXT_PUBLIC_`. Значения не сохранять в Git, ADR, issue, screenshot или логах.
+
+### Почему `ferry` предварительно предпочтительнее Vercel
+
+| Вариант | Плюсы для этой игры | Издержки и ограничения |
+| --- | --- | --- |
+| `ferry` + Caddy | Уже есть сервер, Caddy с TLS и предполагаемый домен; отдельный Next.js-процесс можно проксировать по выделенному локальному порту. Supabase Hosted остаётся внешней БД/Auth/Realtime. | Владелец отвечает за доступность, обновления ОС/Node, изоляцию от личных сервисов, мониторинг, backup конфигурации и откат. Нельзя считать известными ресурсы сервера или свободный маршрут Caddy. |
+| Vercel + Supabase Hosted | Управляемые Next.js deployments и preview environments; меньше собственного runtime и reverse-proxy обслуживания. | Отдельное размещение приложения и конфигурация окружений. Для этой небольшой игры преимущества managed deploy могут не оправдать добавление ещё одной площадки, если `ferry` проходит предварительные проверки. |
+
+Текущая рекомендация — `ferry` как первый production-хост после прохождения списка проверок, потому что владелец уже располагает сервером и TLS-маршрутизацией. Это не утверждение, что сервер подходит: если изоляция, ресурсы или безопасный повторяемый deploy не подтверждаются, Vercel становится предпочтительным вариантом. Ни один вариант не влияет на выбор Supabase Hosted, поскольку оно обслуживает отдельный слой данных и realtime.
 
 ## Рассмотренные альтернативы
 
@@ -109,6 +138,10 @@ Durable Objects дают сильную модель комнаты с тран�
 - [Supabase Local Development Workflow](https://supabase.com/docs/guides/local-development/cli-workflows)
 - [Next.js Environment Variables](https://nextjs.org/docs/app/guides/environment-variables)
 - [Next.js Route Handlers](https://nextjs.org/docs/app/getting-started/route-handlers)
+- [Next.js Self-Hosting](https://nextjs.org/docs/app/guides/self-hosting)
+- [Next.js Standalone Output](https://nextjs.org/docs/app/api-reference/config/next-config-js/output)
+- [Caddy Reverse Proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
+- [Caddy Automatic HTTPS](https://caddyserver.com/docs/automatic-https)
 - [Vercel: Next.js](https://vercel.com/docs/frameworks/full-stack/nextjs)
 - [Vercel WebSocket Support](https://vercel.com/changelog/websocket-support-is-now-generally-available)
 - [Vercel Realtime Chat Example with Redis](https://vercel.com/kb/guide/real-time-chat-websockets)
