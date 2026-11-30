@@ -1,12 +1,13 @@
 import { createAdminSupabaseClient } from '@/src/server/supabase/server';
 import { getRequestUser, isConfiguredHost } from '@/src/server/lobby/auth';
 import { isUuid, jsonError } from '@/src/server/lobby/http';
+import { ru } from '@/src/config/locale';
 
 export async function POST(request: Request) {
   try {
     const { user } = await getRequestUser();
     if (!user || !isConfiguredHost(user.email)) {
-      return jsonError('Войдите в аккаунт ведущего.', 401);
+      return jsonError(ru.lobby.hostSignInRequired, 401);
     }
 
     let sessionId = '';
@@ -14,10 +15,10 @@ export async function POST(request: Request) {
       const body = (await request.json()) as { sessionId?: unknown };
       if (typeof body.sessionId === 'string') sessionId = body.sessionId;
     } catch {
-      return jsonError('Не удалось начать игру.', 400);
+      return jsonError(ru.lobby.startError, 400);
     }
 
-    if (!isUuid(sessionId)) return jsonError('Лобби не найдено.', 404);
+    if (!isUuid(sessionId)) return jsonError(ru.lobby.roomNotFound, 404);
 
     const admin = createAdminSupabaseClient();
     const { data: session, error } = await admin
@@ -28,10 +29,10 @@ export async function POST(request: Request) {
       .select('id, phase, created_at, started_at')
       .maybeSingle();
 
-    if (error) return jsonError('Не удалось начать игру.', 500);
-    if (!session) return jsonError('Лобби не найдено.', 404);
+    if (error) return jsonError(ru.lobby.startError, 500);
+    if (!session) return jsonError(ru.lobby.roomNotFound, 404);
     return Response.json({ session });
   } catch {
-    return jsonError('Подключение к Supabase не настроено.', 503);
+    return jsonError(ru.lobby.sessionSetupError, 503);
   }
 }

@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import './globals.css';
+import { ru } from '@/src/config/locale';
 
 export const metadata: Metadata = {
-  title: "Olya's little quest",
-  description: 'A cozy day at home, made with love for Olya.',
+  title: ru.app.title,
+  description: ru.app.description,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

@@ -1,14 +1,16 @@
 import { createAdminSupabaseClient } from '@/src/server/supabase/server';
 import { getRequestUser, isConfiguredHost } from '@/src/server/lobby/auth';
 import { isUuid, jsonError } from '@/src/server/lobby/http';
+import { addHelperIdentities, addParticipantHelperIdentity } from '@/src/server/lobby/helpers';
+import { ru } from '@/src/config/locale';
 
 export async function GET(_request: Request, context: { params: Promise<{ sessionId: string }> }) {
   try {
     const { user } = await getRequestUser();
-    if (!user) return jsonError('Войдите в игру.', 401);
+    if (!user) return jsonError(ru.lobby.hostSignInRequired, 401);
 
     const { sessionId } = await context.params;
-    if (!isUuid(sessionId)) return jsonError('Лобби не найдено.', 404);
+    if (!isUuid(sessionId)) return jsonError(ru.lobby.roomNotFound, 404);
 
     const admin = createAdminSupabaseClient();
     const { data: session, error: sessionError } = await admin
@@ -17,8 +19,8 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
       .eq('id', sessionId)
       .maybeSingle();
 
-    if (sessionError) return jsonError('Не удалось обновить лобби.', 500);
-    if (!session) return jsonError('Лобби не найдено.', 404);
+    if (sessionError) return jsonError(ru.lobby.updateRoomError, 500);
+    if (!session) return jsonError(ru.lobby.roomNotFound, 404);
 
     const isHost = session.host_user_id === user.id && isConfiguredHost(user.email);
     const { data: membership, error: membershipError } = await admin
@@ -28,8 +30,8 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
       .eq('auth_user_id', user.id)
       .maybeSingle();
 
-    if (membershipError) return jsonError('Не удалось проверить доступ к лобби.', 500);
-    if (!isHost && !membership) return jsonError('У вас нет доступа к этому лобби.', 403);
+    if (membershipError) return jsonError(ru.lobby.accessCheckError, 500);
+    if (!isHost && !membership) return jsonError(ru.lobby.noRoomAccess, 403);
 
     const { data: guests, error: guestsError } = await admin
       .from('participants')
@@ -38,19 +40,29 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
       .eq('role', 'agent')
       .order('join_order', { ascending: true });
 
-    if (guestsError) return jsonError('Не удалось загрузить список гостей.', 500);
+    if (guestsError || !guests) return jsonError(ru.lobby.guestsLoadError, 500);
 
-    return Response.json({
-      session: {
-        id: session.id,
-        phase: session.phase,
-        created_at: session.created_at,
-        started_at: session.started_at,
-      },
-      participant: membership,
-      guests,
-    });
+    try {
+      const [guestsWithIdentity, participantWithIdentity] = await Promise.all([
+        addHelperIdentities(admin, guests),
+        membership?.role === 'agent'
+          ? addParticipantHelperIdentity(admin, membership)
+          : Promise.resolve(membership),
+      ]);
+      return Response.json({
+        session: {
+          id: session.id,
+          phase: session.phase,
+          created_at: session.created_at,
+          started_at: session.started_at,
+        },
+        participant: participantWithIdentity,
+        guests: guestsWithIdentity,
+      });
+    } catch {
+      return jsonError(ru.lobby.guestsLoadError, 500);
+    }
   } catch {
-    return jsonError('Подключение к Supabase не настроено.', 503);
+    return jsonError(ru.lobby.sessionSetupError, 503);
   }
 }

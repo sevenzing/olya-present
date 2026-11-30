@@ -1,10 +1,22 @@
 begin;
-select plan(9);
+select plan(11);
 
 select is(
   (select count(*)::integer from public.agent_code_pool),
-  11,
-  'the configured agent code pool has eleven codes'
+  9,
+  'the helper identity pool has nine entries'
+);
+
+select is(
+  (select array_agg(slug order by sort_order)::text from public.agent_code_pool),
+  '{unicorn,duck,frog,bunny,fox,fix,lion,whale,hedgehog}',
+  'helper slugs follow the configured visual order'
+);
+
+select is(
+  (select count(*)::integer from public.agent_code_pool where emoji is not null),
+  9,
+  'every helper identity has an emoji'
 );
 
 insert into auth.users (

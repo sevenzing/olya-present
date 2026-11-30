@@ -1,6 +1,8 @@
 import { createAdminSupabaseClient } from '@/src/server/supabase/server';
 import { getRequestUser } from '@/src/server/lobby/auth';
 import { isUuid, jsonError } from '@/src/server/lobby/http';
+import { addHelperIdentities, addParticipantHelperIdentity } from '@/src/server/lobby/helpers';
+import { ru } from '@/src/config/locale';
 
 type JoinBody = {
   sessionId?: unknown;
@@ -8,33 +10,31 @@ type JoinBody = {
 };
 
 function joinError(error: { message: string }) {
-  if (error.message.includes('SESSION_NOT_FOUND')) return jsonError('Лобби не найдено.', 404);
-  if (error.message.includes('SESSION_CLOSED'))
-    return jsonError('Игра уже началась. Вход закрыт.', 409);
+  if (error.message.includes('SESSION_NOT_FOUND')) return jsonError(ru.lobby.roomNotFound, 404);
+  if (error.message.includes('SESSION_CLOSED')) return jsonError(ru.lobby.gameStarted, 409);
   if (error.message.includes('SESSION_FULL') || error.message.includes('AGENT_CODES_EXHAUSTED')) {
-    return jsonError('В лобби уже есть 9 гостей.', 409);
+    return jsonError(ru.lobby.roomFull, 409);
   }
-  return jsonError('Не удалось войти в лобби.', 500);
+  return jsonError(ru.lobby.joinError, 500);
 }
 
 export async function POST(request: Request) {
   try {
     const { user } = await getRequestUser();
-    if (!user?.is_anonymous)
-      return jsonError('Для входа гостя нужна временная учётная запись.', 401);
+    if (!user?.is_anonymous) return jsonError(ru.lobby.guestAuthRequired, 401);
 
     let body: JoinBody;
     try {
       body = (await request.json()) as JoinBody;
     } catch {
-      return jsonError('Проверьте ссылку и имя.', 400);
+      return jsonError(ru.lobby.malformedInvite, 400);
     }
 
     const sessionId = typeof body.sessionId === 'string' ? body.sessionId : '';
     const displayName = typeof body.displayName === 'string' ? body.displayName.trim() : '';
-    if (!isUuid(sessionId)) return jsonError('Ссылка на лобби повреждена.', 400);
+    if (!isUuid(sessionId)) return jsonError(ru.lobby.malformedLink, 400);
     if (!displayName || displayName.length > 40) {
-      return jsonError('Введите имя длиной от 1 до 40 символов.', 400);
+      return jsonError(ru.lobby.nameLength, 400);
     }
 
     const admin = createAdminSupabaseClient();
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     });
 
     if (error || !participant) {
-      return error ? joinError(error) : jsonError('Не удалось войти в лобби.', 500);
+      return error ? joinError(error) : jsonError(ru.lobby.joinError, 500);
     }
 
     const { data: session, error: sessionError } = await admin
@@ -62,11 +62,21 @@ export async function POST(request: Request) {
       .order('join_order', { ascending: true });
 
     if (sessionError || guestsError || !session || !guests) {
-      return jsonError('Не удалось обновить список гостей.', 500);
+      return jsonError(ru.lobby.refreshGuestsError, 500);
     }
 
-    return Response.json({ session, participant, guests });
+    try {
+      const participantWithIdentity = await addParticipantHelperIdentity(admin, participant);
+      const guestsWithIdentity = await addHelperIdentities(admin, guests);
+      return Response.json({
+        session,
+        participant: participantWithIdentity,
+        guests: guestsWithIdentity,
+      });
+    } catch {
+      return jsonError(ru.lobby.refreshGuestsError, 500);
+    }
   } catch {
-    return jsonError('Подключение к Supabase не настроено.', 503);
+    return jsonError(ru.lobby.sessionSetupError, 503);
   }
 }

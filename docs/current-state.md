@@ -15,8 +15,8 @@ The product direction has expanded from a solo apartment quest into a live birth
 - One laptop quest, coffee-bean progression, coffee-machine ending, and localStorage progress persistence.
 - Settings include camera reset, wall visibility, and progress reset.
 - The scene and quest flow were visually checked in a desktop browser after the Next.js migration. The production build and formatting check passed.
-- The prototype UI and sample quest are currently in English; the intended game language is Russian.
-- TASK-003 adds a Russian host lobby with a QR code/link, guest roster, and start action. Guests join with anonymous Supabase accounts and receive an agent code automatically. Sessions and roster updates are stored in Supabase; private Realtime broadcasts have polling fallback.
+- Player-facing UI strings and sample quest copy are centralized in `src/config/locale.ts` and shown in Russian.
+- TASK-003 adds a Russian host lobby with a QR code/link, helper roster, and start action. Guests join with anonymous Supabase accounts and receive a visual emoji identity. Sessions and roster updates are stored in Supabase; private Realtime broadcasts have polling fallback.
 - Lobby database tests cover the agent-code pool, host registration, idempotent reconnect, nine-agent cap, and closed registration after start. Playwright covers the solo quest and the TV plus two-guest lobby flow.
 
 ## Automated checks
@@ -34,22 +34,22 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Interior door open/close interactions and room fog-of-war access.
 - Finalized 11-quest configuration and the scripted Olya/villain dialogue presentation; current owner-provided ending lines and gift hint are recorded, but the scenes are not implemented.
 - Reusable Olya/villain dialogue presentation for the opening and ending; specified in `TASK-011`, with owner-supplied portraits tracked in `docs/owner-inputs.md`.
-- Russian localization of the existing 3D prototype and quest content.
 
 ## Recently clarified for v1
 
 - Only the assigned agent sees task instructions; Olya sees an abstract answer input.
 - Answers are checked automatically, with configured numeric ranges or exact accepted text variants. No host moderation flow in v1.
-- Agent identity, task-opening, and code-answer formats use `agent-####`, `show-####`, and `aks-####` families. `aks-####` is an answer format, not a separate finish action.
+- Helper identities are 🦄 unicorn, 🦆 duck, 🐸 frog, 🐰 bunny, 🦊 fox, 🐠 fix, 🦁 lion, 🐳 whale, and 🦔 hedgehog in `sort_order`; internal `agent-####` codes are not displayed.
+- `show-####` opens tasks and `aks-####` is an answer format, not a separate finish action.
 - Guests register with their name and receive a free agent identity automatically; they do not choose or enter an agent code.
 - Quest assignments and maze map pieces are distributed from the actual pre-start guest roster.
 - The expected guest count is 7 and the maximum is 9.
 - Quests are available in any order; after all 11 current beans, the coffee machine reveals the real gift location.
-- Hosting choice is Vercel Hobby for the Next.js app and Supabase Free for Postgres/Auth/Realtime. The owner has created both hosted projects and the custom domain `https://olya-gift-2026.llev.me/` exists. Connecting the app to hosted Supabase, setting environment variables, applying the migration, and verifying the production lobby are still pending. The production GLB appears to be a Git LFS pointer; enable Git LFS in Vercel, redeploy, and verify the model URL. The `ferry` server is not part of the initial deployment plan.
+- Hosting choice is Vercel Hobby for the Next.js app and Supabase Free for Postgres/Auth/Realtime. The owner has created both hosted projects and the custom domain `https://olya-gift-2026.llev.me/` exists; preview works. Apply the new helper identity migration to hosted Supabase before deploying this update. Production GLB still needs verification in Vercel. The `ferry` server is not part of the initial deployment plan.
 
 ## Current technical shape
 
-Quest definitions and interactive object mappings are in `src/game/quests.ts`. Game orchestration is in `src/App.tsx`; scene loading and interactions are in `src/scene/Apartment.tsx`; current persistence is browser localStorage in `src/game/storage.ts`.
+Player-facing text is centralized in `src/config/locale.ts`. Quest definitions and interactive object mappings are in `src/game/quests.ts`. Game orchestration is in `src/App.tsx`; scene loading and interactions are in `src/scene/Apartment.tsx`; current persistence is browser localStorage in `src/game/storage.ts`.
 
 The lobby uses a hosted-ready session model, while prototype game progress still uses browser localStorage. The hosting architecture is documented in `docs/decisions/001-multiplayer-session-backend.md`; setup steps are in `docs/lobby-setup.md`. Supabase Free may pause after a week of low activity, so check its status close to the event.
 

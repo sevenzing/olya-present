@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import type { Save } from '../game/storage';
+import { ru } from '../config/locale';
 
 type EndingDialogProps = {
   save: Save;
@@ -11,20 +12,16 @@ export function EndingDialog({ save, onClose, onBrew }: EndingDialogProps) {
   return (
     <div className="scrim">
       <section className="quest-card ending-card">
-        <button className="close" onClick={onClose} aria-label="Close ending">
+        <button className="close" onClick={onClose} aria-label={ru.quest.close}>
           <X />
         </button>
-        <div className="quest-eyebrow">A PERFECT LITTLE MOMENT</div>
+        <div className="quest-eyebrow">{ru.quest.endingEyebrow}</div>
         <div className="ending-cup">☕</div>
-        <h1>{save.brewed ? 'One more cozy sip' : 'Coffee is ready!'}</h1>
-        <p>
-          {save.brewed
-            ? 'The apartment feels a little warmer with you here.'
-            : 'You collected every bean and made your birthday coffee. Here’s to more cozy days together.'}
-        </p>
+        <h1>{save.brewed ? ru.quest.oneMoreSip : ru.quest.coffeeReady}</h1>
+        <p>{save.brewed ? ru.quest.apartmentWarmer : ru.quest.allBeansCollected}</p>
         {!save.brewed && (
           <button className="primary" onClick={onBrew}>
-            Pour a cup <span>♡</span>
+            {ru.quest.pourCup} <span>♡</span>
           </button>
         )}
       </section>

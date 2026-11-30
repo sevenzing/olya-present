@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { BadgeCheck, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { getSupabaseBrowserClient } from '@/src/server/supabase/browser';
+import { ru } from '@/src/config/locale';
 import type { Guest, JoinedAgent, LobbySession } from './types';
 
 type LobbyJoinProps = { sessionId: string };
@@ -26,7 +27,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
   const readSnapshot = useCallback(async () => {
     const response = await fetch(`/api/lobby/${sessionId}`, { cache: 'no-store' });
     const body = (await response.json()) as Partial<JoinResult> & { error?: string };
-    if (!response.ok) throw new Error(body.error || 'Не удалось обновить лобби.');
+    if (!response.ok) throw new Error(body.error || ru.lobby.updateRoomError);
     if (body.session) setSession(body.session);
     if (body.participant?.role === 'agent') setAgent(body.participant as JoinedAgent);
     if (body.guests) setGuests(body.guests);
@@ -38,7 +39,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
       const { data: current } = await supabase.auth.getUser();
       if (!current.user) {
         const { error: signInError } = await supabase.auth.signInAnonymously();
-        if (signInError) throw new Error('Не получилось подключиться. Попробуйте ещё раз.');
+        if (signInError) throw new Error(ru.lobby.connectError);
       }
 
       const response = await fetch('/api/lobby/join', {
@@ -47,9 +48,9 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
         body: JSON.stringify({ sessionId, displayName }),
       });
       const body = (await response.json()) as Partial<JoinResult> & { error?: string };
-      if (!response.ok) throw new Error(body.error || 'Не удалось войти в лобби.');
+      if (!response.ok) throw new Error(body.error || ru.lobby.joinError);
       if (!body.session || !body.participant || !body.guests) {
-        throw new Error('Не удалось загрузить данные агента.');
+        throw new Error(ru.lobby.guestLoadError);
       }
 
       const result = body as JoinResult;
@@ -68,11 +69,11 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
     setReady(true);
     if (savedName) {
       void joinLobby(savedName).catch((joinError) => {
-        setError(joinError instanceof Error ? joinError.message : 'Не удалось вернуться в лобби.');
+        setError(joinError instanceof Error ? joinError.message : ru.lobby.reconnectError);
       });
     } else {
       void readSnapshot().catch((snapshotError) => {
-        setError(snapshotError instanceof Error ? snapshotError.message : 'Лобби не найдено.');
+        setError(snapshotError instanceof Error ? snapshotError.message : ru.lobby.roomNotFound);
       });
     }
   }, [joinLobby, readSnapshot, sessionId]);
@@ -102,7 +103,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
     try {
       await joinLobby(name.trim());
     } catch (joinError) {
-      setError(joinError instanceof Error ? joinError.message : 'Не удалось войти в лобби.');
+      setError(joinError instanceof Error ? joinError.message : ru.lobby.joinError);
     } finally {
       setBusy(false);
     }
@@ -111,7 +112,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
   if (!isReady) {
     return (
       <main className="lobby-screen">
-        <div className="lobby-loading">Подключаемся…</div>
+        <div className="lobby-loading">{ru.lobby.connecting}</div>
       </main>
     );
   }
@@ -123,25 +124,22 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
           <div className="lobby-brand-icon">
             <span>☕</span>
           </div>
-          <p className="eyebrow">Ты в команде</p>
-          <h1>Привет, {agent.display_name}!</h1>
-          <p className="lobby-copy">Твой агентский номер:</p>
+          <p className="eyebrow">{ru.lobby.youAreHelper}</p>
+          <h1>{ru.lobby.greeting(agent.display_name)}</h1>
+          <p className="lobby-copy">{ru.lobby.rememberEmoji}</p>
           <div className="agent-code-card">
-            <BadgeCheck size={22} />
-            <strong>{agent.agent_code}</strong>
+            <span className="agent-identity-emoji" role="img" aria-label={agent.helper_slug}>
+              {agent.helper_emoji}
+            </span>
           </div>
           {session?.phase === 'started' ? (
-            <div className="agent-status-note">
-              Игра началась. Будь рядом с Олей — скоро понадобится твоя помощь.
-            </div>
+            <div className="agent-status-note">{ru.lobby.startedNote}</div>
           ) : (
-            <div className="agent-status-note">
-              Ждём, пока вся команда соберётся. Оля пока не видит твоё задание.
-            </div>
+            <div className="agent-status-note">{ru.lobby.waitingNote}</div>
           )}
           <div className="agent-roster-summary">
             <Users size={18} />
-            <span>В команде {guests.length} из 9 агентов</span>
+            <span>{ru.lobby.joinCount(guests.length, 9)}</span>
           </div>
         </section>
       </main>
@@ -154,18 +152,18 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
         <div className="lobby-brand-icon">
           <span>☕</span>
         </div>
-        <p className="eyebrow">Олин домашний квест</p>
-        <h1>Присоединиться к игре</h1>
-        <p className="lobby-copy">Введи имя, чтобы стать агентом команды.</p>
+        <p className="eyebrow">{ru.lobby.brand}</p>
+        <h1>{ru.lobby.joinTitle}</h1>
+        <p className="lobby-copy">{ru.lobby.joinIntro}</p>
         <form className="lobby-form" onSubmit={submit}>
           <label>
-            Как тебя зовут?
+            {ru.lobby.namePrompt}
             <input
               autoComplete="name"
               maxLength={40}
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Например, Наташа"
+              placeholder={ru.lobby.namePlaceholder}
               required
             />
           </label>
@@ -175,10 +173,10 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
             </p>
           )}
           <button className="lobby-primary-button" disabled={isBusy || !name.trim()} type="submit">
-            {isBusy ? 'Входим…' : 'Войти'}
+            {isBusy ? ru.lobby.signingIn : ru.lobby.join}
           </button>
         </form>
-        <p className="lobby-footnote">После входа номер агента появится здесь.</p>
+        <p className="lobby-footnote">{ru.lobby.helperIdentityNote}</p>
       </section>
     </main>
   );

@@ -2,21 +2,22 @@
 
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useState } from 'react';
-import { QrCode, Users, LogOut, Sparkles } from 'lucide-react';
+import { QrCode, Users, LogOut, Sparkles, Copy, Check } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { getSupabaseBrowserClient } from '@/src/server/supabase/browser';
+import { ru } from '@/src/config/locale';
 import type { LobbySession, LobbySnapshot } from './types';
 
 const PrototypeGame = dynamic(() => import('../App'), {
   ssr: false,
-  loading: () => <div className="scene-loading">Загружаем квартиру…</div>,
+  loading: () => <div className="scene-loading">{ru.app.loadingApartment}</div>,
 });
 
 const emptyLobby: LobbySnapshot = { session: null, guests: [] };
 
 async function readResponse(response: Response) {
   const body = (await response.json()) as { error?: string } & LobbySnapshot;
-  if (!response.ok) throw new Error(body.error || 'Не удалось выполнить действие.');
+  if (!response.ok) throw new Error(body.error || ru.lobby.genericActionError);
   return body;
 }
 
@@ -29,6 +30,7 @@ export function LobbyHost() {
   const [isBusy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [origin, setOrigin] = useState('');
+  const [isLinkCopied, setLinkCopied] = useState(false);
 
   const refreshLobby = useCallback(async () => {
     const response = await fetch('/api/lobby', { cache: 'no-store' });
@@ -77,11 +79,11 @@ export function LobbyHost() {
         email: email.trim(),
         password,
       });
-      if (signInError) throw new Error('Не получилось войти. Проверьте почту и пароль.');
+      if (signInError) throw new Error(ru.lobby.signInError);
       await refreshLobby();
       setPassword('');
     } catch (signInError) {
-      setError(signInError instanceof Error ? signInError.message : 'Не получилось войти.');
+      setError(signInError instanceof Error ? signInError.message : ru.lobby.genericSignInError);
     } finally {
       setBusy(false);
     }
@@ -98,7 +100,7 @@ export function LobbyHost() {
       setSignedIn(true);
       setLobby(nextLobby);
     } catch (createError) {
-      setError(createError instanceof Error ? createError.message : 'Не удалось создать лобби.');
+      setError(createError instanceof Error ? createError.message : ru.lobby.createError);
     } finally {
       setBusy(false);
     }
@@ -119,7 +121,7 @@ export function LobbyHost() {
       )) as { session: LobbySession };
       setLobby((current) => ({ ...current, session: body.session }));
     } catch (startError) {
-      setError(startError instanceof Error ? startError.message : 'Не удалось начать игру.');
+      setError(startError instanceof Error ? startError.message : ru.lobby.startError);
     } finally {
       setBusy(false);
     }
@@ -132,12 +134,18 @@ export function LobbyHost() {
     setError('');
   };
 
+  const copyJoinUrl = async () => {
+    await navigator.clipboard.writeText(joinUrl);
+    setLinkCopied(true);
+    window.setTimeout(() => setLinkCopied(false), 1600);
+  };
+
   if (lobby.session?.phase === 'started') return <PrototypeGame />;
 
   if (isChecking) {
     return (
       <main className="lobby-screen">
-        <div className="lobby-loading">Открываем лобби…</div>
+        <div className="lobby-loading">{ru.lobby.loading}</div>
       </main>
     );
   }
@@ -149,9 +157,9 @@ export function LobbyHost() {
           <div className="lobby-brand-icon">
             <span>☕</span>
           </div>
-          <p className="eyebrow">Олин домашний квест</p>
-          <h1>Лобби скоро откроется</h1>
-          <p className="lobby-copy">Подключение к игровой сессии ещё не настроено.</p>
+          <p className="eyebrow">{ru.lobby.brand}</p>
+          <h1>{ru.lobby.notConfiguredTitle}</h1>
+          <p className="lobby-copy">{ru.lobby.notConfiguredText}</p>
         </section>
       </main>
     );
@@ -164,13 +172,13 @@ export function LobbyHost() {
           <div className="lobby-brand-icon">
             <span>☕</span>
           </div>
-          <p className="eyebrow">Олин домашний квест</p>
-          <h1>Комната ведущего</h1>
-          <p className="lobby-copy">Войдите, чтобы собрать друзей в лобби.</p>
+          <p className="eyebrow">{ru.lobby.brand}</p>
+          <h1>{ru.lobby.hostRoom}</h1>
+          <p className="lobby-copy">{ru.lobby.hostLoginIntro}</p>
 
           <form className="lobby-form" onSubmit={signIn}>
             <label>
-              Почта
+              {ru.lobby.email}
               <input
                 autoComplete="username"
                 type="email"
@@ -180,7 +188,7 @@ export function LobbyHost() {
               />
             </label>
             <label>
-              Пароль
+              {ru.lobby.password}
               <input
                 autoComplete="current-password"
                 type="password"
@@ -195,7 +203,7 @@ export function LobbyHost() {
               </p>
             )}
             <button className="lobby-primary-button" disabled={isBusy} type="submit">
-              {isBusy ? 'Входим…' : 'Войти'}
+              {isBusy ? ru.lobby.signingIn : ru.lobby.signIn}
             </button>
           </form>
         </section>
@@ -210,14 +218,14 @@ export function LobbyHost() {
           <div className="lobby-brand-icon">
             <span>☕</span>
           </div>
-          <p className="eyebrow">Олин домашний квест</p>
-          <h1>Готовы собрать команду?</h1>
-          <p className="lobby-copy">Создайте лобби и покажите друзьям QR-код.</p>
+          <p className="eyebrow">{ru.lobby.brand}</p>
+          <h1>{ru.lobby.createTitle}</h1>
+          <p className="lobby-copy">{ru.lobby.createText}</p>
           <button className="lobby-primary-button" disabled={isBusy} onClick={createLobby}>
-            Создать лобби
+            {ru.lobby.createRoom}
           </button>
           <button className="lobby-text-button" onClick={signOut}>
-            Выйти из аккаунта
+            {ru.lobby.signOut}
           </button>
         </section>
       </main>
@@ -234,11 +242,16 @@ export function LobbyHost() {
             <span>☕</span>
           </div>
           <div>
-            <p className="eyebrow">День рождения Оли</p>
-            <h1>Команда собирается</h1>
+            <p className="eyebrow">{ru.lobby.birthday}</p>
+            <h1>{ru.lobby.gathering}</h1>
           </div>
         </div>
-        <button className="lobby-icon-button" onClick={signOut} aria-label="Выйти из аккаунта">
+        <button
+          className="lobby-icon-button lobby-signout"
+          onClick={signOut}
+          aria-label={ru.lobby.signOut}
+          title={ru.lobby.signOut}
+        >
           <LogOut size={20} />
         </button>
       </header>
@@ -248,15 +261,31 @@ export function LobbyHost() {
           <div className="lobby-section-icon">
             <QrCode size={22} />
           </div>
-          <p className="eyebrow">Пусть друзья присоединяются</p>
-          <h2>Сканируйте QR-код</h2>
-          <p className="lobby-copy">Откройте камеру телефона и наведите её на код.</p>
+          <p className="eyebrow">{ru.lobby.inviteEyebrow}</p>
+          <h2>{ru.lobby.qrTitle}</h2>
+          <p className="lobby-copy">{ru.lobby.qrDescription}</p>
           <div className="lobby-qr-frame">
             {origin && <QRCodeSVG value={joinUrl} size={216} level="M" includeMargin />}
           </div>
           <div className="lobby-link-box">
-            <span>Ссылка для входа</span>
-            <strong>{joinUrl}</strong>
+            <span>{ru.lobby.joinLink}</span>
+            <div className="lobby-link-row">
+              <input
+                aria-label={ru.lobby.joinLink}
+                readOnly
+                value={joinUrl}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+              <button
+                className="lobby-copy-link"
+                type="button"
+                onClick={copyJoinUrl}
+                aria-label={isLinkCopied ? ru.lobby.copied : ru.lobby.copyLink}
+                title={isLinkCopied ? ru.lobby.copied : ru.lobby.copyLink}
+              >
+                {isLinkCopied ? <Check size={16} /> : <Copy size={16} />}
+              </button>
+            </div>
           </div>
         </article>
 
@@ -266,8 +295,8 @@ export function LobbyHost() {
               <Users size={22} />
             </div>
             <div>
-              <p className="eyebrow">На месте</p>
-              <h2>{lobby.guests.length} / 9 агентов</h2>
+              <p className="eyebrow">{ru.lobby.rosterEyebrow}</p>
+              <h2>{ru.lobby.helpersCount(lobby.guests.length, 9)}</h2>
             </div>
           </div>
           <div className="lobby-guest-list" aria-live="polite">
@@ -278,7 +307,14 @@ export function LobbyHost() {
                     {String(guest.join_order).padStart(2, '0')}
                   </span>
                   <span className="lobby-guest-name">{guest.display_name}</span>
-                  <span className="lobby-agent-code">{guest.agent_code}</span>
+                  <span
+                    className="lobby-helper-emoji"
+                    role="img"
+                    aria-label={guest.helper_slug}
+                    title={guest.helper_slug}
+                  >
+                    {guest.helper_emoji}
+                  </span>
                 </div>
               ))
             ) : (
@@ -286,8 +322,8 @@ export function LobbyHost() {
                 <div className="lobby-empty-sparkle">
                   <Sparkles size={24} />
                 </div>
-                <p>Пока никто не вошёл</p>
-                <span>Гости появятся здесь после регистрации.</span>
+                <p>{ru.lobby.nobodyJoined}</p>
+                <span>{ru.lobby.guestsWillAppear}</span>
               </div>
             )}
           </div>
@@ -297,16 +333,16 @@ export function LobbyHost() {
                 {error}
               </p>
             )}
-            <p>Можно начинать, когда команда будет готова.</p>
+            <p>{ru.lobby.startWhenReady}</p>
             <button
               className="lobby-primary-button"
               disabled={isBusy || lobby.guests.length === 0}
               onClick={startGame}
             >
-              {isBusy ? 'Запускаем…' : 'Начать игру'}
+              {isBusy ? ru.lobby.starting : ru.lobby.start}
             </button>
             {lobby.guests.length === 0 && (
-              <span className="lobby-button-hint">Нужен хотя бы один агент</span>
+              <span className="lobby-button-hint">{ru.lobby.needOneHelper}</span>
             )}
           </div>
         </article>

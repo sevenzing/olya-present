@@ -1,4 +1,5 @@
 import type { Quest } from './quests';
+import { ru } from '../config/locale';
 
 export function QuestContent({
   quest,
@@ -16,28 +17,22 @@ export function QuestContent({
   if (completed)
     return (
       <>
-        <div className="complete-note">
-          ✓ This quest is complete. Its coffee bean is safely collected.
-        </div>
+        <div className="complete-note">✓ {ru.quest.completeNote}</div>
         <button className="primary" onClick={onComplete}>
-          Lovely, thanks!
+          {ru.quest.thanks}
         </button>
       </>
     );
   if (quest.kind === 'custom')
     return (
-      <>
-        {quest.custom?.(onComplete) ?? quest.content ?? (
-          <p>Custom quest content can be added here.</p>
-        )}
-      </>
+      <>{quest.custom?.(onComplete) ?? quest.content ?? <p>{ru.quest.customPlaceholder}</p>}</>
     );
   if (quest.kind === 'text')
     return (
       <>
         <p>{quest.prompt || quest.description}</p>
         <button className="primary" onClick={onComplete}>
-          Done <span>✦</span>
+          {ru.quest.done} <span>✦</span>
         </button>
       </>
     );
@@ -61,7 +56,7 @@ export function QuestContent({
           disabled={!draft || !quest.acceptedAnswers?.includes(draft)}
           onClick={onComplete}
         >
-          Check answer <span>✦</span>
+          {ru.quest.checkAnswer} <span>✦</span>
         </button>
       </>
     );
@@ -76,30 +71,29 @@ export function QuestContent({
   return (
     <>
       <label htmlFor="quest-answer">
-        {isPhone ? "Olya's Serbian phone number" : quest.prompt || 'Your answer'}
+        {isPhone ? ru.quest.phoneLabel : quest.prompt || ru.quest.answerLabel}
       </label>
       <input
         id="quest-answer"
         value={draft}
         onChange={(e) => onDraftChange(e.target.value)}
-        placeholder={isPhone ? '+381 6… or 06…' : 'Type your answer'}
+        placeholder={isPhone ? ru.quest.phonePlaceholder : ru.quest.answerPlaceholder}
         inputMode={isPhone ? 'tel' : 'text'}
         autoFocus
       />
       <div className="quest-tip">
         {isPhone
-          ? 'Format hint: Serbian numbers begin with +381 or 0.'
+          ? ru.quest.phoneHint
           : quest.kind === 'answer'
-            ? 'Enter the answer to continue.'
-            : 'Type the secret phrase or code.'}
+            ? ru.quest.answerHint
+            : ru.quest.secretHint}
       </div>
       <button className="primary" disabled={!valid} onClick={onComplete}>
-        {isPhone ? 'I remembered it' : 'Check answer'} <span>✦</span>
+        {isPhone ? ru.quest.remembered : ru.quest.checkAnswer} <span>✦</span>
       </button>
       <div className="reward-line">
-        Complete this quest to earn{' '}
         <b>
-          ☕ {quest.reward} coffee bean{quest.reward === 1 ? '' : 's'}
+          {quest.reward === 1 ? ru.quest.reward(quest.reward) : ru.quest.rewardPlural(quest.reward)}
         </b>
       </div>
     </>

@@ -30,10 +30,10 @@ The TV view and phone views serve different roles. Agent instructions should be 
 
 ## Quest flow
 
-1. Each guest enters their name and joins the session. The game automatically assigns a free `agent-####` identity from the configured pool and displays it near the top of their phone screen.
+1. Each guest enters their name and joins the session. The game automatically assigns one of nine emoji helper identities in configured `sort_order` and displays it on the guest phone and host screen. Internal database codes are not shown in the UI.
 2. Olya starts the game and sees the introduction.
 3. Olya explores the apartment and chooses an interactive object.
-4. The quest window shows the assigned agent's identity (`agent-####`) and a task-opening code (`show-####`), but no task text.
+4. The quest window shows the assigned helper's emoji identity and a task-opening code (`show-####`), but no task text.
 5. Olya tells the assigned agent the opening code. The agent enters it on their phone and sees the task instructions. Olya never sees the task text.
 6. The agent explains the task to Olya. Olya performs it and enters an answer in the abstract answer field. For a physical code answer, `aks-####` is one possible answer format, not a separate quest-finish step.
 7. In v1, answers are checked automatically. Numeric answers use configured accepted ranges; non-numeric answers use exact matching against one or more configured accepted variants. There is no host answer-review flow in v1.
@@ -42,7 +42,7 @@ The TV view and phone views serve different roles. Agent instructions should be 
 
 Quest answer inputs should be abstract: the player should not be able to infer the answer from a field label or validation message. On a wrong answer, show `Упс! Кажется был введен неверный ответ. Попробуй еще раз через N секунд.` Use the same message immediately after the wrong answer and while the field is locked, with a live countdown for `N`. Lock only that quest's field for `min(number of other open quests × 15 seconds, 180 seconds)`. Olya can move to other open quests during the lock. If there are no other open quests, do not lock the field and allow an immediate retry.
 
-Use three distinct code families: `agent-####` identifies an agent, `show-####` opens a task for an agent, and `aks-####` is a code-format answer. Their four-digit values are randomly selected in advance and then predefined in configuration. Keep answers and opening codes out of browser-delivered bundles when the multiplayer backend is introduced. The agent code is an automatically assigned identity shown on the guest's phone, not an answer anyone needs to type. Guests enter their own names; the game assigns each a free identity from the pool. In an answer field expecting an `aks-####` value, lowercase the input and prepend `aks-` when the player enters exactly four digits.
+Use two code families: `show-####` opens a task for an assigned helper, and `aks-####` is a code-format answer. Their four-digit values are randomly selected in advance and then predefined in configuration. Keep answers and opening codes out of browser-delivered bundles when the multiplayer backend is introduced. Guests enter their own names; the game assigns each a free emoji identity from the pool. In an answer field expecting an `aks-####` value, lowercase the input and prepend `aks-` when the player enters exactly four digits. Keep all player-facing copy in `src/config/locale.ts` so the owner can edit text in one place.
 
 Quest themes include personal memory questions, looking for or counting something in the apartment, and tasks that involve a friend. The current 11 task ideas are listed in `docs/quests/quest-inventory.md`.
 

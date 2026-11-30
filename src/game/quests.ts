@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ru } from '../config/locale';
 export type Quest = {
   id: string;
   title: string;
@@ -16,13 +17,12 @@ export type Quest = {
 export const quests: Quest[] = [
   {
     id: 'remember-number',
-    title: 'A number to remember',
-    description:
-      'Olya, this one lives in your own head. Enter your Serbian phone number to prove you have it this time 😉',
+    title: ru.quest.questTitle,
+    description: ru.quest.questDescription,
     objectId: 'laptop-work-room',
     kind: 'phone',
     reward: 1,
-    hint: 'A tiny memory test for Olya',
+    hint: ru.quest.questHint,
   },
 ];
 export type InteractiveObject = {
@@ -37,40 +37,40 @@ export type InteractiveObject = {
 export const objects: InteractiveObject[] = [
   {
     id: 'guitar',
-    label: 'Guitar',
+    label: ru.objects.guitar,
     names: ['guitar-big-room'],
     action: 'message',
-    message: 'A familiar tune drifts through the room. Maybe save a song for after coffee.',
+    message: ru.objects.guitarMessage,
     position: [-2, 0.8, 1],
     hitPadding: 0.18,
   },
   {
     id: 'laptop-work-room',
-    label: 'Laptop',
+    label: ru.objects.laptop,
     names: ['laptop-work-room', 'laptop'],
     action: 'quest',
     position: [1.5, 0.8, -1],
   },
   {
     id: 'laptop-big-room',
-    label: 'Laptop',
+    label: ru.objects.laptop,
     names: ['laptop-big-room'],
     action: 'message',
-    message: 'A familiar screen waits for you. Maybe there is a little quest nearby.',
+    message: ru.objects.laptopMessage,
     position: [1.5, 0.8, -1],
   },
   {
     id: 'fridge',
-    label: 'Fridge',
+    label: ru.objects.fridge,
     names: ['refrigerator', 'fridge'],
     action: 'message',
-    message: 'A chilly little reminder: the best quests deserve a snack break.',
+    message: ru.objects.fridgeMessage,
     position: [-3, 1, -2],
     hitPadding: 0.06,
   },
   {
     id: 'coffee-machine',
-    label: 'Coffee machine',
+    label: ru.objects.coffeeMachine,
     names: ['coffee-maker', 'coffee machine'],
     action: 'coffee',
     position: [2.5, 0.8, -2],

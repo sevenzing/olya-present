@@ -1,7 +1,8 @@
 export type Guest = {
   id: string;
   display_name: string;
-  agent_code: string;
+  helper_slug: string;
+  helper_emoji: string;
   join_order: number;
 };
 
@@ -21,6 +22,7 @@ export type JoinedAgent = {
   id: string;
   role: 'agent';
   display_name: string;
-  agent_code: string;
+  helper_slug: string;
+  helper_emoji: string;
   join_order: number;
 };

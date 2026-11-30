@@ -23,9 +23,9 @@ export type Database = {
   public: {
     Tables: {
       agent_code_pool: {
-        Row: { code: string; sort_order: number };
-        Insert: { code: string; sort_order: number };
-        Update: { code?: string; sort_order?: number };
+        Row: { code: string; sort_order: number; slug: string; emoji: string };
+        Insert: { code: string; sort_order: number; slug: string; emoji: string };
+        Update: { code?: string; sort_order?: number; slug?: string; emoji?: string };
         Relationships: [];
       };
       game_sessions: {

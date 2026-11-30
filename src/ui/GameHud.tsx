@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { MousePointer2, RotateCcw, Settings, Sparkles } from 'lucide-react';
 import type { InteractiveObject } from '../game/quests';
+import { ru } from '../config/locale';
 
 export type InteractionChoice = {
   label: string;
@@ -44,8 +45,8 @@ export function GameHud({
         <div className="brand">
           <div className="brand-icon">☕</div>
           <div>
-            <strong>Olya's little quest</strong>
-            <span>A cozy day at home</span>
+            <strong>{ru.game.title}</strong>
+            <span>{ru.game.subtitle}</span>
           </div>
         </div>
 
@@ -55,36 +56,38 @@ export function GameHud({
             <strong>
               {beanCount} <small>/ {beanTotal}</small>
             </strong>
-            <span>coffee beans</span>
+            <span>{ru.game.beans}</span>
           </div>
           <div className="bean-track">
             <i style={{ width: `${progress}%` }} />
           </div>
         </div>
 
-        <button className="icon-button settings-btn" aria-label="Settings" onClick={onOpenSettings}>
+        <button
+          className="icon-button settings-btn"
+          aria-label={ru.quest.settings}
+          onClick={onOpenSettings}
+        >
           <Settings size={19} />
         </button>
       </header>
 
       <div className="hint-pill">
-        <MousePointer2 size={14} /> Click objects to interact · doors open in full-wall view
+        <MousePointer2 size={14} /> {ru.game.clickHint}
       </div>
 
       <div className="camera-dock">
-        <button onClick={onResetCamera} title="Reset view" aria-label="Reset view">
+        <button onClick={onResetCamera} title={ru.game.resetView} aria-label={ru.game.resetView}>
           <RotateCcw size={17} />
         </button>
-        <span>Right drag to rotate · Middle drag to move · Wheel to zoom</span>
+        <span>{ru.game.cameraControls}</span>
       </div>
 
       {hoveredObject && !selectedObject && (
         <div className="hover-label">
           {hoveredObject.label}
           <span>
-            {hoveredObject.id.startsWith('door-hinge-')
-              ? ' · click to open or close'
-              : ' · click to interact'}
+            {hoveredObject.id.startsWith('door-hinge-') ? ru.game.doorHint : ru.game.objectHint}
           </span>
         </div>
       )}
@@ -120,7 +123,7 @@ export function GameHud({
       )}
 
       <div className="brand-stamp">
-        <span>made with</span> ♡ <span>for Olya</span>
+        <span>{ru.game.brandStamp}</span> ♡
       </div>
     </>
   );
