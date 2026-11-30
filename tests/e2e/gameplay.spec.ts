@@ -48,11 +48,11 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
     bounds.y + bounds.height * 0.5,
     bounds.x + bounds.width * 0.05,
     bounds.y + bounds.height * 0.5,
-    'Coffee machine',
+    'Кофемашина',
   );
   await page.mouse.click(bounds.x + bounds.width * 0.72, bounds.y + bounds.height * 0.5);
-  await page.getByRole('button', { name: 'Coffee machine: Check coffee progress' }).click();
-  await expect(page.getByText('The coffee machine needs 1 more bean.')).toBeVisible();
+  await page.getByRole('button', { name: 'Кофемашина: Проверить запас зёрен' }).click();
+  await expect(page.getByText('Кофемашине нужно ещё зёрен: 1.')).toBeVisible();
 
   await hoverObject(
     page,
@@ -60,14 +60,14 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
     bounds.y + bounds.height * 0.5,
     bounds.x + bounds.width * 0.05,
     bounds.y + bounds.height * 0.5,
-    'Laptop',
+    'Ноутбук',
   );
   await page.mouse.click(bounds.x + bounds.width * 0.28, bounds.y + bounds.height * 0.5);
-  await page.getByRole('button', { name: 'Laptop: Start quest' }).click();
-  await page.getByLabel("Olya's Serbian phone number").fill('063 123 456');
-  await page.getByRole('button', { name: 'I remembered it' }).click();
+  await page.getByRole('button', { name: 'Ноутбук: Начать задание' }).click();
+  await page.getByLabel('Сербский номер телефона Оли').fill('063 123 456');
+  await page.getByRole('button', { name: 'Вспомнила!' }).click();
   await expect(progress).toHaveText('1 / 1');
-  await expect(page.getByText('Coffee bean collected!')).toBeVisible();
+  await expect(page.getByText('Кофейное зёрнышко получено!')).toBeVisible();
 
   await hoverObject(
     page,
@@ -75,13 +75,17 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
     bounds.y + bounds.height * 0.5,
     bounds.x + bounds.width * 0.05,
     bounds.y + bounds.height * 0.5,
-    'Coffee machine',
+    'Кофемашина',
   );
   await page.mouse.click(bounds.x + bounds.width * 0.72, bounds.y + bounds.height * 0.5);
-  await page.getByRole('button', { name: 'Coffee machine: Brew coffee' }).click();
-  await expect(page.getByRole('heading', { name: 'Coffee is ready!' })).toBeVisible();
-  await page.getByRole('button', { name: 'Pour a cup' }).click();
-  await expect(page.getByText('Fresh coffee brewed. Happy birthday, Olya!')).toBeVisible();
+  await page.getByRole('button', { name: 'Кофемашина: Сварить кофе' }).click();
+  await expect(page.getByRole('heading', { name: 'Кофе готов!' })).toBeVisible();
+  await page.getByRole('button', { name: 'Налить чашечку' }).click();
+  await expect(
+    page.getByText(
+      'Ты собрала все зёрнышки и сварила праздничный кофе. За новые уютные дни вместе!',
+    ),
+  ).toBeVisible();
 
   await page.reload();
   await expect(progress).toHaveText('1 / 1');
