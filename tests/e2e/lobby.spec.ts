@@ -55,6 +55,11 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
     await expect(tv.getByRole('heading', { name: '2 / 9 помощников' })).toBeVisible();
 
     await tv.getByRole('button', { name: 'Начать игру' }).click();
+    await expect(tv.locator('[data-dialogue-scene="opening"]')).toBeVisible();
+    await tv.getByRole('button', { name: 'Дальше' }).click();
+    await tv.getByRole('button', { name: 'Дальше' }).click();
+    await tv.getByRole('button', { name: 'Дальше' }).click();
+    await tv.getByRole('button', { name: 'Начать игру' }).click();
     await expect(tv.locator('canvas')).toBeVisible();
 
     await lateGuest.goto(joinUrl);

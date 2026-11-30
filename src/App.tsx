@@ -5,10 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { quests, type InteractiveObject, type Quest } from './game/quests';
 import { awardQuest } from './game/progression';
 import { loadSave, saveGame, type Save } from './game/storage';
-import { EndingDialog } from './ui/EndingDialog';
 import { GameHud, type InteractionChoice } from './ui/GameHud';
 import { QuestDialog } from './ui/QuestDialog';
 import { SettingsDialog } from './ui/SettingsDialog';
+import { DialogueScene, GameComplete } from './ui/DialogueScene';
 import { ru } from './config/locale';
 
 const Apartment = dynamic(() => import('./scene/Apartment').then((module) => module.Apartment), {
@@ -18,7 +18,8 @@ const Apartment = dynamic(() => import('./scene/Apartment').then((module) => mod
 
 type Point = { x: number; y: number };
 
-const emptySave: Save = { completed: [], brewed: false };
+const emptySave: Save = { completed: [], brewed: false, endingSeen: false };
+type GamePhase = 'loading' | 'opening' | 'playing' | 'ending' | 'complete';
 
 function findQuestForObject(objectId: string): Quest | undefined {
   return quests.find((quest) => quest.objectId === objectId);
@@ -33,14 +34,16 @@ export default function App() {
   const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState('');
   const [isSettingsOpen, setSettingsOpen] = useState(false);
-  const [isEndingOpen, setEndingOpen] = useState(false);
+  const [gamePhase, setGamePhase] = useState<GamePhase>('loading');
   const [wallsCutaway, setWallsCutaway] = useState(true);
   const [resetCamera, setResetCamera] = useState<() => void>(() => () => {});
   const [isSaveLoaded, setSaveLoaded] = useState(false);
   const noticeTimeout = useRef<number | null>(null);
 
   useEffect(() => {
-    setSave(loadSave());
+    const loadedSave = loadSave();
+    setSave(loadedSave);
+    setGamePhase(loadedSave.brewed ? (loadedSave.endingSeen ? 'complete' : 'ending') : 'opening');
     setSaveLoaded(true);
   }, []);
 
@@ -97,6 +100,13 @@ export default function App() {
     [showNotice],
   );
 
+  const brewCoffee = useCallback(() => {
+    const nextSave = { ...save, brewed: true, endingSeen: false };
+    setSave(nextSave);
+    saveGame(nextSave);
+    setGamePhase('ending');
+  }, [save]);
+
   const handleObjectAction = useCallback(
     (object: InteractiveObject) => {
       setSelectedObject(null);
@@ -114,13 +124,13 @@ export default function App() {
           return;
         }
 
-        setEndingOpen(true);
+        brewCoffee();
         return;
       }
 
       showNotice(object.message || ru.game.inspectFallback(object.label));
     },
-    [beanCount, beanTotal, showNotice],
+    [beanCount, beanTotal, brewCoffee, showNotice],
   );
 
   const resetProgress = useCallback(() => {
@@ -130,17 +140,23 @@ export default function App() {
     saveGame(emptySave);
     setAnswerDrafts({});
     setSettingsOpen(false);
-    setEndingOpen(false);
+    setGamePhase('opening');
     showNotice(ru.game.resetDone, 2500);
   }, [showNotice]);
 
-  const brewCoffee = useCallback(() => {
-    const nextSave = { ...save, brewed: true };
-    setSave(nextSave);
-    saveGame(nextSave);
-    setEndingOpen(false);
-    showNotice(ru.game.brewed, 4000);
-  }, [save, showNotice]);
+  const completeDialogue = useCallback(() => {
+    if (gamePhase === 'opening') {
+      setGamePhase('playing');
+      return;
+    }
+
+    if (gamePhase === 'ending') {
+      const nextSave = { ...save, endingSeen: true };
+      setSave(nextSave);
+      saveGame(nextSave);
+      setGamePhase('complete');
+    }
+  }, [gamePhase, save]);
 
   const menuChoices = useMemo<InteractionChoice[]>(() => {
     if (!selectedObject) return [];
@@ -192,19 +208,21 @@ export default function App() {
         wallsCutaway={wallsCutaway}
       />
 
-      <GameHud
-        beanCount={beanCount}
-        beanTotal={beanTotal}
-        hoveredObject={hoveredObject}
-        selectedObject={selectedObject}
-        menuPoint={menuPoint}
-        menuChoices={menuChoices}
-        notice={notice}
-        onOpenSettings={() => setSettingsOpen(true)}
-        onResetCamera={resetCamera}
-      />
+      {gamePhase === 'playing' && (
+        <GameHud
+          beanCount={beanCount}
+          beanTotal={beanTotal}
+          hoveredObject={hoveredObject}
+          selectedObject={selectedObject}
+          menuPoint={menuPoint}
+          menuChoices={menuChoices}
+          notice={notice}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onResetCamera={resetCamera}
+        />
+      )}
 
-      {activeQuest && (
+      {gamePhase === 'playing' && activeQuest && (
         <QuestDialog
           quest={activeQuest}
           isCompleted={completedQuests.has(activeQuest.id)}
@@ -217,7 +235,7 @@ export default function App() {
         />
       )}
 
-      {isSettingsOpen && (
+      {gamePhase === 'playing' && isSettingsOpen && (
         <SettingsDialog
           wallsCutaway={wallsCutaway}
           onWallsCutawayChange={setWallsCutaway}
@@ -227,8 +245,19 @@ export default function App() {
         />
       )}
 
-      {isEndingOpen && (
-        <EndingDialog save={save} onClose={() => setEndingOpen(false)} onBrew={brewCoffee} />
+      {(gamePhase === 'opening' || gamePhase === 'ending') && (
+        <DialogueScene
+          key={gamePhase}
+          lines={ru.dialogue[gamePhase]}
+          mode={gamePhase}
+          onComplete={completeDialogue}
+        />
+      )}
+      {gamePhase === 'complete' && <GameComplete />}
+      {gamePhase === 'loading' && (
+        <div className="dialogue-loading" aria-live="polite">
+          {ru.app.loadingApartment}
+        </div>
       )}
     </main>
   );

@@ -27,6 +27,15 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
 
   const progress = page.locator('.bean-card strong');
   const scene = page.locator('canvas');
+  await expect(page.locator('[data-dialogue-scene="opening"]')).toBeVisible();
+  await expect(scene).toBeVisible();
+  await expect(page.locator('.scene-loading')).toBeHidden();
+  await page.screenshot({ path: 'test-results/task-011-opening-dialogue.png' });
+  await page.getByRole('button', { name: 'Дальше' }).click();
+  await page.getByRole('button', { name: 'Дальше' }).click();
+  await page.getByRole('button', { name: 'Дальше' }).click();
+  await page.getByRole('button', { name: 'Начать игру' }).click();
+
   await expect(scene).toBeVisible();
   await expect(progress).toHaveText('0 / 1');
   await page.waitForFunction(() => {
@@ -79,21 +88,31 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
   );
   await page.mouse.click(bounds.x + bounds.width * 0.72, bounds.y + bounds.height * 0.5);
   await page.getByRole('button', { name: 'Кофемашина: Сварить кофе' }).click();
-  await expect(page.getByRole('heading', { name: 'Кофе готов!' })).toBeVisible();
+  await expect(page.locator('[data-dialogue-scene="ending"]')).toBeVisible();
+  await expect(page.getByText('Ого, у тебя получилось?!')).toBeVisible();
+  await page.waitForFunction(
+    () => getComputedStyle(document.querySelector('.dialogue-line')!).opacity === '1',
+  );
+  await page.screenshot({ path: 'test-results/task-011-ending-dialogue.png' });
+  await expect(page.getByRole('img', { name: 'Оля' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Лев-злодей' })).toBeVisible();
+  await page.getByRole('button', { name: 'Дальше' }).click();
+  await page.getByRole('button', { name: 'Дальше' }).click();
+  await page.getByRole('button', { name: 'Дальше' }).click();
+  await page.getByRole('button', { name: 'Дальше' }).click();
   await expect(
-    page.getByText(
-      'Ты собрала все зёрнышки и сварила праздничный кофе. За новые уютные дни вместе!',
-    ),
+    page.getByText('Думаю, тебе стоит заглянуть в круглый красный пуфик в своей комнате…'),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Налить чашечку' }).click();
-  await expect(page.getByText('Кофе готов! С днём рождения, Оля!')).toBeVisible();
+  await page.getByRole('button', { name: 'Завершить' }).click();
+  await expect(page.locator('[data-dialogue-scene="complete"]')).toBeVisible();
+  await page.screenshot({ path: 'test-results/task-011-game-complete.png' });
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('olya-sims-quest-v1')))
     .toContain('"brewed":true');
 
   await page.reload();
-  await expect(progress).toHaveText('1 / 1');
+  await expect(page.locator('[data-dialogue-scene="complete"]')).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('olya-sims-quest-v1')))
-    .toContain('"completed":["remember-number"],"brewed":true');
+    .toContain('"completed":["remember-number"],"brewed":true,"endingSeen":true');
 });

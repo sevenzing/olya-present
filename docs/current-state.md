@@ -17,7 +17,9 @@ The product direction has expanded from a solo apartment quest into a live birth
 - The scene and quest flow were visually checked in a desktop browser after the Next.js migration. The production build and formatting check passed.
 - Player-facing UI strings and sample quest copy are centralized in `src/config/locale.ts` and shown in Russian.
 - TASK-003 adds a Russian host lobby with a QR code/link, helper roster, and start action. Guests join with anonymous Supabase accounts and receive a visual emoji identity. Sessions and roster updates are stored in Supabase; private Realtime broadcasts have polling fallback.
+- TASK-011 adds a reusable TV dialogue scene for the opening and post-coffee ending. Russian lines and portrait paths live in `src/config/locale.ts`; replaceable SVG portraits are temporary until the owner supplies illustrations. Brewing and the final dialogue state persist in localStorage.
 - Lobby database tests cover the agent-code pool, host registration, idempotent reconnect, nine-agent cap, and closed registration after start. Playwright covers the solo quest and the TV plus two-guest lobby flow.
+- Playwright also covers the opening, quest play, ending dialogue, final screen, and saved final state after reload.
 
 ## Automated checks
 
@@ -32,8 +34,7 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Agent task unlock codes and attendance-aware assignment.
 - Maze collaboration or other multi-device puzzles.
 - Interior door open/close interactions and room fog-of-war access.
-- Finalized 11-quest configuration and the scripted Olya/villain dialogue presentation; current owner-provided ending lines and gift hint are recorded, but the scenes are not implemented.
-- Reusable Olya/villain dialogue presentation for the opening and ending; specified in `TASK-011`, with owner-supplied portraits tracked in `docs/owner-inputs.md`.
+- Full 11-quest configuration; the quest list is documented but only the prototype quest runs in the game.
 
 ## Recently clarified for v1
 
@@ -63,4 +64,4 @@ The lobby uses a hosted-ready session model, while prototype game progress still
 
 ## Next useful step
 
-Apply the lobby migration and environment variables to hosted Supabase/Vercel, then verify the deployed domain and GLB. Next implement TASK-004 for roster freeze and quest assignment.
+Apply the lobby migration and environment variables to hosted Supabase/Vercel, then verify the deployed domain and GLB. Next implement TASK-004 for roster freeze and quest assignment, including the opening dialogue in the host start flow.

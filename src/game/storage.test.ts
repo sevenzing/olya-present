@@ -22,11 +22,11 @@ describe('game progress storage', () => {
   });
 
   it('starts with empty progress when no save exists', () => {
-    expect(loadSave()).toEqual({ completed: [], brewed: false });
+    expect(loadSave()).toEqual({ completed: [], brewed: false, endingSeen: false });
   });
 
-  it('round-trips collected quests and brewed state', () => {
-    const state: Save = { completed: ['remember-number'], brewed: true };
+  it('round-trips collected quests and ending state', () => {
+    const state: Save = { completed: ['remember-number'], brewed: true, endingSeen: true };
 
     saveGame(state);
 
@@ -36,16 +36,16 @@ describe('game progress storage', () => {
 
   it('recovers from malformed or incompatible stored data', () => {
     window.localStorage.setItem(storageKey, '{not valid json');
-    expect(loadSave()).toEqual({ completed: [], brewed: false });
+    expect(loadSave()).toEqual({ completed: [], brewed: false, endingSeen: false });
 
     window.localStorage.setItem(storageKey, JSON.stringify({ completed: 'wrong shape' }));
-    expect(loadSave()).toEqual({ completed: [], brewed: false });
+    expect(loadSave()).toEqual({ completed: [], brewed: false, endingSeen: false });
   });
 
   it('does not require browser storage during server rendering', () => {
     vi.stubGlobal('window', undefined);
 
-    expect(loadSave()).toEqual({ completed: [], brewed: false });
-    expect(() => saveGame({ completed: [], brewed: false })).not.toThrow();
+    expect(loadSave()).toEqual({ completed: [], brewed: false, endingSeen: false });
+    expect(() => saveGame({ completed: [], brewed: false, endingSeen: false })).not.toThrow();
   });
 });
