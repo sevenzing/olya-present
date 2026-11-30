@@ -68,7 +68,7 @@ The quest inventory may grow later through configuration. The initial agent-code
 
 - The experience is a shared, live session rather than the current single-browser save game.
 - The computer/TV is the main player display; friends and the host use phones.
-- The game needs a backend, persistent shared session state, and real-time communication. A database and WebSockets are the current architectural expectation; provider and deployment choices are open.
+- The game uses Supabase Hosted Free for Postgres, Auth, and Realtime, with the Next.js app deployed on Vercel Hobby. The production domain is `olya-gift-2026.llev.me`; the owner will configure its DNS in Vercel. Supabase Free may pause projects after a week of low activity, so availability must be checked before the birthday event.
 - The app is being developed with Next.js, TypeScript, React, Three.js, React Three Fiber, and Drei.
 - The apartment remains a Blender-exported GLB and should be replaceable without rewriting quest logic.
 - The event happens at home, so game actions can intentionally cross into the physical apartment and social setting.
@@ -85,6 +85,7 @@ The quest inventory may grow later through configuration. The initial agent-code
 - Keep task text private to the assigned agent; automatically validate submitted answers in v1 without a host review interface.
 - Use configured four-digit codes with distinct prefixes: `agent-` for agent identity, `show-` to open a task, and `aks-` as a possible answer format.
 - Let quests run in any order and reveal the real gift location at the coffee machine after all 11 current quest rewards are collected.
+- Use Vercel Hobby + Supabase Free as the initial hosting choice; keep `ferry` out of the deployment path unless the owner later decides to self-host.
 
 ## Provisional details
 

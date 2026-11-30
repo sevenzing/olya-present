@@ -1,6 +1,6 @@
 # Current project state
 
-Last updated: 2026-11-29
+Last updated: 2026-11-30
 
 ## Product stage
 
@@ -39,12 +39,13 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Quest assignments and maze map pieces are distributed from the actual pre-start guest roster.
 - The expected guest count is 7 and the maximum is 9.
 - Quests are available in any order; after all 11 current beans, the coffee machine reveals the real gift location.
+- Hosting choice is Vercel Hobby for the Next.js app and Supabase Free for Postgres/Auth/Realtime. The intended domain is `olya-gift-2026.llev.me`; DNS setup by the owner is pending. The `ferry` server is not part of the initial deployment plan.
 
 ## Current technical shape
 
 Quest definitions and interactive object mappings are in `src/game/quests.ts`. Game orchestration is in `src/App.tsx`; scene loading and interactions are in `src/scene/Apartment.tsx`; current persistence is browser localStorage in `src/game/storage.ts`.
 
-The current implementation assumes one browser and one local save. Treat it as a visual/gameplay prototype, not as the architecture for a multi-user event session.
+The current implementation assumes one browser and one local save. Treat it as a visual/gameplay prototype, not as the architecture for a multi-user event session. The hosting architecture is documented in `docs/decisions/001-multiplayer-session-backend.md`; no hosted Supabase project or Vercel deployment has been created yet. Supabase Free may pause after a week of low activity, so check its status close to the event.
 
 ## Scene issues and requirements
 
