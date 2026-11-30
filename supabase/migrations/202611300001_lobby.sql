@@ -170,7 +170,7 @@ begin
 end;
 $$;
 
-create or replace function public.user_can_read_lobby_topic(p_user_id uuid, p_topic text)
+create or replace function public.user_can_read_lobby_topic(p_topic text)
 returns boolean
 language sql
 stable
@@ -180,17 +180,17 @@ as $$
   select exists (
     select 1
     from public.participants
-    where auth_user_id = p_user_id
+    where auth_user_id = (select auth.uid())
       and p_topic = 'session:' || session_id::text || ':public'
   );
 $$;
 
 revoke all on function public.create_game_lobby(uuid, text) from public, anon, authenticated;
 revoke all on function public.join_game_lobby(uuid, uuid, text) from public, anon, authenticated;
-revoke all on function public.user_can_read_lobby_topic(uuid, text) from public, anon;
+revoke all on function public.user_can_read_lobby_topic(text) from public, anon;
 grant execute on function public.create_game_lobby(uuid, text) to service_role;
 grant execute on function public.join_game_lobby(uuid, uuid, text) to service_role;
-grant execute on function public.user_can_read_lobby_topic(uuid, text) to authenticated;
+grant execute on function public.user_can_read_lobby_topic(text) to authenticated;
 
 create policy "participants can receive lobby broadcasts"
   on realtime.messages
@@ -198,7 +198,7 @@ create policy "participants can receive lobby broadcasts"
   to authenticated
   using (
     extension = 'broadcast'
-    and public.user_can_read_lobby_topic((select auth.uid()), (select realtime.topic()))
+    and public.user_can_read_lobby_topic((select realtime.topic()))
   );
 
 create or replace function public.broadcast_lobby_change()

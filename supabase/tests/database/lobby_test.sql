@@ -1,5 +1,5 @@
 begin;
-select plan(6);
+select plan(9);
 
 select is(
   (select count(*)::integer from public.agent_code_pool),
@@ -111,6 +111,50 @@ select throws_ok(
   'SESSION_CLOSED',
   'a new agent cannot join after the game starts'
 );
+
+select set_config(
+  'test.lobby_session_id',
+  (select session_id::text from lobby_test_state),
+  true
+);
+
+set local role authenticated;
+
+select set_config(
+  'request.jwt.claim.sub',
+  '10000000-0000-0000-0000-000000000002',
+  true
+);
+
+select is(
+  public.user_can_read_lobby_topic(
+    'session:' || current_setting('test.lobby_session_id') || ':public'
+  ),
+  true,
+  'a participant can read their lobby topic'
+);
+
+select set_config(
+  'request.jwt.claim.sub',
+  '10000000-0000-0000-0000-000000000011',
+  true
+);
+
+select is(
+  public.user_can_read_lobby_topic(
+    'session:' || current_setting('test.lobby_session_id') || ':public'
+  ),
+  false,
+  'a nonparticipant cannot use their own identity to read another lobby topic'
+);
+
+select is(
+  to_regprocedure('public.user_can_read_lobby_topic(uuid,text)')::text,
+  null,
+  'the membership check does not expose a caller-supplied user id'
+);
+
+reset role;
 
 select * from finish();
 rollback;
