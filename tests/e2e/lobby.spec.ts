@@ -23,7 +23,7 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
     await tv.getByLabel('Почта').fill('host@example.test');
     await tv.getByLabel('Пароль').fill('host-test-password');
     await tv.getByRole('button', { name: 'Войти' }).click();
-    await tv.getByRole('button', { name: 'Создать лобби' }).click();
+    await tv.getByRole('button', { name: 'Создать комнату' }).click();
 
     const joinUrl = await tv.locator('.lobby-link-row input').inputValue();
     expect(joinUrl).toMatch(/\/join\/[0-9a-f-]+$/);
