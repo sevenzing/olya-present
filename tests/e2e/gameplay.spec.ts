@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { advanceOpeningDialogue } from './dialogue';
 
 async function hoverObject(
   page: import('@playwright/test').Page,
@@ -30,11 +31,23 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
   await expect(page.locator('[data-dialogue-scene="opening"]')).toBeVisible();
   await expect(scene).toBeVisible();
   await expect(page.locator('.scene-loading')).toBeHidden();
+  await expect(scene).toHaveCSS('opacity', '0');
+  await expect(page.locator('.dialogue-progress')).toHaveCount(0);
+  await expect(page.getByRole('img', { name: 'Злой Злюкинс' })).toHaveCSS(
+    'background-position',
+    '0% 100%',
+  );
   await page.screenshot({ path: 'test-results/task-011-opening-dialogue.png' });
   await page.getByRole('button', { name: 'Дальше' }).click();
-  await page.getByRole('button', { name: 'Дальше' }).click();
-  await page.getByRole('button', { name: 'Дальше' }).click();
-  await page.getByRole('button', { name: 'Начать игру' }).click();
+  await expect(page.getByRole('img', { name: 'Оля' })).toHaveCSS(
+    'background-position',
+    '100% 100%',
+  );
+  await expect(page.getByRole('img', { name: 'Злой Злюкинс' })).toHaveCSS(
+    'background-position',
+    '0% 0%',
+  );
+  await advanceOpeningDialogue(page);
 
   await expect(scene).toBeVisible();
   await expect(progress).toHaveText('0 / 1');
@@ -90,12 +103,19 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
   await page.getByRole('button', { name: 'Кофемашина: Сварить кофе' }).click();
   await expect(page.locator('[data-dialogue-scene="ending"]')).toBeVisible();
   await expect(page.getByText('Ого, у тебя получилось?!')).toBeVisible();
-  await page.waitForFunction(
-    () => getComputedStyle(document.querySelector('.dialogue-line')!).opacity === '1',
-  );
+  await expect
+    .poll(() =>
+      page
+        .locator('.dialogue-line span')
+        .last()
+        .evaluate((element) => {
+          return getComputedStyle(element).opacity;
+        }),
+    )
+    .toBe('1');
   await page.screenshot({ path: 'test-results/task-011-ending-dialogue.png' });
   await expect(page.getByRole('img', { name: 'Оля' })).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Лев-злодей' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Злой Злюкинс' })).toBeVisible();
   await page.getByRole('button', { name: 'Дальше' }).click();
   await page.getByRole('button', { name: 'Дальше' }).click();
   await page.getByRole('button', { name: 'Дальше' }).click();
@@ -104,6 +124,8 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
     page.getByText('Думаю, тебе стоит заглянуть в круглый красный пуфик в своей комнате…'),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Завершить' }).click();
+  await expect(page.locator('[data-dialogue-event="giftReveal"]')).toBeVisible();
+  await expect(page.locator('[data-dialogue-event="giftReveal"]')).toBeHidden({ timeout: 3000 });
   await expect(page.locator('[data-dialogue-scene="complete"]')).toBeVisible();
   await page.screenshot({ path: 'test-results/task-011-game-complete.png' });
   await expect

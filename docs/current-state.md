@@ -17,9 +17,10 @@ The product direction has expanded from a solo apartment quest into a live birth
 - The scene and quest flow were visually checked in a desktop browser after the Next.js migration. The production build and formatting check passed.
 - Player-facing UI strings and sample quest copy are centralized in `src/config/locale.ts` and shown in Russian.
 - TASK-003 adds a Russian host lobby with a QR code/link, helper roster, and start action. Guests join with anonymous Supabase accounts and receive a visual emoji identity. Sessions and roster updates are stored in Supabase; private Realtime broadcasts have polling fallback.
-- TASK-011 adds a reusable TV dialogue scene for the opening and post-coffee ending. Russian lines and portrait paths live in `src/config/locale.ts`; replaceable SVG portraits are temporary until the owner supplies illustrations. Brewing and the final dialogue state persist in localStorage.
+- TASK-011 adds a reusable TV dialogue scene for the opening and post-coffee ending. Russian lines, character expressions, and special map/gift reveal events are configured in `src/config/locale.ts`; the Olya and villain sprite sheets live in `public/dialogue/`. The apartment preloads unseen on a white opening screen, appears for the configured map reveal, and the ending camera focuses the work-room ottoman by its Blender object name. Brewing and the final dialogue state persist in localStorage.
 - Lobby database tests cover the agent-code pool, host registration, idempotent reconnect, nine-agent cap, and closed registration after start. Playwright covers the solo quest and the TV plus two-guest lobby flow.
 - Playwright also covers the opening, quest play, ending dialogue, final screen, and saved final state after reload.
+- Dialogue E2E checks sprite states, hides the message-count indicator, confirms the apartment stays concealed before `mapReveal`, and waits through the five-second reveal and final camera event.
 
 ## Automated checks
 

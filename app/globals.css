@@ -23,6 +23,23 @@ body {
 .game canvas {
   display: block;
   cursor: grab;
+  opacity: 1;
+  transition: opacity 500ms ease;
+}
+.game:not(.game-playing) canvas {
+  pointer-events: none;
+}
+.game-opening-hidden-map {
+  background: #fff;
+}
+.game-opening-hidden-map canvas {
+  opacity: 0;
+}
+.game-opening-hidden-map .dialogue-scene-opening {
+  background: #fff;
+}
+.game-opening-hidden-map .scene-loading {
+  visibility: hidden;
 }
 .game canvas:active {
   cursor: grabbing;
@@ -700,6 +717,11 @@ body {
   line-height: 1.45;
   animation: dialogue-line-appear 220ms ease-out both;
 }
+.dialogue-line span {
+  opacity: 0;
+  animation: dialogue-character-reveal 1ms steps(1, end) forwards;
+  animation-delay: calc(var(--character-index) * 17ms);
+}
 .dialogue-next {
   display: flex;
   align-items: center;
@@ -733,25 +755,14 @@ body {
   font-size: 20px;
   line-height: 1;
 }
-.dialogue-progress {
-  display: flex;
-  gap: 6px;
-  margin-top: 16px;
-}
-.dialogue-progress span {
-  height: 4px;
-  flex: 1;
-  border-radius: 999px;
-  background: #e9dfd3;
-}
-.dialogue-progress span.is-current {
-  background: #d59b65;
-}
 .dialogue-character {
   width: clamp(110px, 17vw, 210px);
+  aspect-ratio: 1;
   flex: 0 1 clamp(110px, 17vw, 210px);
   transform: translateY(9px) scale(0.96);
   transform-origin: bottom center;
+  background-repeat: no-repeat;
+  background-size: 200% 200%;
   opacity: 0.72;
   filter: saturate(0.82);
   transition:
@@ -764,11 +775,6 @@ body {
   opacity: 1;
   filter: drop-shadow(0 8px 18px rgba(56, 39, 28, 0.2));
 }
-.dialogue-character img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
 .dialogue-character-olya {
   order: 0;
 }
@@ -777,6 +783,11 @@ body {
 }
 .dialogue-character-villain {
   order: 2;
+}
+.dialogue-scene-mapReveal {
+  padding: 0;
+  background: transparent;
+  pointer-events: none;
 }
 .dialogue-scene-complete {
   align-items: center;
@@ -840,6 +851,22 @@ body {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+@keyframes dialogue-character-reveal {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game canvas,
+  .dialogue-character,
+  .dialogue-line,
+  .dialogue-line span {
+    animation: none;
+    transition: none;
+    opacity: 1;
+    transform: none;
   }
 }
 

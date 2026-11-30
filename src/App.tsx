@@ -36,7 +36,10 @@ export default function App() {
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [gamePhase, setGamePhase] = useState<GamePhase>('loading');
   const [wallsCutaway, setWallsCutaway] = useState(true);
+  const [isSceneReady, setSceneReady] = useState(false);
+  const [isMapRevealed, setMapRevealed] = useState(false);
   const [resetCamera, setResetCamera] = useState<() => void>(() => () => {});
+  const [focusOttoman, setFocusOttoman] = useState<() => void>(() => () => {});
   const [isSaveLoaded, setSaveLoaded] = useState(false);
   const noticeTimeout = useRef<number | null>(null);
 
@@ -44,6 +47,7 @@ export default function App() {
     const loadedSave = loadSave();
     setSave(loadedSave);
     setGamePhase(loadedSave.brewed ? (loadedSave.endingSeen ? 'complete' : 'ending') : 'opening');
+    setMapRevealed(loadedSave.brewed);
     setSaveLoaded(true);
   }, []);
 
@@ -74,6 +78,11 @@ export default function App() {
   const registerCameraReset = useCallback((reset: () => void) => {
     setResetCamera(() => reset);
   }, []);
+  const registerOttomanFocus = useCallback((focus: () => void) => {
+    setFocusOttoman(() => focus);
+  }, []);
+  const markSceneReady = useCallback(() => setSceneReady(true), []);
+  const revealMap = useCallback(() => setMapRevealed(true), []);
 
   const completeQuest = useCallback(() => {
     if (!activeQuest || !isSaveLoaded) return;
@@ -140,6 +149,7 @@ export default function App() {
     saveGame(emptySave);
     setAnswerDrafts({});
     setSettingsOpen(false);
+    setMapRevealed(false);
     setGamePhase('opening');
     showNotice(ru.game.resetDone, 2500);
   }, [showNotice]);
@@ -199,12 +209,17 @@ export default function App() {
   }, [beanCount, beanTotal, completedQuests, handleObjectAction, inspectObject, selectedObject]);
 
   return (
-    <main className="game" onContextMenu={(event) => event.preventDefault()}>
+    <main
+      className={`game ${gamePhase === 'playing' ? 'game-playing' : ''} ${gamePhase === 'opening' && !isMapRevealed ? 'game-opening-hidden-map' : ''}`}
+      onContextMenu={(event) => event.preventDefault()}
+    >
       <Apartment
         onPick={pickObject}
         onHover={setHoveredObject}
         onDismiss={dismissMenu}
         onReset={registerCameraReset}
+        onFocusOttoman={registerOttomanFocus}
+        onSceneReady={markSceneReady}
         wallsCutaway={wallsCutaway}
       />
 
@@ -250,6 +265,9 @@ export default function App() {
           key={gamePhase}
           lines={ru.dialogue[gamePhase]}
           mode={gamePhase}
+          isSceneReady={isSceneReady}
+          onMapReveal={revealMap}
+          onFocusGift={focusOttoman}
           onComplete={completeDialogue}
         />
       )}

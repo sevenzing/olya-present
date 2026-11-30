@@ -1,3 +1,5 @@
+import type { DialogueEntry } from './dialogue-types';
+
 export const ru = {
   app: {
     title: 'Маленький квест Оли',
@@ -97,37 +99,94 @@ export const ru = {
   },
   dialogue: {
     characters: {
-      olya: { name: 'Оля', portrait: '/dialogue/olya-placeholder.svg' },
-      villain: { name: 'Лев-злодей', portrait: '/dialogue/villain-placeholder.svg' },
+      olya: { name: 'Оля', portrait: '/dialogue/olya-sims.png' },
+      villain: { name: 'Злой Злюкинс', portrait: '/dialogue/lev-sims.png' },
     },
     continue: 'Дальше',
     begin: 'Начать игру',
     finish: 'Завершить',
     opening: [
-      { speaker: 'villain', text: 'Оля, твой подарок у меня! Я спрятал его где-то дома.' },
-      { speaker: 'olya', text: 'Лев, ты серьёзно? И что мне теперь делать?' },
+      { speaker: 'villain', state: 'laugh', text: 'Мухахаха! Ну, что, довольны?' },
+      { speaker: 'olya', state: 'surprise', text: 'А? Ты о чем? И ты вообще кто?' },
       {
         speaker: 'villain',
-        text: 'Выполняй задания в квартире. За каждое получишь кофейное зёрнышко.',
+        state: 'scary',
+        text: 'Я - Злой Злюкинс Злодюкинс (не через Z пожалуйста)! И я решил испортить этот др! Потому что меня на него не позвали! Мухахахах!',
+      },
+      {
+        speaker: 'olya',
+        state: 'laugh',
+        text: 'Лев, ты серьёзно? Ты думаешь я тебя не узнала?',
+      },
+      {
+        speaker: 'olya',
+        state: 'idle',
+        text: 'И я тебе предлагала миллион раз с нами отпраздновать, ты сам сказал, что не хочешь',
+      },
+      { speaker: 'villain', state: 'idle', text: 'Эээ, не знаю о чем ты.' },
+      {
+        speaker: 'villain',
+        state: 'scary',
+        text: 'Кхм, так вот. Мухахаха! Я спрятал твой подарок и теперь ты его никогда не увидишь!',
+      },
+      {
+        speaker: 'olya',
+        state: 'think',
+        text: 'Ага, окей. Типа нужно решить пару твоих загадок и тогда ты вернешь подарок? Очень оригинально, хах',
       },
       {
         speaker: 'villain',
-        text: 'Соберёшь все зёрна — приготовишь мне кофе, и я скажу, где подарок.',
+        state: 'think',
+        text: 'Вот как. Ну, ладно, я на тебя не обижусь. Я как бы сам придумал этот текст, который ты говоришь, так что проехали.',
       },
-    ],
+      {
+        speaker: 'villain',
+        state: 'idle',
+        text: 'Да, все верно, тебе нужно решить пару моих глупеньких загадок, в моем ДИДЖИТАЛ мире!',
+      },
+      { type: 'mapReveal', delaySeconds: 5 },
+      {
+        speaker: 'olya',
+        state: 'surprise',
+        text: 'Это что, наша квартира? Ты что реально сделал ее 3д копию? Нет ну слушай выглядит прикольно!',
+      },
+      {
+        speaker: 'villain',
+        state: 'idle',
+        text: 'А вот и правила: попробуй найти особые предметы в квартире! Каждое из них откроет тебе 1 задание из 11, которые тебе нужно выполнить.',
+      },
+      { speaker: 'villain', state: 'think', text: 'За каждое задание получишь... ' },
+      {
+        speaker: 'villain',
+        state: 'laugh',
+        text: 'Кофейное зернышко! И потом приготовишь мне кофе. Муахахаха! А за это я расскажу тебе куда спрятал подарок, идет?',
+      },
+      { speaker: 'olya', state: 'idle', text: 'Окееей, летс гоу!' },
+    ] satisfies DialogueEntry[],
     ending: [
-      { speaker: 'villain', text: 'Ого, у тебя получилось?!' },
-      { speaker: 'villain', text: '*Пьёт*' },
-      { speaker: 'villain', text: 'Отличный напиток кофейного содержания!' },
+      { speaker: 'villain', state: 'think', text: 'Ого, у тебя получилось?!' },
       {
         speaker: 'villain',
+        state: 'idle',
+        text: '*Пьёт, но в той же анимации как и стоит, потому что мы маленькая инди студия*',
+      },
+      {
+        speaker: 'villain',
+        state: 'laugh',
+        text: 'Отличный напиток кофейного содержания!',
+      },
+      {
+        speaker: 'villain',
+        state: 'idle',
         text: 'Ну что ж, ладно. Ты отлично показала себя, выполнила все задания и сварила лучший кофе в моей жизни.',
       },
       {
         speaker: 'villain',
+        state: 'laugh',
         text: 'Думаю, тебе стоит заглянуть в круглый красный пуфик в своей комнате…',
       },
-    ],
+      { type: 'giftReveal' },
+    ] satisfies DialogueEntry[],
     completeTitle: 'Всё получилось!',
     completeDescription: 'С днём рождения, Оля! Твой подарок уже ждёт тебя дома.',
   },
