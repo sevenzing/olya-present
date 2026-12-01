@@ -27,3 +27,8 @@ export type JoinedAgent = {
   helper_emoji: string;
   join_order: number;
 };
+
+export type QuestAssignment = {
+  quest_id: string;
+  assignment_order: number;
+};

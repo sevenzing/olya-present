@@ -1328,6 +1328,16 @@ body {
   font-size: 13px;
   line-height: 1.5;
 }
+.agent-assigned-quests {
+  margin-top: 10px;
+  padding: 13px 14px;
+  border: 1px solid rgba(177, 123, 74, 0.18);
+  border-radius: 14px;
+  background: #fff9f1;
+  color: #72573e;
+  font-size: 13px;
+  line-height: 1.5;
+}
 .agent-roster-summary {
   display: flex;
   align-items: center;
@@ -1577,6 +1587,11 @@ body {
 .mock-phone .agent-status-note {
   padding: 9px;
   font-size: 9px;
+}
+.mock-phone .agent-assigned-quests {
+  margin-top: 7px;
+  padding: 8px;
+  font-size: 8px;
 }
 .mock-phone .agent-roster-summary {
   gap: 5px;

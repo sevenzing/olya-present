@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getSupabaseBrowserClient } from '@/src/server/supabase/browser';
 import { ru } from '@/src/config/locale';
-import type { Guest, JoinedAgent, LobbySession } from './types';
+import type { Guest, JoinedAgent, LobbySession, QuestAssignment } from './types';
 import { FinishedRoom } from './FinishedRoom';
 import { AgentPhone } from './AgentPhone';
 
@@ -12,6 +12,7 @@ type JoinResult = {
   session: LobbySession;
   participant: JoinedAgent;
   guests: Guest[];
+  assignments?: QuestAssignment[];
 };
 
 const storageKey = (sessionId: string) => `olya-agent:${sessionId}`;
@@ -21,6 +22,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
   const [agent, setAgent] = useState<JoinedAgent | null>(null);
   const [session, setSession] = useState<LobbySession | null>(null);
   const [guests, setGuests] = useState<Guest[]>([]);
+  const [assignments, setAssignments] = useState<QuestAssignment[] | null>(null);
   const [isBusy, setBusy] = useState(false);
   const [isReady, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -32,6 +34,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
     if (body.session) setSession(body.session);
     if (body.participant?.role === 'agent') setAgent(body.participant as JoinedAgent);
     if (body.guests) setGuests(body.guests);
+    if (Array.isArray(body.assignments)) setAssignments(body.assignments);
     return body;
   }, [sessionId]);
 
@@ -59,6 +62,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
       setAgent(result.participant);
       setSession(result.session);
       setGuests(result.guests);
+      if (Array.isArray(result.assignments)) setAssignments(result.assignments);
       setName(result.participant.display_name);
       window.localStorage.setItem(storageKey(sessionId), result.participant.display_name);
     },
@@ -140,6 +144,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
           helperEmoji={agent.helper_emoji}
           phase={session?.phase === 'started' ? 'started' : 'lobby'}
           guestCount={guests.length}
+          assignmentCount={assignments?.length ?? null}
         />
       </main>
     );

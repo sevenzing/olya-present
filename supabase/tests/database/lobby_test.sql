@@ -1,5 +1,5 @@
 begin;
-select plan(15);
+select plan(20);
 
 select is(
   (select count(*)::integer from public.agent_code_pool),
@@ -48,7 +48,8 @@ from generate_series(1, 11) as generated(number);
 
 create temporary table lobby_test_state (
   session_id uuid not null,
-  first_agent_code text
+  first_agent_code text,
+  started_at timestamptz
 );
 
 insert into lobby_test_state (session_id)
@@ -109,9 +110,105 @@ select throws_ok(
   'a tenth agent cannot join'
 );
 
-update public.game_sessions
-set phase = 'started', started_at = now()
-where id = (select session_id from lobby_test_state);
+select public.start_game_session(
+  (select session_id from lobby_test_state),
+  '10000000-0000-0000-0000-000000000001',
+  array[
+    'guitar-stickers',
+    'painting-brown-objects',
+    'notebook-code',
+    'phone-telegram-bio',
+    'connect-four-red-counters',
+    'red-book-last-page',
+    'laptop-pinned-messages',
+    'laptop-phone-number',
+    'pill-time',
+    'washing-machine-maze',
+    'exercise-book-question'
+  ]::text[]
+);
+
+select is(
+  (
+    select phase::text
+    from public.game_sessions
+    where id = (select session_id from lobby_test_state)
+  ),
+  'started',
+  'starting the game freezes the room in started phase'
+);
+
+select is(
+  (
+    select count(*)::integer
+    from public.quest_assignments
+    where session_id = (select session_id from lobby_test_state)
+  ),
+  11,
+  'starting assigns every quest exactly once'
+);
+
+select is(
+  (
+    select array_agg(assignment_count order by join_order)
+    from (
+      select participant.join_order, count(assignment.quest_id)::integer as assignment_count
+      from public.participants as participant
+      left join public.quest_assignments as assignment
+        on assignment.participant_id = participant.id
+      where participant.session_id = (select session_id from lobby_test_state)
+        and participant.role = 'agent'
+      group by participant.id, participant.join_order
+    ) as assignment_counts
+  ),
+  array[2, 2, 1, 1, 1, 1, 1, 1, 1],
+  'the first two of nine agents receive the two remainder quests'
+);
+
+update lobby_test_state
+set started_at = (
+  select started_at
+  from public.game_sessions
+  where id = lobby_test_state.session_id
+);
+
+select public.start_game_session(
+  (select session_id from lobby_test_state),
+  '10000000-0000-0000-0000-000000000001',
+  array['different', 'shuffle', 'is', 'ignored']::text[]
+);
+
+select is(
+  (
+    select array_agg(quest_id order by assignment_order)
+    from public.quest_assignments
+    where session_id = (select session_id from lobby_test_state)
+  ),
+  array[
+    'guitar-stickers',
+    'painting-brown-objects',
+    'notebook-code',
+    'phone-telegram-bio',
+    'connect-four-red-counters',
+    'red-book-last-page',
+    'laptop-pinned-messages',
+    'laptop-phone-number',
+    'pill-time',
+    'washing-machine-maze',
+    'exercise-book-question'
+  ],
+  'restarting an already-started session keeps its original assignments'
+);
+
+select is(
+  (
+    select started_at
+    from public.game_sessions
+    where id = (select session_id from lobby_test_state)
+  ),
+  (select started_at from lobby_test_state),
+  'restarting an already-started session preserves its start time'
+);
 
 select throws_ok(
   $$select public.join_game_lobby(

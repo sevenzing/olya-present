@@ -2,6 +2,7 @@ import { createAdminSupabaseClient } from '@/src/server/supabase/server';
 import { getRequestUser, isConfiguredHost } from '@/src/server/lobby/auth';
 import { isUuid, jsonError } from '@/src/server/lobby/http';
 import { addHelperIdentities, addParticipantHelperIdentity } from '@/src/server/lobby/helpers';
+import { getParticipantQuestAssignments } from '@/src/server/lobby/quest-assignments';
 import { ru } from '@/src/config/locale';
 
 export async function GET(_request: Request, context: { params: Promise<{ sessionId: string }> }) {
@@ -49,6 +50,11 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
           ? addParticipantHelperIdentity(admin, membership)
           : Promise.resolve(membership),
       ]);
+      const assignments =
+        membership?.role === 'agent' && session.phase === 'started'
+          ? await getParticipantQuestAssignments(admin, sessionId, membership.id)
+          : undefined;
+
       return Response.json({
         session: {
           id: session.id,
@@ -59,6 +65,7 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
         },
         participant: participantWithIdentity,
         guests: guestsWithIdentity,
+        assignments,
       });
     } catch {
       return jsonError(ru.lobby.guestsLoadError, 500);

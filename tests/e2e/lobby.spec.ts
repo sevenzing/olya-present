@@ -64,6 +64,20 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
     await expect(tv.locator('[data-dialogue-scene="opening"]')).toBeVisible();
     await advanceOpeningDialogue(tv);
     await expect(tv.locator('canvas')).toBeVisible();
+    await expect(firstGuest.locator('[data-assignment-count]')).toHaveAttribute(
+      'data-assignment-count',
+      '6',
+    );
+    await expect(secondGuest.locator('[data-assignment-count]')).toHaveAttribute(
+      'data-assignment-count',
+      '5',
+    );
+
+    await firstGuest.reload();
+    await expect(firstGuest.locator('[data-assignment-count]')).toHaveAttribute(
+      'data-assignment-count',
+      '6',
+    );
 
     await lateGuest.goto(joinUrl);
     await lateGuest.getByLabel('Как тебя зовут?').fill('Катя');
@@ -71,6 +85,12 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
     await expect(lateGuest.locator('.lobby-error')).toHaveText('Игра уже началась. Вход закрыт.');
 
     const sessionId = new URL(joinUrl).pathname.split('/').at(-1);
+    const privateSnapshotStatus = await lateGuest.evaluate(async (id) => {
+      const response = await fetch(`/api/lobby/${id}`);
+      return response.status;
+    }, sessionId);
+    expect(privateSnapshotStatus).toBe(403);
+
     const forbiddenFinish = await lateGuest.evaluate(async (id) => {
       const response = await fetch('/api/lobby/finish', {
         method: 'POST',

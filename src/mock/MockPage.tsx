@@ -82,6 +82,7 @@ export function MockPage() {
                 helperEmoji={helper.emoji}
                 phase="started"
                 guestCount={phoneCount}
+                assignmentCount={2}
               />
             </article>
           ))}

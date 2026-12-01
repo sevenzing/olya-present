@@ -2,6 +2,7 @@ import { createAdminSupabaseClient } from '@/src/server/supabase/server';
 import { getRequestUser } from '@/src/server/lobby/auth';
 import { isUuid, jsonError } from '@/src/server/lobby/http';
 import { addHelperIdentities, addParticipantHelperIdentity } from '@/src/server/lobby/helpers';
+import { getParticipantQuestAssignments } from '@/src/server/lobby/quest-assignments';
 import { ru } from '@/src/config/locale';
 
 type JoinBody = {
@@ -69,12 +70,20 @@ export async function POST(request: Request) {
     }
 
     try {
-      const participantWithIdentity = await addParticipantHelperIdentity(admin, participant);
-      const guestsWithIdentity = await addHelperIdentities(admin, guests);
+      const [participantWithIdentity, guestsWithIdentity] = await Promise.all([
+        addParticipantHelperIdentity(admin, participant),
+        addHelperIdentities(admin, guests),
+      ]);
+      const assignments =
+        session.phase === 'started'
+          ? await getParticipantQuestAssignments(admin, sessionId, participant.id)
+          : undefined;
+
       return Response.json({
         session,
         participant: participantWithIdentity,
         guests: guestsWithIdentity,
+        assignments,
       });
     } catch {
       return jsonError(ru.lobby.refreshGuestsError, 500);
