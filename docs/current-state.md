@@ -18,7 +18,7 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Camera reset controls were removed from the HUD and settings; the scene still frames itself automatically on load.
 - TASK-012 adds a confirmed host action to finish a started room. The terminal state is persisted, sent to connected guest phones, and shown after guest reload; the host can create a new room while preserving the finished session.
 - Player-facing UI strings and sample quest copy are centralized in `src/config/locale.ts` and shown in Russian.
-- `/mock` provides a development split view with the real apartment game on the left and three reusable helper phone cards on the right. The phone count can be adjusted from 1 to 9; restart resets the roster and isolated mock progress without changing the normal game's saved progress.
+- `/mock` provides a development and Vercel Preview split view with the real apartment game on the left and three reusable helper phone cards on the right. It is hidden on production deployments. The phone count can be adjusted from 1 to 9; restart resets the roster and isolated mock progress without changing the normal game's saved progress.
 - TASK-003 adds a Russian host lobby with a QR code/link, helper roster, and start action. Guests join with anonymous Supabase accounts and receive a visual emoji identity. Sessions and roster updates are stored in Supabase; private Realtime broadcasts have polling fallback.
 - Lobby database tests cover the agent-code pool, host registration, idempotent reconnect, nine-agent cap, and closed registration after start. Playwright covers the solo quest and the TV plus two-guest lobby flow.
 
