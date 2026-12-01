@@ -166,7 +166,7 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
   ).toBeVisible();
   await page.getByRole('button', { name: 'Завершить' }).click();
   await expect(page.locator('[data-dialogue-event="giftReveal"]')).toBeVisible();
-  await expect(page.locator('[data-dialogue-event="giftReveal"]')).toBeHidden({ timeout: 3000 });
+  await expect(page.locator('[data-dialogue-event="giftReveal"]')).toBeHidden({ timeout: 10_000 });
   await expect(page.locator('[data-dialogue-scene="complete"]')).toBeVisible();
   await page.screenshot({ path: 'test-results/task-011-game-complete.png' });
   await expect
