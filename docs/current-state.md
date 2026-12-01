@@ -20,7 +20,11 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Player-facing UI strings and sample quest copy are centralized in `src/config/locale.ts` and shown in Russian.
 - `/mock` provides a development and Vercel Preview split view with the real apartment game on the left and three reusable helper phone cards on the right. It is hidden on production deployments. The phone count can be adjusted from 1 to 9; restart resets the roster and isolated mock progress without changing the normal game's saved progress.
 - TASK-003 adds a Russian host lobby with a QR code/link, helper roster, and start action. Guests join with anonymous Supabase accounts and receive a visual emoji identity. Sessions and roster updates are stored in Supabase; private Realtime broadcasts have polling fallback.
+- TASK-011 adds a reusable TV dialogue scene for the opening and post-coffee ending. Russian lines, character expressions, and special map/gift reveal events are configured in `src/config/locale.ts`; sprite-sheet frame coordinates are described by JSON alongside the Olya and villain sheets in `public/dialogue/`. The portraits sit above a wide dialogue panel that covers their cropped lower edges. The apartment preloads unseen on a white opening screen, appears for the configured map reveal, and the ending camera focuses the work-room ottoman by its Blender object name. Brewing and the final dialogue state persist in localStorage.
 - Lobby database tests cover the agent-code pool, host registration, idempotent reconnect, nine-agent cap, and closed registration after start. Playwright covers the solo quest and the TV plus two-guest lobby flow.
+- Playwright also covers the opening, quest play, ending dialogue, final screen, and saved final state after reload.
+- Dialogue E2E checks sprite states, hides the message-count indicator, confirms the apartment stays concealed before `mapReveal`, and waits through the five-second reveal and final camera event.
+- Dialogue text now wraps inside its panel while the character-by-character appearance animation plays; Playwright checks the long opening line for overflow and captures its wrapped layout.
 
 ## Automated checks
 
@@ -35,8 +39,7 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Agent task unlock codes and attendance-aware assignment.
 - Maze collaboration or other multi-device puzzles.
 - Interior door open/close interactions and room fog-of-war access.
-- Finalized 11-quest configuration and the scripted Olya/villain dialogue presentation; current owner-provided ending lines and gift hint are recorded, but the scenes are not implemented.
-- Reusable Olya/villain dialogue presentation for the opening and ending; specified in `TASK-011`, with owner-supplied portraits tracked in `docs/owner-inputs.md`.
+- Full 11-quest configuration; the quest list is documented but only the prototype quest runs in the game.
 
 ## Recently clarified for v1
 

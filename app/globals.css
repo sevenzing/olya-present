@@ -23,6 +23,23 @@ body {
 .game canvas {
   display: block;
   cursor: grab;
+  opacity: 1;
+  transition: opacity 500ms ease;
+}
+.game:not(.game-playing) canvas {
+  pointer-events: none;
+}
+.game-opening-hidden-map {
+  background: #fff;
+}
+.game-opening-hidden-map canvas {
+  opacity: 0;
+}
+.game-opening-hidden-map .dialogue-scene-opening {
+  background: #fff;
+}
+.game-opening-hidden-map .scene-loading {
+  visibility: hidden;
 }
 .game canvas:active {
   cursor: grabbing;
@@ -664,6 +681,209 @@ body {
   pointer-events: none;
 }
 
+.dialogue-scene {
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: 30px clamp(16px, 4vw, 64px) clamp(24px, 5vh, 58px);
+  background: linear-gradient(180deg, transparent 48%, rgba(46, 35, 27, 0.25));
+}
+.dialogue-layout {
+  position: relative;
+  width: min(1120px, 100%);
+  padding-top: clamp(180px, 24vw, 300px);
+}
+.dialogue-panel {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 206px;
+  padding: 24px 28px 22px;
+  border: 1px solid rgba(132, 93, 62, 0.13);
+  border-radius: 24px;
+  background: rgba(255, 252, 247, 0.97);
+  box-shadow: 0 18px 55px rgba(42, 30, 22, 0.2);
+  backdrop-filter: blur(16px);
+}
+.dialogue-speaker {
+  margin: 0 0 10px;
+  color: #b17b4a;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.dialogue-line {
+  min-height: 68px;
+  margin: 0 0 17px;
+  color: #49382d;
+  font-size: clamp(18px, 2vw, 24px);
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  animation: dialogue-line-appear 220ms ease-out both;
+}
+.dialogue-line span {
+  opacity: 0;
+  animation: dialogue-character-reveal 80ms ease-out forwards;
+}
+.dialogue-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  min-width: 154px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 14px;
+  color: #fffaf4;
+  background: #866446;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 150ms ease,
+    background-color 150ms ease;
+}
+.dialogue-next:hover {
+  transform: translateY(-2px);
+  background: #73543a;
+}
+.dialogue-next:focus-visible {
+  outline: 3px solid #d7a06d;
+  outline-offset: 3px;
+}
+.dialogue-next span {
+  font-size: 20px;
+  line-height: 1;
+}
+.dialogue-character {
+  position: absolute;
+  top: 0;
+  z-index: 0;
+  width: clamp(180px, 26vw, 320px);
+  aspect-ratio: 1;
+  flex: none;
+  transform: translateY(9px) scale(0.96);
+  transform-origin: bottom center;
+  background-repeat: no-repeat;
+  opacity: 0.72;
+  filter: saturate(0.82);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    filter 180ms ease;
+}
+.dialogue-character.is-speaking {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  filter: drop-shadow(0 8px 18px rgba(56, 39, 28, 0.2));
+}
+.dialogue-character-olya {
+  left: 4%;
+}
+.dialogue-character-villain {
+  right: 4%;
+}
+.dialogue-scene-mapReveal {
+  padding: 0;
+  background: transparent;
+  pointer-events: none;
+}
+.dialogue-scene-complete {
+  align-items: center;
+  background: rgba(44, 34, 27, 0.42);
+  backdrop-filter: blur(5px);
+}
+.dialogue-complete-card {
+  width: min(540px, 100%);
+  padding: 32px clamp(24px, 5vw, 48px) 36px;
+  border: 1px solid rgba(132, 93, 62, 0.13);
+  border-radius: 28px;
+  background: rgba(255, 252, 247, 0.98);
+  box-shadow: 0 24px 70px rgba(42, 30, 22, 0.25);
+  text-align: center;
+}
+.dialogue-complete-portraits {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 18px;
+  width: 180px;
+  height: 138px;
+  margin: -8px auto 14px;
+  overflow: hidden;
+}
+.dialogue-complete-portraits .dialogue-character {
+  position: relative;
+  top: auto;
+  right: auto;
+  left: auto;
+  z-index: auto;
+  width: 82px;
+  flex: 0 0 82px;
+  transform: none;
+  opacity: 1;
+  filter: none;
+}
+.dialogue-complete-card h1 {
+  margin: 0 0 9px;
+  color: #49382d;
+  font-size: clamp(25px, 4vw, 34px);
+}
+.dialogue-complete-copy {
+  margin: 0 auto 24px;
+  color: #907a66;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.dialogue-complete-card .dialogue-next {
+  margin: 0 auto;
+}
+.dialogue-loading {
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #8a7563;
+  background: rgba(238, 232, 223, 0.88);
+}
+@keyframes dialogue-line-appear {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes dialogue-character-reveal {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game canvas,
+  .dialogue-character,
+  .dialogue-line,
+  .dialogue-line span {
+    animation: none;
+    transition: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .lobby-screen {
   min-height: 100vh;
   padding: 48px 24px;
@@ -672,6 +892,32 @@ body {
   background:
     radial-gradient(ellipse at 50% 0%, #f9efe2 0, transparent 46%),
     linear-gradient(135deg, #eee8df, #f5f0e8 58%, #ece4da);
+}
+@media (max-width: 620px) {
+  .dialogue-scene {
+    padding: 18px 12px 20px;
+  }
+  .dialogue-layout {
+    padding-top: clamp(140px, 34vw, 210px);
+  }
+  .dialogue-character {
+    width: clamp(140px, 38vw, 190px);
+  }
+  .dialogue-character-olya {
+    left: 0;
+  }
+  .dialogue-character-villain {
+    right: 0;
+  }
+  .dialogue-panel {
+    width: 100%;
+    min-height: 190px;
+    padding: 19px 18px 18px;
+  }
+  .dialogue-line {
+    min-height: 62px;
+    font-size: 18px;
+  }
 }
 .lobby-screen-room {
   display: block;

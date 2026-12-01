@@ -286,9 +286,70 @@ function ApartmentModel({
     </group>
   );
 }
-function CameraRig({ sceneBounds }: { sceneBounds: THREE.Box3 | null }) {
+function CameraRig({
+  onFocusOttoman,
+  scene,
+  sceneBounds,
+}: {
+  onFocusOttoman: (focus: () => void) => void;
+  scene: THREE.Object3D;
+  sceneBounds: THREE.Box3 | null;
+}) {
   const controls = useRef<ComponentRef<typeof OrbitControls> | null>(null);
   const { camera } = useThree();
+  const start = useRef<{ position: THREE.Vector3; target: THREE.Vector3; zoom: number } | null>(
+    null,
+  );
+  const transition = useRef<{
+    elapsed: number;
+    duration: number;
+    fromPosition: THREE.Vector3;
+    toPosition: THREE.Vector3;
+    fromTarget: THREE.Vector3;
+    toTarget: THREE.Vector3;
+    fromZoom: number;
+    toZoom: number;
+  } | null>(null);
+
+  const focusOttoman = useCallback(() => {
+    const names = ['ottoman-work-room', 'ottoman', 'pouf-work-room', 'pouf'];
+    let targetObject: THREE.Object3D | null = null;
+    let bestMatch = Infinity;
+
+    scene.traverse((node) => {
+      const name = node.name.toLowerCase();
+      const match = names.findIndex((candidate) => name.includes(candidate));
+      if (match >= 0 && match < bestMatch) {
+        targetObject = node;
+        bestMatch = match;
+      }
+    });
+
+    if (!targetObject || !controls.current) return;
+
+    const bounds = new THREE.Box3().setFromObject(targetObject);
+    if (bounds.isEmpty()) return;
+
+    const ortho = camera as THREE.OrthographicCamera;
+    const currentTarget = controls.current.target.clone();
+    const nextTarget = bounds.getCenter(new THREE.Vector3());
+    const targetOffset = nextTarget.clone().sub(currentTarget);
+    const minZoom = controls.current.minZoom ?? 0;
+    const maxZoom = controls.current.maxZoom ?? Infinity;
+
+    transition.current = {
+      elapsed: 0,
+      duration: 1.25,
+      fromPosition: camera.position.clone(),
+      toPosition: camera.position.clone().add(targetOffset),
+      fromTarget: currentTarget,
+      toTarget: nextTarget,
+      fromZoom: ortho.zoom,
+      toZoom: THREE.MathUtils.clamp((start.current?.zoom ?? ortho.zoom) * 3.4, minZoom, maxZoom),
+    };
+  }, [camera, scene]);
+
+  useEffect(() => onFocusOttoman(focusOttoman), [focusOttoman, onFocusOttoman]);
   useEffect(() => {
     if (!sceneBounds) return;
     const ortho = camera as THREE.OrthographicCamera;
@@ -320,7 +381,9 @@ function CameraRig({ sceneBounds }: { sceneBounds: THREE.Box3 | null }) {
     ortho.zoom = Math.max(fitZoom, 0.001);
     ortho.updateProjectionMatrix();
     controls.current?.update();
+    const fittedTarget = controls.current?.target.clone() ?? center;
     const zoom = ortho.zoom;
+    start.current = { position: camera.position.clone(), target: fittedTarget, zoom };
     if (controls.current) {
       // Keep ordinary wheel ticks gentle, while leaving enough headroom for
       // close inspection and preventing a huge zoom-out.
@@ -329,9 +392,22 @@ function CameraRig({ sceneBounds }: { sceneBounds: THREE.Box3 | null }) {
       controls.current.update();
     }
   }, [camera, sceneBounds]);
-  useFrame(() => {
+  useFrame((_, delta) => {
     if (!controls.current || !sceneBounds) return;
     const ortho = camera as THREE.OrthographicCamera;
+
+    if (transition.current) {
+      const movement = transition.current;
+      movement.elapsed = Math.min(movement.elapsed + delta, movement.duration);
+      const progress = movement.elapsed / movement.duration;
+      const easedProgress = 1 - (1 - progress) ** 3;
+      camera.position.lerpVectors(movement.fromPosition, movement.toPosition, easedProgress);
+      controls.current.target.lerpVectors(movement.fromTarget, movement.toTarget, easedProgress);
+      ortho.zoom = THREE.MathUtils.lerp(movement.fromZoom, movement.toZoom, easedProgress);
+      ortho.updateProjectionMatrix();
+      if (progress === 1) transition.current = null;
+    }
+
     const target = controls.current.target;
     const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).normalize();
     const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1).normalize();
@@ -389,15 +465,26 @@ export function Apartment({
   onPick,
   onHover,
   onDismiss,
+  onFocusOttoman,
+  onSceneReady,
   wallsCutaway = false,
 }: {
   onPick: (o: InteractiveObject, point: { x: number; y: number }) => void;
   onHover: (o: InteractiveObject | null) => void;
   onDismiss: () => void;
+  onFocusOttoman: (focus: () => void) => void;
+  onSceneReady: () => void;
   wallsCutaway?: boolean;
 }) {
+  const { scene } = useGLTF(apartmentModelUrl);
   const [sceneBounds, setSceneBounds] = useState<THREE.Box3 | null>(null);
-  const markSceneReady = useCallback((bounds: THREE.Box3) => setSceneBounds(bounds), []);
+  const markSceneReady = useCallback(
+    (bounds: THREE.Box3) => {
+      setSceneBounds(bounds);
+      onSceneReady();
+    },
+    [onSceneReady],
+  );
   return (
     <Canvas
       orthographic
@@ -426,7 +513,7 @@ export function Apartment({
           onReady={markSceneReady}
         />
       </Bounds>
-      <CameraRig sceneBounds={sceneBounds} />
+      <CameraRig onFocusOttoman={onFocusOttoman} scene={scene} sceneBounds={sceneBounds} />
     </Canvas>
   );
 }

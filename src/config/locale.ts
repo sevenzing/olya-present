@@ -1,11 +1,13 @@
+import type { DialogueEntry } from './dialogue-types';
+
 export const ru = {
   app: {
-    title: 'Маленький квест Оли',
-    description: 'Уютный день дома, созданный с любовью для Оли.',
-    loadingApartment: 'Загружаем квартиру…',
+    title: 'Квест "Потерянный подарок"',
+    description: 'Сможет ли Оля найти подарок?',
+    loadingApartment: 'Загружаем…',
   },
   lobby: {
-    brand: 'Домашний квест Оли',
+    brand: 'Квест "Потерянный подарок"',
     loading: 'Открываем комнату…',
     connecting: 'Подключаемся…',
     hostRoom: 'Комната ведущего',
@@ -78,19 +80,19 @@ export const ru = {
     greeting: (name: string) => `Привет, ${name}!`,
     youAreHelper: 'Ты — помощник',
     rememberEmoji: 'Запомни свой эмодзи:',
-    startedNote: 'Игра началась. Будь рядом с Олей — скоро понадобится твоя помощь.',
-    waitingNote: 'Ждём, пока все соберутся. Оля пока не видит твоё задание.',
+    startedNote: 'Игра началась!',
+    waitingNote: 'Ждём, пока все соберутся.',
     joinCount: (count: number, maximum: number) => `В комнате ${count} из ${maximum} помощников`,
     joinTitle: 'Присоединиться к игре',
-    joinIntro: 'Введи имя, чтобы стать помощником команды.',
+    joinIntro: 'Введи имя, чтобы присоединиться',
     namePrompt: 'Как тебя зовут?',
-    namePlaceholder: 'Например, Наташа',
+    namePlaceholder: '',
     join: 'Присоединиться',
-    helperIdentityNote: 'После входа ты получишь свой эмодзи-помощник.',
+    helperIdentityNote: '',
   },
   game: {
-    title: 'Маленький квест Оли',
-    subtitle: 'Уютный день дома',
+    title: 'Квест "Потерянный подарок"',
+    subtitle: 'Плюс вайбик',
     beans: 'кофейные зёрна',
     settings: 'Настройки',
     clickHint: 'Нажми на предмет, чтобы узнать, что можно сделать',
@@ -104,12 +106,150 @@ export const ru = {
     coffeeProgress: 'Проверить запас зёрен',
     beanCollected: 'Кофейное зёрнышко получено!',
     inspectFallback: (name: string) => `Ты внимательнее рассматриваешь предмет «${name}».`,
-    coffeeNeeds: (count: number) => `Кофемашине нужно ещё зёрен: ${count}.`,
+    coffeeNeeds: (count: number) =>
+      `Для кофе не хватает ${count} ${count === 1 ? 'зерна' : 'зёрен'}!`,
     resetConfirm: 'Сбросить весь прогресс заданий?',
     resetDone: 'Прогресс сброшен. Можно начинать заново!',
-    brewed: 'Кофе готов! С днём рождения, Оля!',
-    sceneLoading: 'Загружаем квартиру…',
-    brandStamp: 'с любовью для Оли',
+    sceneLoading: 'Загружаем квест',
+    brandStamp: 'for jopsen with love',
+  },
+  dialogue: {
+    characters: {
+      olya: { name: 'Оля', portrait: '/dialogue/olya-sims.png' },
+      villain: { name: 'Злой Злюкинс', portrait: '/dialogue/lev-sims.png' },
+    },
+    continue: 'Дальше',
+    begin: 'Начать игру',
+    finish: 'Завершить',
+    opening: [
+      { speaker: 'villain', state: 'scary', text: 'Мухахаха! Ну, что, довольны?' },
+      { speaker: 'olya', state: 'surprise', text: 'А? Ты о чем? И ты вообще кто?' },
+      {
+        speaker: 'villain',
+        state: 'talk',
+        text: 'Я - Злой Злюкинс Злодюкинс (не через Z пожалуйста)!',
+      },
+      {
+        speaker: 'villain',
+        state: 'laugh',
+        text: 'И я решил испортить этот др!',
+      },
+      {
+        speaker: 'villain',
+        state: 'surprise',
+        text: 'Потому что меня на него не позвали!',
+      },
+      {
+        speaker: 'villain',
+        state: 'laugh',
+        text: 'Мухахахах!',
+      },
+      {
+        speaker: 'olya',
+        state: 'laugh',
+        text: 'Лев, ты серьёзно? Ты думаешь я тебя не узнала?',
+      },
+      {
+        speaker: 'olya',
+        state: 'talk',
+        text: 'И вообще, это неправда! Я тебе предлагала миллион раз с нами отпраздновать, ты сам сказал, что не хочешь!',
+      },
+      { speaker: 'villain', state: 'surprise', text: 'Эээ, не знаю о чем ты.' },
+      {
+        speaker: 'villain',
+        state: 'scary',
+        text: 'Кхм, так вот. Мухахаха! Я спрятал твой подарок и теперь ты его никогда не увидишь!',
+      },
+      {
+        speaker: 'olya',
+        state: 'excited',
+        text: 'Ага, окей. Типа нужно решить пару твоих загадок, и тогда ты скажешь где подарок? Не очень-то оригинально, Злюкинс-Злодюкинс.',
+      },
+      {
+        speaker: 'villain',
+        state: 'surprise',
+        text: 'Окак...',
+      },
+      {
+        speaker: 'villain',
+        state: 'think',
+        text: 'Окей, я на тебя не обижусь, но только потому что я сам придумал твою реплику, когда писал этот квест.',
+      },
+      {
+        speaker: 'olya',
+        state: 'surprise',
+        text: '????',
+      },
+
+      {
+        speaker: 'villain',
+        state: 'idle',
+        text: 'Проехали. В целом ты права, тебе нужно решить пару моих глупеньких загадок в моем ДИДЖИТАЛ мире!',
+      },
+      { type: 'mapReveal', delaySeconds: 5 },
+      {
+        speaker: 'olya',
+        state: 'surprise',
+        text: 'Это что, наша квартира? Ты что реально сделал её 3D-копию?',
+      },
+      {
+        speaker: 'olya',
+        state: 'excited',
+        text: 'Нет, ну, слушай, выглядит и правда прикольно!',
+      },
+      {
+        speaker: 'villain',
+        state: 'surprise',
+        text: 'Спасибо, но я все еще помню как ты сказала "Не очень-то оригинально"!',
+      },
+      {
+        speaker: 'villain',
+        state: 'talk',
+        text: 'Так вот, правила! Попробуй найти особые предметы в квартире!',
+      },
+      {
+        speaker: 'villain',
+        state: 'talk',
+        text: 'Каждое из них откроет тебе одно задание, которое тебе нужно выполнить. Всего будет 11 заданий.',
+      },
+      {
+        speaker: 'villain',
+        state: 'think',
+        text: 'За каждое задание ты будешь получать... Хм... ',
+      },
+      {
+        speaker: 'villain',
+        state: 'laugh',
+        text: 'Кофейное зернышко! А потом приготовишь мне кофе. Муахахаха! И если мне понравится твой кофе, то я расскажу тебе куда спрятал подарок, идет?',
+      },
+      { speaker: 'olya', state: 'excited', text: 'Звучит ни капельки не честно, но летс гоу!' },
+    ] satisfies DialogueEntry[],
+    ending: [
+      { speaker: 'villain', state: 'think', text: 'Ого, у тебя получилось?!' },
+      {
+        speaker: 'villain',
+        state: 'drink',
+        text: '*Пьёт*',
+      },
+      {
+        speaker: 'villain',
+        state: 'talk',
+        text: 'Отличный напиток кофейного содержания!',
+      },
+      {
+        speaker: 'villain',
+        state: 'think',
+        text: 'Ну что ж, ладно. Ты отлично показала себя, выполнила все задания и сварила лучший кофе в моей жизни...',
+      },
+      {
+        speaker: 'villain',
+        state: 'laugh',
+        text: 'Думаю, тебе стоит заглянуть в круглый красный пуфик в своей комнате…',
+      },
+      { type: 'giftReveal' },
+    ] satisfies DialogueEntry[],
+    completeTitle: 'Всё получилось!',
+    completeDescription: 'С днём рождения, Оля! Твой подарок уже ждёт тебя дома.',
   },
   quest: {
     phoneEyebrow: 'МАЛЕНЬКАЯ ПРОВЕРКА ПАМЯТИ',
@@ -137,13 +277,6 @@ export const ru = {
     resetProgress: 'Сбросить прогресс игры',
     mouseHelp:
       'Мышь: левая кнопка · правая кнопка и перетаскивание · средняя кнопка и перетаскивание · колесо',
-    endingEyebrow: 'МАЛЕНЬКОЕ СЧАСТЬЕ',
-    oneMoreSip: 'Ещё один уютный глоток',
-    coffeeReady: 'Кофе готов!',
-    apartmentWarmer: 'С тобой дома стало ещё уютнее.',
-    allBeansCollected:
-      'Ты собрала все зёрнышки и сварила праздничный кофе. За новые уютные дни вместе!',
-    pourCup: 'Налить чашечку',
     questTitle: 'Загадка для памяти',
     questDescription:
       'Оля, этот номер живёт у тебя в голове. Введи свой сербский номер телефона и докажи, что на этот раз ты его помнишь 😉',

@@ -1,10 +1,12 @@
 const KEY = 'olya-sims-quest-v1';
 export const MOCK_KEY = 'olya-sims-quest-mock-v1';
-export type Save = { completed: string[]; brewed: boolean };
+
+export type Save = { completed: string[]; brewed: boolean; endingSeen: boolean };
+
+const emptySave: Save = { completed: [], brewed: false, endingSeen: false };
+
 export function loadSave(key = KEY): Save {
-  if (typeof window === 'undefined') {
-    return { completed: [], brewed: false };
-  }
+  if (typeof window === 'undefined') return emptySave;
 
   try {
     const storedValue = JSON.parse(window.localStorage.getItem(key) ?? '{}');
@@ -12,9 +14,10 @@ export function loadSave(key = KEY): Save {
     return {
       completed: Array.isArray(storedValue.completed) ? storedValue.completed : [],
       brewed: Boolean(storedValue.brewed),
+      endingSeen: Boolean(storedValue.endingSeen),
     };
   } catch {
-    return { completed: [], brewed: false };
+    return emptySave;
   }
 }
 
