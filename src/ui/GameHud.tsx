@@ -19,6 +19,7 @@ type GameHudProps = {
   menuChoices: InteractionChoice[];
   notice: string;
   onOpenSettings: () => void;
+  embedded?: boolean;
 };
 
 export function GameHud({
@@ -30,9 +31,14 @@ export function GameHud({
   menuChoices,
   notice,
   onOpenSettings,
+  embedded = false,
 }: GameHudProps) {
-  const viewportWidth = typeof window === 'undefined' ? 0 : window.innerWidth;
-  const viewportHeight = typeof window === 'undefined' ? 0 : window.innerHeight;
+  const gameElement =
+    embedded && typeof document !== 'undefined' ? document.querySelector('.game--embedded') : null;
+  const viewportWidth =
+    typeof window === 'undefined' ? 0 : (gameElement?.clientWidth ?? window.innerWidth);
+  const viewportHeight =
+    typeof window === 'undefined' ? 0 : (gameElement?.clientHeight ?? window.innerHeight);
   const menuX = Math.max(190, Math.min(viewportWidth - 190, menuPoint.x));
   const menuY = Math.max(150, Math.min(viewportHeight - 140, menuPoint.y));
   const progress = beanTotal ? Math.min((beanCount / beanTotal) * 100, 100) : 0;
