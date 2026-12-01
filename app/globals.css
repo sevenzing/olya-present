@@ -679,19 +679,18 @@ body {
   display: grid;
   align-items: end;
   justify-items: center;
-  padding: 30px 24px clamp(24px, 5vh, 58px);
+  padding: 30px clamp(16px, 4vw, 64px) clamp(24px, 5vh, 58px);
   background: linear-gradient(180deg, transparent 48%, rgba(46, 35, 27, 0.25));
 }
 .dialogue-layout {
-  display: flex;
-  align-items: end;
-  justify-content: center;
-  gap: clamp(8px, 2vw, 28px);
+  position: relative;
   width: min(1120px, 100%);
+  padding-top: clamp(180px, 24vw, 300px);
 }
 .dialogue-panel {
   position: relative;
-  width: min(620px, 58vw);
+  z-index: 1;
+  width: 100%;
   min-height: 206px;
   padding: 24px 28px 22px;
   border: 1px solid rgba(132, 93, 62, 0.13);
@@ -758,13 +757,15 @@ body {
   line-height: 1;
 }
 .dialogue-character {
-  width: clamp(110px, 17vw, 210px);
+  position: absolute;
+  top: 0;
+  z-index: 0;
+  width: clamp(180px, 26vw, 320px);
   aspect-ratio: 1;
-  flex: 0 1 clamp(110px, 17vw, 210px);
+  flex: none;
   transform: translateY(9px) scale(0.96);
   transform-origin: bottom center;
   background-repeat: no-repeat;
-  background-size: 200% 200%;
   opacity: 0.72;
   filter: saturate(0.82);
   transition:
@@ -778,13 +779,10 @@ body {
   filter: drop-shadow(0 8px 18px rgba(56, 39, 28, 0.2));
 }
 .dialogue-character-olya {
-  order: 0;
-}
-.dialogue-panel {
-  order: 1;
+  left: 4%;
 }
 .dialogue-character-villain {
-  order: 2;
+  right: 4%;
 }
 .dialogue-scene-mapReveal {
   padding: 0;
@@ -816,6 +814,11 @@ body {
   overflow: hidden;
 }
 .dialogue-complete-portraits .dialogue-character {
+  position: relative;
+  top: auto;
+  right: auto;
+  left: auto;
+  z-index: auto;
   width: 82px;
   flex: 0 0 82px;
   transform: none;
@@ -886,21 +889,16 @@ body {
     padding: 18px 12px 20px;
   }
   .dialogue-layout {
-    position: relative;
-    padding-top: 70px;
+    padding-top: clamp(140px, 34vw, 210px);
   }
   .dialogue-character {
-    position: absolute;
-    top: 0;
-    z-index: 1;
-    width: 76px;
-    flex: 0 0 76px;
+    width: clamp(140px, 38vw, 190px);
   }
   .dialogue-character-olya {
-    left: 7%;
+    left: 0;
   }
   .dialogue-character-villain {
-    right: 7%;
+    right: 0;
   }
   .dialogue-panel {
     width: 100%;

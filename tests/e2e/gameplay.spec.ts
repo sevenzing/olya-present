@@ -35,21 +35,43 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
   await expect(page.locator('.dialogue-progress')).toHaveCount(0);
   await expect(page.getByRole('img', { name: 'Злой Злюкинс' })).toHaveCSS(
     'background-position',
-    '0% 100%',
+    '16.6667% 0%',
   );
+  await expect(page.getByRole('img', { name: 'Злой Злюкинс' })).toHaveCSS(
+    'background-size',
+    '700% 100%',
+  );
+  const dialoguePanel = await page.locator('.dialogue-panel').boundingBox();
+  const olyaPortrait = await page.getByRole('img', { name: 'Оля' }).boundingBox();
+  const villainPortrait = await page.getByRole('img', { name: 'Злой Злюкинс' }).boundingBox();
+  if (!dialoguePanel || !olyaPortrait || !villainPortrait) {
+    throw new Error('Dialogue panel or character portraits are missing.');
+  }
+  expect(dialoguePanel.width).toBeGreaterThan(1000);
+  expect(olyaPortrait.y).toBeLessThan(dialoguePanel.y);
+  expect(villainPortrait.y).toBeLessThan(dialoguePanel.y);
+  expect(olyaPortrait.y + olyaPortrait.height).toBeGreaterThan(dialoguePanel.y);
+  expect(villainPortrait.y + villainPortrait.height).toBeGreaterThan(dialoguePanel.y);
   await page.screenshot({ path: 'test-results/task-011-opening-dialogue.png' });
   await page.getByRole('button', { name: 'Дальше' }).click();
-  await expect(page.getByRole('img', { name: 'Оля' })).toHaveCSS(
-    'background-position',
-    '100% 100%',
-  );
+  await expect(page.getByRole('img', { name: 'Оля' })).toHaveCSS('background-position', '60% 0%');
   await expect(page.getByRole('img', { name: 'Злой Злюкинс' })).toHaveCSS(
     'background-position',
     '0% 0%',
   );
   await page.getByRole('button', { name: 'Дальше' }).click();
+  await expect(page.getByRole('img', { name: 'Злой Злюкинс' })).toHaveCSS(
+    'background-position',
+    '66.6667% 0%',
+  );
+  await page.getByRole('button', { name: 'Дальше' }).click();
+  await page.getByRole('button', { name: 'Дальше' }).click();
+  await page.getByRole('button', { name: 'Дальше' }).click();
+  await page.getByRole('button', { name: 'Дальше' }).click();
+  await page.getByRole('button', { name: 'Дальше' }).click();
+  await expect(page.getByRole('img', { name: 'Оля' })).toHaveCSS('background-position', '100% 0%');
   const longDialogueLine = page.locator('.dialogue-line');
-  await expect(longDialogueLine).toHaveAttribute('aria-label', /Злой Злюкинс Злодюкинс/);
+  await expect(longDialogueLine).toHaveAttribute('aria-label', /И вообще, это неправда/);
   await expect
     .poll(() =>
       longDialogueLine.evaluate((element) => {
@@ -90,7 +112,7 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
   );
   await page.mouse.click(bounds.x + bounds.width * 0.72, bounds.y + bounds.height * 0.5);
   await page.getByRole('button', { name: 'Кофемашина: Проверить запас зёрен' }).click();
-  await expect(page.getByText('Кофемашине нужно ещё зёрен: 1.')).toBeVisible();
+  await expect(page.getByText('Для кофе не хватает 1 зерна!')).toBeVisible();
 
   await hoverObject(
     page,

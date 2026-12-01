@@ -1,0 +1,19 @@
+{
+  "fullSize": {
+    "w": 5068,
+    "h": 724
+  },
+  "charSize": {
+    "w": 724,
+    "h": 724
+  },
+  "frames": [
+    { "name": "idle", "index": 0, "offsetX": 0, "offsetY": 0 },
+    { "name": "scary", "index": 1, "offsetX": 724, "offsetY": 0 },
+    { "name": "laugh", "index": 2, "offsetX": 1448, "offsetY": 0 },
+    { "name": "think", "index": 3, "offsetX": 2172, "offsetY": 0 },
+    { "name": "talk", "index": 4, "offsetX": 2896, "offsetY": 0 },
+    { "name": "surprise", "index": 5, "offsetX": 3620, "offsetY": 0 },
+    { "name": "drink", "index": 6, "offsetX": 4344, "offsetY": 0 }
+  ]
+}

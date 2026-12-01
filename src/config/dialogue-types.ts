@@ -1,12 +1,12 @@
 export type DialogueEntry =
   | {
       speaker: 'olya';
-      state: 'idle' | 'laugh' | 'think' | 'surprise';
+      state: 'idle' | 'laugh' | 'think' | 'surprise' | 'talk' | 'excited';
       text: string;
     }
   | {
       speaker: 'villain';
-      state: 'idle' | 'scary' | 'laugh' | 'think';
+      state: 'idle' | 'scary' | 'laugh' | 'think' | 'talk' | 'surprise' | 'drink';
       text: string;
     }
   | { type: 'mapReveal'; delaySeconds: number }

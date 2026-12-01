@@ -1,14 +1,22 @@
 'use client';
 
 import { useEffect, useState, type CSSProperties } from 'react';
+import levSpriteSheet from '../../public/dialogue/lev-sims.json';
+import olyaSpriteSheet from '../../public/dialogue/olya-sims.json';
 import type { DialogueEntry, DialogueSpeech } from '../config/dialogue-types';
 import { ru } from '../config/locale';
 
 type DialogueMode = 'opening' | 'ending';
 type Character = keyof typeof ru.dialogue.characters;
-type CharacterStates = {
-  olya: 'idle' | 'laugh' | 'think' | 'surprise';
-  villain: 'idle' | 'scary' | 'laugh' | 'think';
+type CharacterState = {
+  olya: Extract<DialogueSpeech, { speaker: 'olya' }>['state'];
+  villain: Extract<DialogueSpeech, { speaker: 'villain' }>['state'];
+};
+type SpriteSheet = typeof olyaSpriteSheet;
+
+const spriteSheets: Record<Character, SpriteSheet> = {
+  olya: olyaSpriteSheet,
+  villain: levSpriteSheet,
 };
 
 type DialogueSceneProps = {
@@ -20,23 +28,20 @@ type DialogueSceneProps = {
   onComplete: () => void;
 };
 
-const spritePositions: {
-  olya: Record<CharacterStates['olya'], string>;
-  villain: Record<CharacterStates['villain'], string>;
-} = {
-  olya: {
-    idle: '0% 0%',
-    laugh: '100% 0%',
-    think: '0% 100%',
-    surprise: '100% 100%',
-  },
-  villain: {
-    idle: '0% 0%',
-    scary: '100% 0%',
-    laugh: '0% 100%',
-    think: '100% 100%',
-  },
-};
+function getSpriteStyle(
+  character: Character,
+  state: CharacterState[typeof character],
+): CSSProperties {
+  const sheet = spriteSheets[character];
+  const frame = sheet.frames.find(({ name }) => name === state) ?? sheet.frames[0];
+  const maxOffsetX = sheet.fullSize.w - sheet.charSize.w;
+  const maxOffsetY = sheet.fullSize.h - sheet.charSize.h;
+
+  return {
+    backgroundPosition: `${maxOffsetX ? (frame.offsetX / maxOffsetX) * 100 : 0}% ${maxOffsetY ? (frame.offsetY / maxOffsetY) * 100 : 0}%`,
+    backgroundSize: `${(sheet.fullSize.w / sheet.charSize.w) * 100}% ${(sheet.fullSize.h / sheet.charSize.h) * 100}%`,
+  };
+}
 
 function isSpeech(entry: DialogueEntry): entry is DialogueSpeech {
   return 'speaker' in entry;
@@ -175,7 +180,7 @@ export function GameComplete() {
 type CharacterPortraitProps = {
   [CharacterName in Character]: {
     character: CharacterName;
-    state: CharacterStates[CharacterName];
+    state: CharacterState[CharacterName];
     active: boolean;
   };
 }[Character];
@@ -185,10 +190,7 @@ function CharacterPortrait(props: CharacterPortraitProps) {
   const portrait = ru.dialogue.characters[character];
   const style = {
     backgroundImage: `url("${portrait.portrait}")`,
-    backgroundPosition:
-      character === 'olya'
-        ? spritePositions.olya[props.state]
-        : spritePositions.villain[props.state],
+    ...getSpriteStyle(character, props.state),
   } satisfies CSSProperties;
 
   return (
