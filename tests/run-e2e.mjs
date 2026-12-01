@@ -147,7 +147,6 @@ try {
 
   const testEnvironment = {
     ...process.env,
-    VERCEL_ENV: 'preview',
     NEXT_PUBLIC_SUPABASE_URL: localSupabase.API_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: localSupabase.PUBLISHABLE_KEY,
     SUPABASE_SECRET_KEY: localSupabase.SECRET_KEY,
@@ -159,7 +158,6 @@ try {
   if (exitCode === 0) {
     const browserTestEnvironment = {
       ...process.env,
-      VERCEL_ENV: 'preview',
       NEXT_PUBLIC_SUPABASE_URL: localSupabase.API_URL,
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: localSupabase.PUBLISHABLE_KEY,
       SUPABASE_SECRET_KEY: localSupabase.SECRET_KEY,
