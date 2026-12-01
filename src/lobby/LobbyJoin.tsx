@@ -144,7 +144,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
           helperEmoji={agent.helper_emoji}
           phase={session?.phase === 'started' ? 'started' : 'lobby'}
           guestCount={guests.length}
-          assignmentCount={assignments?.length ?? null}
+          sessionId={session?.phase === 'started' ? sessionId : undefined}
         />
       </main>
     );

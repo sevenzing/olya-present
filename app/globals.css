@@ -1347,6 +1347,96 @@ body {
   color: #9b846e;
   font-size: 12px;
 }
+
+.helper-search {
+  display: grid;
+  gap: 14px;
+  margin: 22px 0;
+  text-align: left;
+}
+
+.helper-search h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.helper-bean-progress {
+  color: #896d55;
+  font-size: 0.9rem;
+}
+
+.helper-search form,
+.live-quest-answer {
+  display: grid;
+  gap: 12px;
+}
+
+.helper-search label,
+.live-quest-answer label {
+  display: grid;
+  gap: 7px;
+  color: var(--muted, #927b66);
+  font-size: 0.9rem;
+}
+
+.helper-search input,
+.live-quest-answer input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid #e8d8c7;
+  border-radius: 14px;
+  background: #fffaf4;
+  color: #49382d;
+  font: inherit;
+}
+
+.helper-search p,
+.helper-instruction {
+  margin: 0;
+  padding: 14px;
+  border-radius: 14px;
+  background: #f8efe4;
+  color: #6f5035;
+  line-height: 1.5;
+}
+
+.live-quest-helpers,
+.live-quest-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 18px 0;
+  padding: 14px 16px;
+  border: 1px solid #eadbca;
+  border-radius: 16px;
+  background: #fff9f2;
+  color: #896d55;
+}
+
+.live-quest-helpers > div {
+  display: flex;
+  gap: 8px;
+  font-size: 1.7rem;
+}
+
+.live-quest-code strong {
+  color: #49382d;
+  font-size: 1.1rem;
+  letter-spacing: 0.04em;
+}
+
+.live-quest-answer {
+  margin-top: 20px;
+}
+
+.live-quest-card > p[role='status'] {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f8efe4;
+  color: #6f5035;
+}
 .lobby-footnote {
   margin: 17px 0 0;
   color: #a38f7c;
@@ -1393,6 +1483,63 @@ body {
   height: 100dvh;
   overflow: hidden;
   background: #eee8df;
+}
+
+.test-room-setup,
+.test-room-message {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  background: var(--color-background, #f8f3eb);
+}
+
+.test-room-setup > .lobby-card {
+  width: min(100%, 520px);
+  gap: 20px;
+}
+
+.test-room-setup h1 {
+  margin: 0;
+}
+
+.test-room-count-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: #856348;
+}
+
+.test-room-count-control span {
+  margin-right: auto;
+}
+
+.test-room-count-control button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 14px;
+  background: #f4ece2;
+  color: #856348;
+  cursor: pointer;
+}
+
+.test-room-count-control button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.test-room-count-control strong {
+  min-width: 20px;
+  text-align: center;
+}
+
+.test-room-error {
+  margin: 16px 24px 0;
+  color: #9d493a;
 }
 .mock-player-pane,
 .mock-phones-pane {

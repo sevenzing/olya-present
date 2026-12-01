@@ -4,6 +4,7 @@ export type GameSession = {
   id: string;
   host_user_id: string;
   phase: 'lobby' | 'started' | 'finished';
+  is_test: boolean;
   created_at: string;
   started_at: string | null;
   finished_at: string | null;
@@ -31,9 +32,15 @@ export type Database = {
       };
       game_sessions: {
         Row: GameSession;
-        Insert: { id?: string; host_user_id: string; phase?: 'lobby' | 'started' | 'finished' };
+        Insert: {
+          id?: string;
+          host_user_id: string;
+          phase?: 'lobby' | 'started' | 'finished';
+          is_test?: boolean;
+        };
         Update: {
           phase?: 'lobby' | 'started' | 'finished';
+          is_test?: boolean;
           started_at?: string | null;
           finished_at?: string | null;
         };
@@ -71,6 +78,24 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      quest_completions: {
+        Row: { session_id: string; quest_id: string; completed_at: string };
+        Insert: { session_id: string; quest_id: string; completed_at?: string };
+        Update: never;
+        Relationships: [];
+      };
+      quest_answer_locks: {
+        Row: { session_id: string; quest_id: string; locked_until: string };
+        Insert: { session_id: string; quest_id: string; locked_until: string };
+        Update: { locked_until?: string };
+        Relationships: [];
+      };
+      helper_search_locks: {
+        Row: { session_id: string; participant_id: string; locked_until: string };
+        Insert: { session_id: string; participant_id: string; locked_until: string };
+        Update: { locked_until?: string };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -91,6 +116,14 @@ export type Database = {
           p_shared_quest_id: string;
         };
         Returns: GameSession;
+      };
+      submit_quest_answer: {
+        Args: {
+          p_session_id: string;
+          p_quest_id: string;
+          p_is_correct: boolean;
+        };
+        Returns: { completed: boolean; locked_until: string | null; locked: boolean }[];
       };
       user_can_read_lobby_topic: {
         Args: { p_user_id: string; p_topic: string };

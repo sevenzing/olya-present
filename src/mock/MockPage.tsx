@@ -1,27 +1,24 @@
 'use client';
 
 import { Minus, Plus, RotateCcw } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import App from '@/src/App';
 import { AgentPhone } from '@/src/lobby/AgentPhone';
-import { MOCK_KEY } from '@/src/game/storage';
-import {
-  createQuestAssignments,
-  HELPERS_PER_STANDARD_QUEST,
-  QUEST_IDS,
-} from '@/src/game/quest-assignment';
+import { QUEST_IDS } from '@/src/game/quest-assignment';
+import { ru } from '@/src/config/locale';
 
-const helpers = [
-  { slug: 'unicorn', emoji: '🦄' },
-  { slug: 'duck', emoji: '🦆' },
-  { slug: 'frog', emoji: '🐸' },
-  { slug: 'bunny', emoji: '🐰' },
-  { slug: 'fox', emoji: '🦊' },
-  { slug: 'fix', emoji: '🐠' },
-  { slug: 'lion', emoji: '🦁' },
-  { slug: 'whale', emoji: '🐳' },
-  { slug: 'hedgehog', emoji: '🦔' },
-];
+type TestHelper = {
+  id: string;
+  display_name: string;
+  helper_slug: string;
+  helper_emoji: string;
+};
+
+type TestRoomState = {
+  session: { id: string };
+  guests: TestHelper[];
+  assignmentsByParticipant: Record<string, string[]>;
+};
 
 const questTitles: Record<(typeof QUEST_IDS)[number], string> = {
   'guitar-stickers': 'Наклейки на гитаре',
@@ -38,102 +35,166 @@ const questTitles: Record<(typeof QUEST_IDS)[number], string> = {
 };
 
 export function MockPage() {
-  const [phoneCount, setPhoneCount] = useState(3);
+  const [helperCount, setHelperCount] = useState(3);
+  const [room, setRoom] = useState<TestRoomState | null>(null);
+  const [isLoading, setLoading] = useState(true);
+  const [isSaving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const [restartSignal, setRestartSignal] = useState(0);
-  const [assignmentSeed, setAssignmentSeed] = useState(1337);
 
-  const visibleHelpers = helpers.slice(0, phoneCount);
-  const assignments = useMemo(
-    () =>
-      createQuestAssignments(
-        visibleHelpers.map((_, index) => `mock-helper-${index + 1}`),
-        assignmentSeed,
-      ),
-    [assignmentSeed, phoneCount],
-  );
-  const assignmentsByHelper = new Map<string, (typeof assignments)[number]['quest_id'][]>(
-    visibleHelpers.map((_, index) => [`mock-helper-${index + 1}`, []]),
-  );
+  const loadRoom = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await fetch('/api/test-room', { cache: 'no-store' });
+      const result = (await response.json()) as { testRoom?: TestRoomState | null; error?: string };
+      if (!response.ok) throw new Error(result.error || ru.testRoom.loadError);
+      setRoom(result.testRoom ?? null);
+      if (result.testRoom) setHelperCount(result.testRoom.guests.length);
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : ru.testRoom.loadError);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  assignments.forEach(({ participant_id, quest_id }) => {
-    assignmentsByHelper.get(participant_id)?.push(quest_id);
-  });
+  useEffect(() => {
+    void loadRoom();
+  }, [loadRoom]);
 
-  const restart = () => {
-    window.localStorage.removeItem(MOCK_KEY);
-    setPhoneCount(3);
-    setAssignmentSeed((seed) => seed + 1);
-    setRestartSignal((value) => value + 1);
+  const startTest = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      const response = await fetch('/api/test-room', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ helperCount }),
+      });
+      const result = (await response.json()) as { testRoom?: TestRoomState; error?: string };
+      if (!response.ok || !result.testRoom) throw new Error(result.error || ru.testRoom.setupError);
+      setRoom(result.testRoom);
+      setHelperCount(result.testRoom.guests.length);
+      setRestartSignal((value) => value + 1);
+    } catch (startError) {
+      setError(startError instanceof Error ? startError.message : ru.testRoom.setupError);
+    } finally {
+      setSaving(false);
+    }
   };
+
+  if (isLoading) return <main className="test-room-message">{ru.testRoom.loading}</main>;
+
+  if (!room) {
+    return (
+      <main className="test-room-setup">
+        <section className="lobby-card">
+          <p className="eyebrow">РЕЖИМ РАЗРАБОТКИ</p>
+          <h1>{ru.testRoom.title}</h1>
+          <p className="lobby-copy">{ru.testRoom.subtitle}</p>
+          <div className="test-room-count-control">
+            <span>{ru.testRoom.helperCount}</span>
+            <button
+              type="button"
+              aria-label="Убрать помощника"
+              disabled={helperCount <= 1 || isSaving}
+              onClick={() => setHelperCount((count) => Math.max(1, count - 1))}
+            >
+              <Minus size={17} />
+            </button>
+            <strong>{helperCount}</strong>
+            <button
+              type="button"
+              aria-label="Добавить помощника"
+              disabled={helperCount >= 9 || isSaving}
+              onClick={() => setHelperCount((count) => Math.min(9, count + 1))}
+            >
+              <Plus size={17} />
+            </button>
+          </div>
+          {error && <p role="alert">{error}</p>}
+          <button
+            className="lobby-primary-button"
+            type="button"
+            onClick={startTest}
+            disabled={isSaving}
+          >
+            {isSaving ? ru.lobby.connecting : ru.testRoom.create}
+          </button>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <div className="mock-layout">
       <section className="mock-player-pane" aria-label="Экран Оли">
-        <App embedded restartSignal={restartSignal} storageKey={MOCK_KEY} />
+        <App embedded restartSignal={restartSignal} liveSessionId={room.session.id} />
       </section>
 
       <aside className="mock-phones-pane" aria-label="Телефоны помощников">
         <header className="mock-toolbar">
           <div>
             <p className="eyebrow">РЕЖИМ РАЗРАБОТКИ</p>
-            <h1>Телефоны помощников</h1>
-            <span>{phoneCount} из 9 подключено</span>
-            <span className="mock-assignment-total">
-              Обычных квестов: {QUEST_IDS.length - 1} × {HELPERS_PER_STANDARD_QUEST} помощника ·
-              лабиринт: всем
-            </span>
+            <h1>{ru.testRoom.title}</h1>
+            <span>{ru.testRoom.subtitle}</span>
           </div>
           <div className="mock-actions">
-            <div className="mock-count-control" aria-label="Количество телефонов">
+            <div className="mock-count-control" aria-label={ru.testRoom.helperCount}>
               <button
                 type="button"
-                aria-label="Убрать телефон"
-                title="Убрать телефон"
-                disabled={phoneCount <= 1}
-                onClick={() => setPhoneCount((count) => Math.max(1, count - 1))}
+                aria-label="Убрать помощника"
+                disabled={helperCount <= 1 || isSaving}
+                onClick={() => setHelperCount((count) => Math.max(1, count - 1))}
               >
                 <Minus size={17} />
               </button>
               <button
                 type="button"
-                aria-label="Добавить телефон"
-                title="Добавить телефон"
-                disabled={phoneCount >= helpers.length}
-                onClick={() => setPhoneCount((count) => Math.min(helpers.length, count + 1))}
+                aria-label="Добавить помощника"
+                disabled={helperCount >= 9 || isSaving}
+                onClick={() => setHelperCount((count) => Math.min(9, count + 1))}
               >
                 <Plus size={17} />
               </button>
             </div>
-            <button className="mock-restart" type="button" onClick={restart}>
+            <button className="mock-restart" type="button" onClick={startTest} disabled={isSaving}>
               <RotateCcw size={16} />
-              <span>Перезапустить</span>
+              <span>{ru.testRoom.restart}</span>
             </button>
           </div>
         </header>
 
+        {error && (
+          <p className="test-room-error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="mock-phone-grid">
-          {visibleHelpers.map((helper, index) => {
-            const helperAssignments = assignmentsByHelper.get(`mock-helper-${index + 1}`) ?? [];
-
+          {room.guests.map((helper) => {
+            const assignments = room.assignmentsByParticipant[helper.id] ?? [];
             return (
-              <article className="mock-phone" key={helper.slug}>
+              <article className="mock-phone" key={helper.id}>
                 <div className="mock-phone-topline">
-                  <span>ТЕЛЕФОН {String(index + 1).padStart(2, '0')}</span>
+                  <span>{helper.helper_emoji} · ПОМОЩНИК</span>
                   <span className="mock-phone-dot" aria-label="Подключён" />
                 </div>
                 <AgentPhone
-                  displayName={`Гость ${index + 1}`}
-                  helperSlug={helper.slug}
-                  helperEmoji={helper.emoji}
+                  displayName={helper.display_name}
+                  helperSlug={helper.helper_slug}
+                  helperEmoji={helper.helper_emoji}
                   phase="started"
-                  guestCount={phoneCount}
-                  assignmentCount={helperAssignments.length}
+                  guestCount={room.guests.length}
+                  sessionId={room.session.id}
+                  testParticipantId={helper.id}
                 />
                 <div className="mock-assignment-list">
-                  <p>Назначенные квесты</p>
+                  <p>Задания, которые можно открыть этим кодом</p>
                   <ol>
-                    {helperAssignments.map((questId) => (
-                      <li key={questId}>{questTitles[questId]}</li>
+                    {assignments.map((questId) => (
+                      <li key={questId}>
+                        {questTitles[questId as keyof typeof questTitles] ?? questId}
+                      </li>
                     ))}
                   </ol>
                 </div>

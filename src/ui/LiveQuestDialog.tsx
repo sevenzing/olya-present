@@ -1,0 +1,131 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
+import { ru } from '../config/locale';
+
+export type LiveQuest = {
+  id: string;
+  objectId: string;
+  title: string;
+  description: string;
+  showCode: string;
+  completed: boolean;
+  helpers: { helper_slug: string; helper_emoji: string }[];
+};
+
+type LiveQuestDialogProps = {
+  sessionId: string;
+  quest: LiveQuest;
+  onClose: () => void;
+  onRefresh: () => Promise<void>;
+};
+
+export function LiveQuestDialog({ sessionId, quest, onClose, onRefresh }: LiveQuestDialogProps) {
+  const [answer, setAnswer] = useState('');
+  const [message, setMessage] = useState('');
+  const [lockedUntil, setLockedUntil] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [isSubmitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!lockedUntil) return;
+    const update = () => {
+      const seconds = Math.max(0, Math.ceil((lockedUntil - Date.now()) / 1000));
+      setSecondsLeft(seconds);
+      if (seconds === 0) setLockedUntil(0);
+    };
+    update();
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [lockedUntil]);
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!answer.trim() || secondsLeft > 0 || isSubmitting || quest.completed) return;
+    setSubmitting(true);
+    setMessage('');
+    try {
+      const response = await fetch(`/api/game/${sessionId}/answer`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ questId: quest.id, answer }),
+      });
+      const result = (await response.json()) as {
+        status?: string;
+        seconds?: number;
+        error?: string;
+      };
+      if (!response.ok) throw new Error(result.error || ru.gameplay.actionError);
+      if (result.status === 'completed') {
+        setMessage(ru.gameplay.answerAccepted);
+        await onRefresh();
+      } else if (result.status === 'locked') {
+        const seconds = result.seconds ?? 0;
+        setLockedUntil(Date.now() + seconds * 1000);
+        setMessage(ru.gameplay.answerLocked(seconds));
+      } else {
+        const seconds = result.seconds ?? 0;
+        setMessage(
+          seconds > 0 ? ru.gameplay.incorrectAnswer(seconds) : ru.gameplay.incorrectAnswerRetry,
+        );
+        if (seconds > 0) setLockedUntil(Date.now() + seconds * 1000);
+      }
+    } catch (submitError) {
+      setMessage(submitError instanceof Error ? submitError.message : ru.gameplay.actionError);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div
+      className="scrim"
+      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+    >
+      <section className="quest-card live-quest-card" aria-label={quest.title}>
+        <button className="close" onClick={onClose} aria-label={ru.quest.close}>
+          <X />
+        </button>
+        <div className="quest-eyebrow">{ru.quest.defaultEyebrow}</div>
+        <div className="quest-art">💻</div>
+        <h1>{quest.title}</h1>
+        <p>{quest.description}</p>
+        <div className="live-quest-helpers">
+          <span>{ru.gameplay.taskFor}</span>
+          <div>
+            {quest.helpers.map((helper) => (
+              <span key={helper.helper_slug} role="img" aria-label={helper.helper_slug}>
+                {helper.helper_emoji}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="live-quest-code">
+          <span>{ru.gameplay.taskCode}</span>
+          <strong>{quest.showCode}</strong>
+        </div>
+        <form className="live-quest-answer" onSubmit={submit}>
+          <label>
+            {ru.gameplay.answerPrompt}
+            <input
+              value={answer}
+              onChange={(event) => setAnswer(event.target.value)}
+              placeholder={ru.gameplay.answerPlaceholder}
+              disabled={quest.completed || secondsLeft > 0 || isSubmitting}
+              inputMode="numeric"
+            />
+          </label>
+          <button
+            className="lobby-primary-button"
+            disabled={quest.completed || secondsLeft > 0 || isSubmitting}
+          >
+            {isSubmitting ? ru.gameplay.checkingAnswer : ru.gameplay.submitAnswer}
+          </button>
+        </form>
+        {quest.completed && <p role="status">{ru.gameplay.questCompleted}</p>}
+        {message && <p role="status">{message}</p>}
+      </section>
+    </div>
+  );
+}

@@ -38,20 +38,6 @@ export const ru = {
     start: 'Начать игру',
     starting: 'Запускаем…',
     needOneHelper: 'Для начала нужен хотя бы один помощник',
-    assignedQuests: (count: number) => {
-      const remainder = count % 10;
-      const lastTwoDigits = count % 100;
-      const noun =
-        lastTwoDigits >= 11 && lastTwoDigits <= 14
-          ? 'заданий'
-          : remainder === 1
-            ? 'задание'
-            : remainder >= 2 && remainder <= 4
-              ? 'задания'
-              : 'заданий';
-
-      return `Тебе назначено ${count} ${noun}. Задания появятся здесь, когда Оля откроет нужные предметы.`;
-    },
     signInError: 'Не получилось войти. Проверьте почту и пароль.',
     genericSignInError: 'Не получилось войти.',
     genericActionError: 'Не удалось выполнить действие.',
@@ -94,7 +80,6 @@ export const ru = {
     greeting: (name: string) => `Привет, ${name}!`,
     youAreHelper: 'Ты — помощник',
     rememberEmoji: 'Запомни свой эмодзи:',
-    startedNote: 'Игра началась!',
     waitingNote: 'Ждём, пока все соберутся.',
     joinCount: (count: number, maximum: number) => `В комнате ${count} из ${maximum} помощников`,
     joinTitle: 'Присоединиться к игре',
@@ -103,6 +88,41 @@ export const ru = {
     namePlaceholder: '',
     join: 'Присоединиться',
     helperIdentityNote: '',
+  },
+  gameplay: {
+    findQuest: 'Найди своё задание',
+    codePrompt: 'Код задания',
+    codePlaceholder: 'show-0000',
+    openTask: 'Открыть задание',
+    unknownCode: 'Такого задания нет. Проверь код и попробуй ещё раз.',
+    taskReady: 'Задание открыто. Расскажи Оле, что нужно сделать.',
+    lockedSearch: (seconds: number) => `Поиск приостановлен ещё на ${seconds} сек.`,
+    invalidCode: 'Введи код задания.',
+    actionError: 'Не удалось выполнить действие. Попробуйте ещё раз.',
+    taskFor: 'Помощники этого задания',
+    taskCode: 'Код для помощников',
+    answerPrompt: 'Введи ответ',
+    answerPlaceholder: '…',
+    submitAnswer: 'Проверить',
+    checkingAnswer: 'Проверяем…',
+    incorrectAnswer: (seconds: number) =>
+      `Упс! Кажется, был введён неверный ответ. Попробуй ещё раз через ${seconds} секунд.`,
+    incorrectAnswerRetry: 'Неверный ответ. Попробуй ещё раз.',
+    answerLocked: (seconds: number) => `Попробуй ещё раз через ${seconds} секунд.`,
+    answerAccepted: 'Верно! Получено кофейное зёрнышко ☕',
+    questCompleted: 'Это задание уже выполнено.',
+    progress: (count: number, total: number) => `${count} / ${total} кофейных зёрен`,
+  },
+  testRoom: {
+    loading: 'Подключаем тестовую комнату…',
+    title: 'Тестовая комната',
+    subtitle: 'Работает с базой данных этого окружения. Вход не нужен.',
+    create: 'Создать тестовую игру',
+    restart: 'Начать тест заново',
+    helperCount: 'Телефоны помощников',
+    loadError: 'Не удалось подключить тестовую комнату. Проверь настройки Supabase.',
+    setupError: 'Не удалось подготовить тестовую игру.',
+    helperCountError: 'Выбери от 1 до 9 помощников.',
   },
   game: {
     title: 'Квест "Потерянный подарок"',
