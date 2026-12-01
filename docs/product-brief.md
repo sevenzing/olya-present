@@ -34,7 +34,7 @@ The TV view and phone views serve different roles. Agent instructions should be 
 2. Olya starts the game and sees the introduction.
 3. Olya explores the apartment and chooses an interactive object.
 4. The quest window shows the assigned helper's emoji identity and a task-opening code (`show-####`), but no task text.
-5. Olya tells the assigned agent the opening code. The agent enters it on their phone and sees the task instructions. Olya never sees the task text.
+5. The helper phone has a code search. Entering a code for one of that helper's assigned quests opens its instructions; entering another assigned code switches to that task. Olya never sees task text. An unknown code is harmless, while entering a valid code assigned to another helper locks that helper's search for 60 seconds. The server enforces the lock across reloads and does not affect other helpers.
 6. The agent explains the task to Olya. Olya performs it and enters an answer in the abstract answer field. For a physical code answer, `aks-####` is one possible answer format, not a separate quest-finish step.
 7. In v1, answers are checked automatically. Numeric answers use configured accepted ranges; non-numeric answers use exact matching against one or more configured accepted variants. There is no host answer-review flow in v1.
 8. A completed quest awards one coffee bean.

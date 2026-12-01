@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import { createAdminSupabaseClient } from '@/src/server/supabase/server';
 import { getRequestUser, isConfiguredHost } from '@/src/server/lobby/auth';
 import { isUuid, jsonError } from '@/src/server/lobby/http';
-import { shuffleQuestIds } from '@/src/server/quests/assignment';
+import { shuffleQuestIds } from '@/src/game/quest-assignment';
 import { ru } from '@/src/config/locale';
 
 export async function POST(request: Request) {

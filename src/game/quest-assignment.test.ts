@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createQuestAssignments, QUEST_IDS, shuffleQuestIds } from './assignment';
+import { createQuestAssignments, QUEST_IDS, shuffleQuestIds } from './quest-assignment';
 
 describe('quest assignments', () => {
   it('uses a stable shuffle for the same seed', () => {
@@ -9,6 +9,7 @@ describe('quest assignments', () => {
 
   it.each([
     { participantCount: 1, expected: [11] },
+    { participantCount: 3, expected: [4, 4, 3] },
     { participantCount: 7, expected: [2, 2, 2, 2, 1, 1, 1] },
     { participantCount: 9, expected: [2, 2, 1, 1, 1, 1, 1, 1, 1] },
   ])(
