@@ -25,9 +25,19 @@ function findQuestForObject(objectId: string): Quest | undefined {
   return quests.find((quest) => quest.objectId === objectId);
 }
 
-type AppProps = { onEndGame?: () => Promise<void> };
+type AppProps = {
+  onEndGame?: () => Promise<void>;
+  embedded?: boolean;
+  restartSignal?: number;
+  storageKey?: string;
+};
 
-export default function App({ onEndGame }: AppProps) {
+export default function App({
+  onEndGame,
+  embedded = false,
+  restartSignal = 0,
+  storageKey,
+}: AppProps) {
   const [save, setSave] = useState<Save>(emptySave);
   const [hoveredObject, setHoveredObject] = useState<InteractiveObject | null>(null);
   const [selectedObject, setSelectedObject] = useState<InteractiveObject | null>(null);
@@ -45,9 +55,22 @@ export default function App({ onEndGame }: AppProps) {
   const noticeTimeout = useRef<number | null>(null);
 
   useEffect(() => {
-    setSave(loadSave());
+    setSave(loadSave(storageKey));
     setSaveLoaded(true);
-  }, []);
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (!embedded || restartSignal === 0) return;
+    setSave(emptySave);
+    saveGame(emptySave, storageKey);
+    setAnswerDrafts({});
+    setActiveQuest(null);
+    setSettingsOpen(false);
+    setEndingOpen(false);
+    setEndGameConfirmationOpen(false);
+    setSelectedObject(null);
+    setNotice('');
+  }, [embedded, restartSignal, storageKey]);
 
   useEffect(
     () => () => {
@@ -67,8 +90,10 @@ export default function App({ onEndGame }: AppProps) {
   }, []);
 
   const pickObject = useCallback((object: InteractiveObject, point: Point) => {
+    const gameElement = document.querySelector('.game--embedded');
+    const bounds = gameElement?.getBoundingClientRect();
     setHoveredObject(null);
-    setMenuPoint(point);
+    setMenuPoint(bounds ? { x: point.x - bounds.left, y: point.y - bounds.top } : point);
     setSelectedObject(object);
   }, []);
 
@@ -84,11 +109,11 @@ export default function App({ onEndGame }: AppProps) {
     const nextSave = awardQuest(save, activeQuest.id);
 
     setSave(nextSave);
-    saveGame(nextSave);
+    saveGame(nextSave, storageKey);
     setAnswerDrafts((current) => ({ ...current, [activeQuest.id]: '' }));
     setActiveQuest(null);
     showNotice(ru.game.beanCollected, 2600);
-  }, [activeQuest, completedQuests, isSaveLoaded, save, showNotice]);
+  }, [activeQuest, completedQuests, isSaveLoaded, save, showNotice, storageKey]);
 
   const inspectObject = useCallback(
     (object: InteractiveObject) => {
@@ -128,20 +153,20 @@ export default function App({ onEndGame }: AppProps) {
     if (!window.confirm(ru.game.resetConfirm)) return;
 
     setSave(emptySave);
-    saveGame(emptySave);
+    saveGame(emptySave, storageKey);
     setAnswerDrafts({});
     setSettingsOpen(false);
     setEndingOpen(false);
     showNotice(ru.game.resetDone, 2500);
-  }, [showNotice]);
+  }, [showNotice, storageKey]);
 
   const brewCoffee = useCallback(() => {
     const nextSave = { ...save, brewed: true };
     setSave(nextSave);
-    saveGame(nextSave);
+    saveGame(nextSave, storageKey);
     setEndingOpen(false);
     showNotice(ru.game.brewed, 4000);
-  }, [save, showNotice]);
+  }, [save, showNotice, storageKey]);
 
   const confirmEndGame = useCallback(async () => {
     if (!onEndGame) return;
@@ -197,7 +222,10 @@ export default function App({ onEndGame }: AppProps) {
   }, [beanCount, beanTotal, completedQuests, handleObjectAction, inspectObject, selectedObject]);
 
   return (
-    <main className="game" onContextMenu={(event) => event.preventDefault()}>
+    <main
+      className={`game${embedded ? ' game--embedded' : ''}`}
+      onContextMenu={(event) => event.preventDefault()}
+    >
       <Apartment
         onPick={pickObject}
         onHover={setHoveredObject}
@@ -214,6 +242,7 @@ export default function App({ onEndGame }: AppProps) {
         menuChoices={menuChoices}
         notice={notice}
         onOpenSettings={() => setSettingsOpen(true)}
+        embedded={embedded}
       />
 
       {activeQuest && (
