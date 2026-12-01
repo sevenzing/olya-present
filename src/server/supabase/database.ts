@@ -53,6 +53,24 @@ export type Database = {
         Update: { display_name?: string };
         Relationships: [];
       };
+      quest_assignments: {
+        Row: {
+          session_id: string;
+          participant_id: string;
+          quest_id: string;
+          assignment_order: number;
+          created_at: string;
+        };
+        Insert: {
+          session_id: string;
+          participant_id: string;
+          quest_id: string;
+          assignment_order: number;
+          created_at?: string;
+        };
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -63,6 +81,16 @@ export type Database = {
       join_game_lobby: {
         Args: { p_session_id: string; p_user_id: string; p_display_name: string };
         Returns: Participant;
+      };
+      start_game_session: {
+        Args: {
+          p_session_id: string;
+          p_host_user_id: string;
+          p_quest_ids: string[];
+          p_helpers_per_standard_quest: number;
+          p_shared_quest_id: string;
+        };
+        Returns: GameSession;
       };
       user_can_read_lobby_topic: {
         Args: { p_user_id: string; p_topic: string };

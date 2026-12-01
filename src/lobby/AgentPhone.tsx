@@ -7,6 +7,7 @@ type AgentPhoneProps = {
   helperEmoji: string;
   phase: 'lobby' | 'started';
   guestCount: number;
+  assignmentCount: number | null;
 };
 
 export function AgentPhone({
@@ -15,6 +16,7 @@ export function AgentPhone({
   helperEmoji,
   phase,
   guestCount,
+  assignmentCount,
 }: AgentPhoneProps) {
   return (
     <section className="lobby-card agent-card">
@@ -32,6 +34,11 @@ export function AgentPhone({
       <div className="agent-status-note">
         {phase === 'started' ? ru.lobby.startedNote : ru.lobby.waitingNote}
       </div>
+      {phase === 'started' && assignmentCount !== null && (
+        <div className="agent-assigned-quests" data-assignment-count={assignmentCount}>
+          {ru.lobby.assignedQuests(assignmentCount)}
+        </div>
+      )}
       <div className="agent-roster-summary">
         <Users size={18} />
         <span>{ru.lobby.joinCount(guestCount, 9)}</span>

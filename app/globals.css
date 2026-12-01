@@ -1328,6 +1328,16 @@ body {
   font-size: 13px;
   line-height: 1.5;
 }
+.agent-assigned-quests {
+  margin-top: 10px;
+  padding: 13px 14px;
+  border: 1px solid rgba(177, 123, 74, 0.18);
+  border-radius: 14px;
+  background: #fff9f1;
+  color: #72573e;
+  font-size: 13px;
+  line-height: 1.5;
+}
 .agent-roster-summary {
   display: flex;
   align-items: center;
@@ -1469,6 +1479,12 @@ body {
   color: #98816a;
   font-size: 11px;
 }
+.mock-toolbar > div:first-child > .mock-assignment-total {
+  display: block;
+  margin-top: 4px;
+  color: #816c59;
+  font-weight: 700;
+}
 .mock-actions,
 .mock-count-control {
   display: flex;
@@ -1578,6 +1594,11 @@ body {
   padding: 9px;
   font-size: 9px;
 }
+.mock-phone .agent-assigned-quests {
+  margin-top: 7px;
+  padding: 8px;
+  font-size: 8px;
+}
 .mock-phone .agent-roster-summary {
   gap: 5px;
   margin-top: 10px;
@@ -1586,6 +1607,26 @@ body {
 .mock-phone .agent-roster-summary svg {
   width: 14px;
   height: 14px;
+}
+.mock-assignment-list {
+  margin: 9px 3px 2px;
+  padding: 10px 12px;
+  border: 1px solid #eadfd3;
+  border-radius: 13px;
+  background: #fffaf4;
+  color: #735b46;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.mock-assignment-list p {
+  margin: 0 0 5px;
+  font-weight: 750;
+}
+.mock-assignment-list ol {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding-left: 18px;
 }
 @media (max-width: 760px) {
   .mock-layout {

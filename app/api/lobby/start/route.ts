@@ -1,6 +1,12 @@
+import { randomInt } from 'node:crypto';
 import { createAdminSupabaseClient } from '@/src/server/supabase/server';
 import { getRequestUser, isConfiguredHost } from '@/src/server/lobby/auth';
 import { isUuid, jsonError } from '@/src/server/lobby/http';
+import {
+  HELPERS_PER_STANDARD_QUEST,
+  MAZE_QUEST_ID,
+  shuffleQuestIds,
+} from '@/src/game/quest-assignment';
 import { ru } from '@/src/config/locale';
 
 export async function POST(request: Request) {
@@ -21,17 +27,20 @@ export async function POST(request: Request) {
     if (!isUuid(sessionId)) return jsonError(ru.lobby.roomNotFound, 404);
 
     const admin = createAdminSupabaseClient();
-    const { data: session, error } = await admin
-      .from('game_sessions')
-      .update({ phase: 'started', started_at: new Date().toISOString() })
-      .eq('id', sessionId)
-      .eq('host_user_id', user.id)
-      .eq('phase', 'lobby')
-      .select('id, phase, created_at, started_at, finished_at')
-      .maybeSingle();
+    const { data: session, error } = await admin.rpc('start_game_session', {
+      p_session_id: sessionId,
+      p_host_user_id: user.id,
+      p_quest_ids: shuffleQuestIds(randomInt(0, 0x1_0000_0000)),
+      p_helpers_per_standard_quest: HELPERS_PER_STANDARD_QUEST,
+      p_shared_quest_id: MAZE_QUEST_ID,
+    });
 
-    if (error) return jsonError(ru.lobby.startError, 500);
-    if (!session) return jsonError(ru.lobby.roomNotFound, 404);
+    if (error?.message.includes('NO_AGENTS')) return jsonError(ru.lobby.needOneHelper, 409);
+    if (error?.message.includes('SESSION_NOT_FOUND')) return jsonError(ru.lobby.roomNotFound, 404);
+    if (error?.message.includes('SESSION_FINISHED')) {
+      return jsonError(ru.lobby.finishedJoinError, 409);
+    }
+    if (error || !session) return jsonError(ru.lobby.startError, 500);
     return Response.json({ session });
   } catch {
     return jsonError(ru.lobby.sessionSetupError, 503);

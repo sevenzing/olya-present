@@ -33,8 +33,8 @@ The TV view and phone views serve different roles. Agent instructions should be 
 1. Each guest enters their name and joins the session. The game automatically assigns one of nine emoji helper identities in configured `sort_order` and displays it on the guest phone and host screen. Internal database codes are not shown in the UI.
 2. Olya starts the game and sees the introduction.
 3. Olya explores the apartment and chooses an interactive object.
-4. The quest window shows the assigned helper's emoji identity and a task-opening code (`show-####`), but no task text.
-5. Olya tells the assigned agent the opening code. The agent enters it on their phone and sees the task instructions. Olya never sees the task text.
+4. The quest window shows the emoji identities of the helpers assigned to that quest and a task-opening code (`show-####`), but no task text. Every standard quest is assigned to two distinct helpers when at least two are registered. The maze quest is assigned to every registered helper.
+5. The helper phone has a code search. Entering a code for one of that helper's assigned quests opens its instructions; entering another assigned code switches to that task. The two helpers assigned to a standard quest can both use its code. Every registered helper can use the shared maze code. Olya never sees task text. An unknown code is harmless, while entering a valid code assigned to another helper locks that helper's search for 60 seconds. The server enforces the lock across reloads and does not affect other helpers.
 6. The agent explains the task to Olya. Olya performs it and enters an answer in the abstract answer field. For a physical code answer, `aks-####` is one possible answer format, not a separate quest-finish step.
 7. In v1, answers are checked automatically. Numeric answers use configured accepted ranges; non-numeric answers use exact matching against one or more configured accepted variants. There is no host answer-review flow in v1.
 8. A completed quest awards one coffee bean.
@@ -50,6 +50,8 @@ Quest themes include personal memory questions, looking for or counting somethin
 
 Olya sees a square maze without its walls and navigates by choosing up, down, left, or right. Agents use the same task code to open a view that reveals part of the maze walls. They guide Olya verbally without showing her their screens. If Olya moves into a wall, show a brief collision animation and return her to the start.
 
+The maze is a shared quest assigned to every registered helper, separate from normal quest assignment. The helper's maze instructions and map view are future implementation work; TASK-004 only persists the assignment for everyone.
+
 The maze is divided into 9 numbered/viewable parts. Assign parts in guest join order as evenly as possible: each agent gets `floor(9 / guest count)` parts, with the remainder given one by one to the earliest joiners. At the target of 7 guests, the first 2 get 2 parts each and the other 5 get 1. At the maximum of 9 guests, each gets 1. The actual maze layout and safe start/finish positions still need to be designed.
 
 ## Progression and ending
@@ -60,7 +62,7 @@ Quests can be completed in any order. There are currently 11 planned quest rewar
 
 ## Scale and attendance
 
-The current plan is 11 quests, a target of 7 guests, and a maximum of 9. The roster is known at game start because guests register before Olya starts. Shuffle the quest assignments pseudorandomly, then distribute them as evenly as possible over the agents in join order. Give the remainder to the earliest joiners. With 7 agents, the first 4 get 2 quests and the remaining 3 get 1 each; with 9, the first 2 get 2 and the remaining 7 get 1. This ensures every registered agent receives at least one quest when there is at least one guest.
+The current plan is 11 quests, a target of 7 guests, and a maximum of 9. The roster is known at game start because guests register before Olya starts. Each of the 10 standard quests is assigned to two distinct helpers, with the assignments balanced across the roster. The maze quest is assigned to every registered helper. With 7 guests, standard assignment load is balanced at 2–3 quests each, plus the maze; with 9 guests it is 2–3 standard quests each, plus the maze. If only one helper registers, standard quests fall back to that one helper because there is no second distinct helper.
 
 The quest inventory may grow later through configuration. The initial agent-code pool may contain reserve codes, but the session admits no more than 9 guests.
 
@@ -85,6 +87,7 @@ The quest inventory may grow later through configuration. The initial agent-code
 - Keep task text private to the assigned agent; automatically validate submitted answers in v1 without a host review interface.
 - Use configured four-digit codes with distinct prefixes: `agent-` for agent identity, `show-` to open a task, and `aks-` as a possible answer format.
 - Let quests run in any order and reveal the real gift location at the coffee machine after all 11 current quest rewards are collected.
+- Assign every standard quest to two distinct helpers when possible; assign the shared maze quest to all registered helpers.
 - Use Vercel Hobby + Supabase Free as the initial hosting choice; keep `ferry` out of the deployment path unless the owner later decides to self-host.
 
 ## Provisional details

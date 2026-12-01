@@ -18,8 +18,9 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Camera reset controls were removed from the HUD and settings; the scene still frames itself automatically on load.
 - TASK-012 adds a confirmed host action to finish a started room. The terminal state is persisted, sent to connected guest phones, and shown after guest reload; the host can create a new room while preserving the finished session.
 - Player-facing UI strings and sample quest copy are centralized in `src/config/locale.ts` and shown in Russian.
-- `/mock` provides a development and Vercel Preview split view with the real apartment game on the left and three reusable helper phone cards on the right. It is hidden on production deployments. The phone count can be adjusted from 1 to 9; restart resets the roster and isolated mock progress without changing the normal game's saved progress.
+- `/mock` provides a development and Vercel Preview split view with the real apartment game on the left and reusable helper phone cards on the right. It is hidden on production deployments. The phone count can be adjusted from 1 to 9; restart resets isolated mock progress and rotates the deterministic assignment seed without changing the normal game's saved progress. It uses the same shared assignment function as game start and lists each mock helper's assigned quests.
 - TASK-003 adds a Russian host lobby with a QR code/link, helper roster, and start action. Guests join with anonymous Supabase accounts and receive a visual emoji identity. Sessions and roster updates are stored in Supabase; private Realtime broadcasts have polling fallback.
+- TASK-004 freezes the helper roster when the host starts the game, shuffles the 11 configured quest IDs once, assigns each standard quest to two distinct helpers, and assigns the maze quest to every helper. Assignments are balanced and stored in Supabase. Reconnecting helpers receive only their own assignment count; task text stays hidden until later quest work.
 - TASK-011 adds a reusable TV dialogue scene for the opening and post-coffee ending. Russian lines, character expressions, and special map/gift reveal events are configured in `src/config/locale.ts`; sprite-sheet frame coordinates are described by JSON alongside the Olya and villain sheets in `public/dialogue/`. The portraits sit above a wide dialogue panel that covers their cropped lower edges. The apartment preloads unseen on a white opening screen, appears for the configured map reveal, and the ending camera focuses the work-room ottoman by its Blender object name. Brewing and the final dialogue state persist in localStorage.
 - Lobby database tests cover the agent-code pool, host registration, idempotent reconnect, nine-agent cap, and closed registration after start. Playwright covers the solo quest and the TV plus two-guest lobby flow.
 - Playwright also covers the opening, quest play, ending dialogue, final screen, and saved final state after reload.
@@ -33,10 +34,10 @@ The product direction has expanded from a solo apartment quest into a live birth
 
 ## Not implemented yet
 
-- Quest assignment and per-agent task interfaces.
+- Per-agent task interfaces and quest completion/answer validation.
 - Host/admin controls from a phone.
 - Server-side answer validation using configured ranges and accepted variants.
-- Agent task unlock codes and attendance-aware assignment.
+- Agent task unlock codes and attendance-aware task interfaces.
 - Maze collaboration or other multi-device puzzles.
 - Interior door open/close interactions and room fog-of-war access.
 - Full 11-quest configuration; the quest list is documented but only the prototype quest runs in the game.
@@ -48,10 +49,10 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Helper identities are 🦄 unicorn, 🦆 duck, 🐸 frog, 🐰 bunny, 🦊 fox, 🐠 fix, 🦁 lion, 🐳 whale, and 🦔 hedgehog in `sort_order`; internal `agent-####` codes are not displayed.
 - `show-####` opens tasks and `aks-####` is an answer format, not a separate finish action.
 - Guests register with their name and receive a free agent identity automatically; they do not choose or enter an agent code.
-- Quest assignments and maze map pieces are distributed from the actual pre-start guest roster.
+- Each standard quest is assigned to two distinct helpers when possible; the maze quest is assigned to all registered helpers. Maze UI and map pieces are not implemented yet.
 - The expected guest count is 7 and the maximum is 9.
 - Quests are available in any order; after all 11 current beans, the coffee machine reveals the real gift location.
-- Hosting choice is Vercel Hobby for the Next.js app and Supabase Free for Postgres/Auth/Realtime. The owner has created both hosted projects and the custom domain `https://olya-gift-2026.llev.me/` exists; preview works. Apply pending lobby migrations to hosted Supabase before deploying this update. Production GLB still needs verification in Vercel. The `ferry` server is not part of the initial deployment plan.
+- Hosting choice is Vercel Hobby for the Next.js app and Supabase Free for Postgres/Auth/Realtime. The owner has created both hosted projects and the custom domain `https://olya-gift-2026.llev.me/` exists; preview works. Apply pending migrations, including the new multi-helper assignment migration, to hosted Supabase before deploying this update. Production GLB still needs verification in Vercel. The `ferry` server is not part of the initial deployment plan.
 
 ## Current technical shape
 
@@ -69,4 +70,4 @@ The lobby uses a hosted-ready session model, while prototype game progress still
 
 ## Next useful step
 
-Apply the latest lobby migration to hosted Supabase, then verify the deployed domain and GLB. Next implement TASK-004 for roster freeze and quest assignment, then continue through the quest tasks before full rehearsal.
+Apply pending migrations to hosted Supabase, then verify the deployed domain and GLB. Next implement TASK-005, the first complete quest loop across TV and helper phones; TASK-006 can follow with the remaining quest definitions.

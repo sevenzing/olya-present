@@ -38,6 +38,20 @@ export const ru = {
     start: 'Начать игру',
     starting: 'Запускаем…',
     needOneHelper: 'Для начала нужен хотя бы один помощник',
+    assignedQuests: (count: number) => {
+      const remainder = count % 10;
+      const lastTwoDigits = count % 100;
+      const noun =
+        lastTwoDigits >= 11 && lastTwoDigits <= 14
+          ? 'заданий'
+          : remainder === 1
+            ? 'задание'
+            : remainder >= 2 && remainder <= 4
+              ? 'задания'
+              : 'заданий';
+
+      return `Тебе назначено ${count} ${noun}. Задания появятся здесь, когда Оля откроет нужные предметы.`;
+    },
     signInError: 'Не получилось войти. Проверьте почту и пароль.',
     genericSignInError: 'Не получилось войти.',
     genericActionError: 'Не удалось выполнить действие.',
