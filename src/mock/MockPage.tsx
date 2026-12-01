@@ -5,7 +5,11 @@ import { useMemo, useState } from 'react';
 import App from '@/src/App';
 import { AgentPhone } from '@/src/lobby/AgentPhone';
 import { MOCK_KEY } from '@/src/game/storage';
-import { createQuestAssignments, QUEST_IDS } from '@/src/game/quest-assignment';
+import {
+  createQuestAssignments,
+  HELPERS_PER_STANDARD_QUEST,
+  QUEST_IDS,
+} from '@/src/game/quest-assignment';
 
 const helpers = [
   { slug: 'unicorn', emoji: '🦄' },
@@ -75,7 +79,8 @@ export function MockPage() {
             <h1>Телефоны помощников</h1>
             <span>{phoneCount} из 9 подключено</span>
             <span className="mock-assignment-total">
-              Назначено квестов: {assignments.length} / {QUEST_IDS.length}
+              Обычных квестов: {QUEST_IDS.length - 1} × {HELPERS_PER_STANDARD_QUEST} помощника ·
+              лабиринт: всем
             </span>
           </div>
           <div className="mock-actions">

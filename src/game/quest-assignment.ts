@@ -12,6 +12,9 @@ export const QUEST_IDS = [
   'exercise-book-question',
 ] as const;
 
+export const MAZE_QUEST_ID = 'washing-machine-maze' satisfies QuestId;
+export const HELPERS_PER_STANDARD_QUEST = 2;
+
 export type QuestId = (typeof QUEST_IDS)[number];
 
 export type QuestAssignment = {
@@ -48,9 +51,54 @@ export function createQuestAssignments(participantIds: string[], seed: number): 
     throw new Error('Quest assignments require between one and nine participants.');
   }
 
-  return shuffleQuestIds(seed).map((quest_id, index) => ({
-    quest_id,
-    assignment_order: index + 1,
-    participant_id: participantIds[index % participantIds.length],
-  }));
+  const assignments: QuestAssignment[] = [];
+  const assignmentCounts = new Array<number>(participantIds.length).fill(0);
+  let nextParticipantIndex = 0;
+
+  for (const quest_id of shuffleQuestIds(seed)) {
+    const assignedParticipantCount =
+      quest_id === MAZE_QUEST_ID
+        ? participantIds.length
+        : Math.min(HELPERS_PER_STANDARD_QUEST, participantIds.length);
+
+    const selectedParticipants = new Set<number>();
+    let lastParticipantIndex = nextParticipantIndex;
+
+    for (let index = 0; index < assignedParticipantCount; index += 1) {
+      let participantIndex = -1;
+
+      if (quest_id !== MAZE_QUEST_ID) {
+        for (let offset = 0; offset < participantIds.length; offset += 1) {
+          const candidateIndex = (nextParticipantIndex + offset) % participantIds.length;
+
+          if (selectedParticipants.has(candidateIndex)) continue;
+          if (
+            participantIndex === -1 ||
+            assignmentCounts[candidateIndex] < assignmentCounts[participantIndex]
+          ) {
+            participantIndex = candidateIndex;
+          }
+        }
+      } else {
+        participantIndex = index;
+      }
+
+      selectedParticipants.add(participantIndex);
+      const participant_id = participantIds[participantIndex];
+
+      assignmentCounts[participantIndex] += 1;
+      assignments.push({
+        quest_id,
+        assignment_order: assignmentCounts[participantIndex],
+        participant_id,
+      });
+      lastParticipantIndex = participantIndex;
+    }
+
+    if (quest_id !== MAZE_QUEST_ID) {
+      nextParticipantIndex = (lastParticipantIndex + 1) % participantIds.length;
+    }
+  }
+
+  return assignments;
 }

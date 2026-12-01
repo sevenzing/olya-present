@@ -66,17 +66,17 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
     await expect(tv.locator('canvas')).toBeVisible();
     await expect(firstGuest.locator('[data-assignment-count]')).toHaveAttribute(
       'data-assignment-count',
-      '6',
+      '11',
     );
     await expect(secondGuest.locator('[data-assignment-count]')).toHaveAttribute(
       'data-assignment-count',
-      '5',
+      '11',
     );
 
     await firstGuest.reload();
     await expect(firstGuest.locator('[data-assignment-count]')).toHaveAttribute(
       'data-assignment-count',
-      '6',
+      '11',
     );
 
     await lateGuest.goto(joinUrl);

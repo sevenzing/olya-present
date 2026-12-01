@@ -125,7 +125,9 @@ select public.start_game_session(
     'pill-time',
     'washing-machine-maze',
     'exercise-book-question'
-  ]::text[]
+  ]::text[],
+  2,
+  'washing-machine-maze'
 );
 
 select is(
@@ -144,25 +146,52 @@ select is(
     from public.quest_assignments
     where session_id = (select session_id from lobby_test_state)
   ),
-  11,
-  'starting assigns every quest exactly once'
+  29,
+  'starting assigns standard quests twice and the maze to every agent'
 );
 
 select is(
   (
-    select array_agg(assignment_count order by join_order)
+    select count(*)::integer
+    from public.quest_assignments
+    where session_id = (select session_id from lobby_test_state)
+      and quest_id = 'washing-machine-maze'
+  ),
+  9,
+  'the shared maze is assigned to every registered agent'
+);
+
+select is(
+  (
+    select bool_and(assignment_count between 3 and 4)
     from (
-      select participant.join_order, count(assignment.quest_id)::integer as assignment_count
+      select participant.id, count(assignment.quest_id)::integer as assignment_count
       from public.participants as participant
       left join public.quest_assignments as assignment
-        on assignment.participant_id = participant.id
+        on assignment.session_id = participant.session_id
+        and assignment.participant_id = participant.id
       where participant.session_id = (select session_id from lobby_test_state)
         and participant.role = 'agent'
-      group by participant.id, participant.join_order
-    ) as assignment_counts
+      group by participant.id
+    ) as participant_counts
   ),
-  array[2, 2, 1, 1, 1, 1, 1, 1, 1],
-  'the first two of nine agents receive the two remainder quests'
+  true,
+  'standard assignments are balanced across the nine agents'
+);
+
+select is(
+  (
+    select bool_and(assignment_count = 2)
+    from (
+      select quest_id, count(*)::integer as assignment_count
+      from public.quest_assignments
+      where session_id = (select session_id from lobby_test_state)
+        and quest_id <> 'washing-machine-maze'
+      group by quest_id
+    ) as standard_quest_counts
+  ),
+  true,
+  'each standard quest is assigned to two different agents'
 );
 
 update lobby_test_state
@@ -175,28 +204,18 @@ set started_at = (
 select public.start_game_session(
   (select session_id from lobby_test_state),
   '10000000-0000-0000-0000-000000000001',
-  array['different', 'shuffle', 'is', 'ignored']::text[]
+  array['different', 'shuffle', 'is', 'ignored']::text[],
+  2,
+  'washing-machine-maze'
 );
 
 select is(
   (
-    select array_agg(quest_id order by assignment_order)
+    select count(*)::integer
     from public.quest_assignments
     where session_id = (select session_id from lobby_test_state)
   ),
-  array[
-    'guitar-stickers',
-    'painting-brown-objects',
-    'notebook-code',
-    'phone-telegram-bio',
-    'connect-four-red-counters',
-    'red-book-last-page',
-    'laptop-pinned-messages',
-    'laptop-phone-number',
-    'pill-time',
-    'washing-machine-maze',
-    'exercise-book-question'
-  ],
+  29,
   'restarting an already-started session keeps its original assignments'
 );
 

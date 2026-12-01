@@ -2,7 +2,11 @@ import { randomInt } from 'node:crypto';
 import { createAdminSupabaseClient } from '@/src/server/supabase/server';
 import { getRequestUser, isConfiguredHost } from '@/src/server/lobby/auth';
 import { isUuid, jsonError } from '@/src/server/lobby/http';
-import { shuffleQuestIds } from '@/src/game/quest-assignment';
+import {
+  HELPERS_PER_STANDARD_QUEST,
+  MAZE_QUEST_ID,
+  shuffleQuestIds,
+} from '@/src/game/quest-assignment';
 import { ru } from '@/src/config/locale';
 
 export async function POST(request: Request) {
@@ -27,6 +31,8 @@ export async function POST(request: Request) {
       p_session_id: sessionId,
       p_host_user_id: user.id,
       p_quest_ids: shuffleQuestIds(randomInt(0, 0x1_0000_0000)),
+      p_helpers_per_standard_quest: HELPERS_PER_STANDARD_QUEST,
+      p_shared_quest_id: MAZE_QUEST_ID,
     });
 
     if (error?.message.includes('NO_AGENTS')) return jsonError(ru.lobby.needOneHelper, 409);
