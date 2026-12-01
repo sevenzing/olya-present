@@ -1,5 +1,5 @@
 begin;
-select plan(20);
+select plan(22);
 
 select is(
   (select count(*)::integer from public.agent_code_pool),
