@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { MousePointer2, RotateCcw, Settings, Sparkles } from 'lucide-react';
+import { MousePointer2, Settings, Sparkles } from 'lucide-react';
 import type { InteractiveObject } from '../game/quests';
 import { ru } from '../config/locale';
 
@@ -19,7 +19,7 @@ type GameHudProps = {
   menuChoices: InteractionChoice[];
   notice: string;
   onOpenSettings: () => void;
-  onResetCamera: () => void;
+  embedded?: boolean;
 };
 
 export function GameHud({
@@ -31,10 +31,14 @@ export function GameHud({
   menuChoices,
   notice,
   onOpenSettings,
-  onResetCamera,
+  embedded = false,
 }: GameHudProps) {
-  const viewportWidth = typeof window === 'undefined' ? 0 : window.innerWidth;
-  const viewportHeight = typeof window === 'undefined' ? 0 : window.innerHeight;
+  const gameElement =
+    embedded && typeof document !== 'undefined' ? document.querySelector('.game--embedded') : null;
+  const viewportWidth =
+    typeof window === 'undefined' ? 0 : (gameElement?.clientWidth ?? window.innerWidth);
+  const viewportHeight =
+    typeof window === 'undefined' ? 0 : (gameElement?.clientHeight ?? window.innerHeight);
   const menuX = Math.max(190, Math.min(viewportWidth - 190, menuPoint.x));
   const menuY = Math.max(150, Math.min(viewportHeight - 140, menuPoint.y));
   const progress = beanTotal ? Math.min((beanCount / beanTotal) * 100, 100) : 0;
@@ -77,9 +81,6 @@ export function GameHud({
       </div>
 
       <div className="camera-dock">
-        <button onClick={onResetCamera} title={ru.game.resetView} aria-label={ru.game.resetView}>
-          <RotateCcw size={17} />
-        </button>
         <span>{ru.game.cameraControls}</span>
       </div>
 

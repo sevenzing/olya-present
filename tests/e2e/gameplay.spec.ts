@@ -89,6 +89,9 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
 
   await expect(scene).toBeVisible();
   await expect(progress).toHaveText('0 / 1');
+  await page.getByRole('button', { name: 'Настройки' }).click();
+  await expect(page.getByRole('button', { name: 'Сбросить камеру' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Закрыть' }).click();
   await page.waitForFunction(() => {
     const canvas = document.querySelector('canvas');
     const rect = canvas?.getBoundingClientRect();

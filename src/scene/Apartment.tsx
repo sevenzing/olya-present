@@ -287,12 +287,10 @@ function ApartmentModel({
   );
 }
 function CameraRig({
-  onReset,
   onFocusOttoman,
   scene,
   sceneBounds,
 }: {
-  onReset: (f: () => void) => void;
   onFocusOttoman: (focus: () => void) => void;
   scene: THREE.Object3D;
   sceneBounds: THREE.Box3 | null;
@@ -393,17 +391,7 @@ function CameraRig({
       controls.current.maxZoom = zoom * 5;
       controls.current.update();
     }
-    onReset(() => {
-      if (!start.current) return;
-      camera.position.copy(start.current.position);
-      ortho.zoom = start.current.zoom;
-      ortho.updateProjectionMatrix();
-      if (controls.current) {
-        controls.current.target.copy(start.current.target);
-        controls.current.update();
-      }
-    });
-  }, [camera, onReset, sceneBounds]);
+  }, [camera, sceneBounds]);
   useFrame((_, delta) => {
     if (!controls.current || !sceneBounds) return;
     const ortho = camera as THREE.OrthographicCamera;
@@ -477,7 +465,6 @@ export function Apartment({
   onPick,
   onHover,
   onDismiss,
-  onReset,
   onFocusOttoman,
   onSceneReady,
   wallsCutaway = false,
@@ -485,7 +472,6 @@ export function Apartment({
   onPick: (o: InteractiveObject, point: { x: number; y: number }) => void;
   onHover: (o: InteractiveObject | null) => void;
   onDismiss: () => void;
-  onReset: (f: () => void) => void;
   onFocusOttoman: (focus: () => void) => void;
   onSceneReady: () => void;
   wallsCutaway?: boolean;
@@ -527,12 +513,7 @@ export function Apartment({
           onReady={markSceneReady}
         />
       </Bounds>
-      <CameraRig
-        onReset={onReset}
-        onFocusOttoman={onFocusOttoman}
-        scene={scene}
-        sceneBounds={sceneBounds}
-      />
+      <CameraRig onFocusOttoman={onFocusOttoman} scene={scene} sceneBounds={sceneBounds} />
     </Canvas>
   );
 }

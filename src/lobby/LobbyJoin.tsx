@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Users } from 'lucide-react';
 import { getSupabaseBrowserClient } from '@/src/server/supabase/browser';
 import { ru } from '@/src/config/locale';
 import type { Guest, JoinedAgent, LobbySession } from './types';
+import { FinishedRoom } from './FinishedRoom';
+import { AgentPhone } from './AgentPhone';
 
 type LobbyJoinProps = { sessionId: string };
 type JoinResult = {
@@ -31,6 +32,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
     if (body.session) setSession(body.session);
     if (body.participant?.role === 'agent') setAgent(body.participant as JoinedAgent);
     if (body.guests) setGuests(body.guests);
+    return body;
   }, [sessionId]);
 
   const joinLobby = useCallback(
@@ -69,7 +71,15 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
     setReady(true);
     if (savedName) {
       void joinLobby(savedName).catch((joinError) => {
-        setError(joinError instanceof Error ? joinError.message : ru.lobby.reconnectError);
+        void readSnapshot()
+          .then((snapshot) => {
+            if (snapshot.session?.phase !== 'finished') {
+              setError(joinError instanceof Error ? joinError.message : ru.lobby.reconnectError);
+            }
+          })
+          .catch(() => {
+            setError(joinError instanceof Error ? joinError.message : ru.lobby.reconnectError);
+          });
       });
     } else {
       void readSnapshot().catch((snapshotError) => {
@@ -79,7 +89,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
   }, [joinLobby, readSnapshot, sessionId]);
 
   useEffect(() => {
-    if (!agent || !session || session.phase !== 'lobby') return;
+    if (!agent || !session || session.phase === 'finished') return;
 
     const supabase = getSupabaseBrowserClient();
     const channel = supabase
@@ -117,31 +127,20 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
     );
   }
 
+  if (session?.phase === 'finished') {
+    return <FinishedRoom isHost={false} />;
+  }
+
   if (agent) {
     return (
       <main className="lobby-screen lobby-mobile-screen">
-        <section className="lobby-card agent-card">
-          <div className="lobby-brand-icon">
-            <span>☕</span>
-          </div>
-          <p className="eyebrow">{ru.lobby.youAreHelper}</p>
-          <h1>{ru.lobby.greeting(agent.display_name)}</h1>
-          <p className="lobby-copy">{ru.lobby.rememberEmoji}</p>
-          <div className="agent-code-card">
-            <span className="agent-identity-emoji" role="img" aria-label={agent.helper_slug}>
-              {agent.helper_emoji}
-            </span>
-          </div>
-          {session?.phase === 'started' ? (
-            <div className="agent-status-note">{ru.lobby.startedNote}</div>
-          ) : (
-            <div className="agent-status-note">{ru.lobby.waitingNote}</div>
-          )}
-          <div className="agent-roster-summary">
-            <Users size={18} />
-            <span>{ru.lobby.joinCount(guests.length, 9)}</span>
-          </div>
-        </section>
+        <AgentPhone
+          displayName={agent.display_name}
+          helperSlug={agent.helper_slug}
+          helperEmoji={agent.helper_emoji}
+          phase={session?.phase === 'started' ? 'started' : 'lobby'}
+          guestCount={guests.length}
+        />
       </main>
     );
   }
