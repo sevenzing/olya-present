@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { createClient } from '@supabase/supabase-js';
 import { advanceOpeningDialogue } from './dialogue';
 
 test('host gathers guests, reconnects them without duplicates, and closes entry on start', async ({
@@ -11,12 +12,16 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
   const secondGuestContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
   });
+  const thirdGuestContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  });
   const lateGuestContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
   });
   const tv = await tvContext.newPage();
   const firstGuest = await firstGuestContext.newPage();
   const secondGuest = await secondGuestContext.newPage();
+  const thirdGuest = await thirdGuestContext.newPage();
   const lateGuest = await lateGuestContext.newPage();
 
   try {
@@ -56,35 +61,149 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
       timeout: 7000,
     });
 
+    await thirdGuest.goto(joinUrl);
+    await thirdGuest.getByLabel('Как тебя зовут?').fill('Катя');
+    await thirdGuest.getByRole('button', { name: 'Присоединиться' }).click();
+    await expect(thirdGuest.locator('.agent-identity-emoji')).toHaveText('🐸');
+    await expect(tv.getByRole('heading', { name: '3 / 9 помощников' })).toBeVisible({
+      timeout: 7000,
+    });
+
     await firstGuest.reload();
     await expect(firstGuest.locator('.agent-identity-emoji')).toHaveText('🦄');
-    await expect(tv.getByRole('heading', { name: '2 / 9 помощников' })).toBeVisible();
+    await expect(tv.getByRole('heading', { name: '3 / 9 помощников' })).toBeVisible();
 
     await tv.getByRole('button', { name: 'Начать игру' }).click();
     await expect(tv.locator('[data-dialogue-scene="opening"]')).toBeVisible();
     await advanceOpeningDialogue(tv);
     await expect(tv.locator('canvas')).toBeVisible();
-    await expect(firstGuest.locator('[data-assignment-count]')).toHaveAttribute(
-      'data-assignment-count',
-      '11',
+    await expect(firstGuest.getByRole('heading', { name: 'Поиск по кодам' })).toBeVisible();
+    await expect(firstGuest.getByLabel('Сюда можно ввести код, который скажет Оля')).toBeVisible();
+    await expect(firstGuest.getByText('Тебе назначено 11 заданий.')).toHaveCount(0);
+
+    const gameSnapshot = await tv.evaluate(async (sessionId) => {
+      const response = await fetch(`/api/game/${sessionId}`);
+      return (await response.json()) as {
+        quests: {
+          id: string;
+          showCode: string;
+          answerType: string;
+          helpers: { helper_emoji: string }[];
+        }[];
+        beanCount: number;
+        beanTotal: number;
+      };
+    }, new URL(joinUrl).pathname.split('/').at(-1));
+    const laptopQuest = gameSnapshot.quests.find((quest) => quest.id === 'laptop-pinned-messages');
+    expect(laptopQuest?.showCode).toBe('show-4242');
+    expect(laptopQuest?.helpers).toHaveLength(1);
+    expect(laptopQuest?.answerType).toBe('Ответ в формате числа');
+    expect(gameSnapshot.beanCount).toBe(0);
+    expect(gameSnapshot.beanTotal).toBe(11);
+
+    const guests = [firstGuest, secondGuest, thirdGuest];
+    const guestIdentities = await Promise.all(
+      guests.map(async (guest) => ({
+        guest,
+        emoji: await guest.locator('.agent-identity-emoji').innerText(),
+      })),
     );
-    await expect(secondGuest.locator('[data-assignment-count]')).toHaveAttribute(
-      'data-assignment-count',
-      '11',
+    const assignedGuests = guestIdentities.filter(({ emoji }) =>
+      laptopQuest?.helpers.some((helper) => helper.helper_emoji === emoji),
     );
+    const unassignedGuest = guestIdentities.find(({ emoji }) =>
+      laptopQuest?.helpers.every((helper) => helper.helper_emoji !== emoji),
+    )?.guest;
+    expect(assignedGuests).toHaveLength(1);
+    expect(unassignedGuest).toBeTruthy();
+
+    const taskCode = 'show-4242';
+    const firstAssigned = assignedGuests[0].guest;
+    await firstAssigned.getByLabel('Сюда можно ввести код, который скажет Оля').fill('show-9999');
+    await firstAssigned.getByRole('button', { name: 'Найти задание' }).click();
+    await expect(firstAssigned.getByRole('alertdialog')).toContainText('Такого задания нет.');
+    await firstAssigned.getByRole('button', { name: 'Понятно' }).click();
+    for (const { guest } of assignedGuests) {
+      await guest.getByLabel('Сюда можно ввести код, который скажет Оля').fill(taskCode);
+      await guest.getByRole('button', { name: 'Найти задание' }).click();
+      await expect(guest.getByText(/запиненных сообщений/)).toBeVisible();
+    }
+
+    await unassignedGuest!.getByLabel('Сюда можно ввести код, который скажет Оля').fill(taskCode);
+    await unassignedGuest!.getByRole('button', { name: 'Найти задание' }).click();
+    await expect(unassignedGuest!.getByRole('alertdialog')).toContainText(/60 секунд/);
+    await unassignedGuest!.getByRole('button', { name: 'Понятно' }).click();
+    await expect(
+      unassignedGuest!.getByRole('button', { name: /^Блок на \d+ сек$/ }),
+    ).toBeDisabled();
+    await unassignedGuest!.reload();
+    await expect(
+      unassignedGuest!.getByRole('button', { name: /^Блок на \d+ сек$/ }),
+    ).toBeDisabled();
+
+    const sessionId = new URL(joinUrl).pathname.split('/').at(-1);
+    if (!sessionId) throw new Error('The joined URL did not contain a session ID.');
+    const admin = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SECRET_KEY!,
+      { auth: { autoRefreshToken: false, persistSession: false } },
+    );
+    const wrongAnswer = await tv.evaluate(async (id) => {
+      const response = await fetch(`/api/game/${id}/answer`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ questId: 'laptop-pinned-messages', answer: '24' }),
+      });
+      return (await response.json()) as { status: string; seconds: number };
+    }, sessionId);
+    expect(wrongAnswer).toEqual({ status: 'incorrect', seconds: 150 });
+    const lockedAnswer = await tv.evaluate(async (id) => {
+      const response = await fetch(`/api/game/${id}/answer`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ questId: 'laptop-pinned-messages', answer: '26' }),
+      });
+      return (await response.json()) as { status: string; seconds: number };
+    }, sessionId);
+    expect(lockedAnswer.status).toBe('locked');
+
+    const { error: expireLockError } = await admin
+      .from('quest_answer_locks')
+      .update({ locked_until: new Date(Date.now() - 1000).toISOString() })
+      .eq('session_id', sessionId)
+      .eq('quest_id', 'laptop-pinned-messages');
+    if (expireLockError) throw expireLockError;
+
+    const submitAnswer = () =>
+      tv.evaluate(async (id) => {
+        const response = await fetch(`/api/game/${id}/answer`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ questId: 'laptop-pinned-messages', answer: '26' }),
+        });
+        return (await response.json()) as { status: string; beanCount: number };
+      }, sessionId);
+    expect(await submitAnswer()).toEqual({ status: 'completed', beanCount: 1 });
+    expect(await submitAnswer()).toEqual({ status: 'completed', beanCount: 1 });
+    await expect(tv.locator('.bean-card strong')).toHaveText('1 / 11', { timeout: 7000 });
+    await assignedGuests[0].guest
+      .getByLabel('Сюда можно ввести код, который скажет Оля')
+      .fill(taskCode);
+    await assignedGuests[0].guest.getByRole('button', { name: 'Найти задание' }).click();
+    await expect(assignedGuests[0].guest.getByRole('alertdialog')).toContainText(
+      'Это задание уже выполнено.',
+    );
+    await assignedGuests[0].guest.getByRole('button', { name: 'Понятно' }).click();
+    await expect(assignedGuests[0].guest.getByText(/запиненных сообщений/)).toBeVisible();
 
     await firstGuest.reload();
-    await expect(firstGuest.locator('[data-assignment-count]')).toHaveAttribute(
-      'data-assignment-count',
-      '11',
-    );
+    await expect(firstGuest.getByRole('heading', { name: 'Поиск по кодам' })).toBeVisible();
 
     await lateGuest.goto(joinUrl);
     await lateGuest.getByLabel('Как тебя зовут?').fill('Катя');
     await lateGuest.getByRole('button', { name: 'Присоединиться' }).click();
     await expect(lateGuest.locator('.lobby-error')).toHaveText('Игра уже началась. Вход закрыт.');
 
-    const sessionId = new URL(joinUrl).pathname.split('/').at(-1);
     const privateSnapshotStatus = await lateGuest.evaluate(async (id) => {
       const response = await fetch(`/api/lobby/${id}`);
       return response.status;
@@ -160,6 +279,7 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
       tvContext.close(),
       firstGuestContext.close(),
       secondGuestContext.close(),
+      thirdGuestContext.close(),
       lateGuestContext.close(),
     ]);
   }

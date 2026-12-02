@@ -152,7 +152,9 @@ export function LobbyHost() {
     window.setTimeout(() => setLinkCopied(false), 1600);
   };
 
-  if (lobby.session?.phase === 'started') return <PrototypeGame onEndGame={finishGame} />;
+  if (lobby.session?.phase === 'started') {
+    return <PrototypeGame onEndGame={finishGame} liveSessionId={lobby.session.id} />;
+  }
 
   if (isChecking) {
     return (

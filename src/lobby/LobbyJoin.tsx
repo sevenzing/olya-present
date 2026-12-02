@@ -142,9 +142,11 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
           displayName={agent.display_name}
           helperSlug={agent.helper_slug}
           helperEmoji={agent.helper_emoji}
-          phase={session?.phase === 'started' ? 'started' : 'lobby'}
+          phase={
+            session?.phase !== 'started' ? 'lobby' : session.intro_complete ? 'started' : 'opening'
+          }
           guestCount={guests.length}
-          assignmentCount={assignments?.length ?? null}
+          sessionId={session?.phase === 'started' ? sessionId : undefined}
         />
       </main>
     );
@@ -167,7 +169,6 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
               maxLength={40}
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder={ru.lobby.namePlaceholder}
               required
             />
           </label>
@@ -180,7 +181,6 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
             {isBusy ? ru.lobby.signingIn : ru.lobby.join}
           </button>
         </form>
-        <p className="lobby-footnote">{ru.lobby.helperIdentityNote}</p>
       </section>
     </main>
   );
