@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { Users } from 'lucide-react';
 import { ru } from '@/src/config/locale';
 
@@ -6,7 +6,7 @@ type AgentPhoneProps = {
   displayName: string;
   helperSlug: string;
   helperEmoji: string;
-  phase: 'lobby' | 'started';
+  phase: 'lobby' | 'opening' | 'started';
   guestCount: number;
   sessionId?: string;
   testParticipantId?: string;
@@ -22,30 +22,18 @@ export function AgentPhone({
   testParticipantId,
 }: AgentPhoneProps) {
   const [code, setCode] = useState('');
-  const [instruction, setInstruction] = useState('');
-  const [openedQuestId, setOpenedQuestId] = useState('');
-  const [completedQuestIds, setCompletedQuestIds] = useState<string[]>([]);
-  const [beanProgress, setBeanProgress] = useState({ count: 0, total: 0 });
-  const [feedback, setFeedback] = useState('');
+  const [instruction, setInstruction] = useState<{ title: string; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
   const [lockedUntil, setLockedUntil] = useState(0);
   const [isSearching, setSearching] = useState(false);
+  const [isCheckingLock, setCheckingLock] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const noticeTitleId = useId();
 
-  useEffect(() => {
-    if (!lockedUntil) return;
-    const update = () => {
-      const seconds = Math.max(0, Math.ceil((lockedUntil - Date.now()) / 1000));
-      setSecondsLeft(seconds);
-      if (seconds === 0) setLockedUntil(0);
-    };
-    update();
-    const timer = window.setInterval(update, 1000);
-    return () => window.clearInterval(timer);
-  }, [lockedUntil]);
+  const refreshSearchLock = useCallback(async () => {
+    if (!sessionId) return;
 
-  useEffect(() => {
-    if (phase !== 'started' || !sessionId) return;
-    const refresh = async () => {
+    try {
       const participantQuery = testParticipantId
         ? `?participantId=${encodeURIComponent(testParticipantId)}`
         : '';
@@ -53,25 +41,50 @@ export function AgentPhone({
         cache: 'no-store',
       });
       if (!response.ok) return;
-      const state = (await response.json()) as {
-        completedQuestIds: string[];
-        beanCount: number;
-        beanTotal: number;
-      };
-      setCompletedQuestIds(state.completedQuestIds);
-      setBeanProgress({ count: state.beanCount, total: state.beanTotal });
+
+      const state = (await response.json()) as { searchLockSeconds: number };
+      const seconds = Math.max(0, state.searchLockSeconds);
+      setSecondsLeft(seconds);
+      setLockedUntil(seconds > 0 ? Date.now() + seconds * 1000 : 0);
+    } catch {
+      // Keep the search available if the status check itself fails; the server still guards submissions.
+    }
+  }, [sessionId, testParticipantId]);
+
+  useEffect(() => {
+    if (!lockedUntil) return;
+    const update = () => {
+      const seconds = Math.max(0, Math.ceil((lockedUntil - Date.now()) / 1000));
+      setSecondsLeft(seconds);
+      if (seconds === 0) {
+        setLockedUntil(0);
+        setCheckingLock(true);
+        void refreshSearchLock().finally(() => setCheckingLock(false));
+      }
     };
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 2500);
+    update();
+    const timer = window.setInterval(update, 1000);
     return () => window.clearInterval(timer);
-  }, [phase, sessionId, testParticipantId]);
+  }, [lockedUntil, refreshSearchLock]);
+
+  useEffect(() => {
+    if (phase !== 'started' || !sessionId) return;
+    let isMounted = true;
+    setCheckingLock(true);
+    void refreshSearchLock().finally(() => {
+      if (isMounted) setCheckingLock(false);
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [phase, refreshSearchLock, sessionId]);
 
   const search = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!sessionId || !code.trim() || secondsLeft > 0) return;
+    if (!sessionId || !code.trim() || secondsLeft > 0 || isCheckingLock) return;
     setSearching(true);
-    setFeedback('');
-    setInstruction('');
+    setNotice(null);
+    setInstruction(null);
     try {
       const response = await fetch(`/api/game/${sessionId}/helper`, {
         method: 'POST',
@@ -82,23 +95,52 @@ export function AgentPhone({
         status?: string;
         questId?: string;
         seconds?: number;
+        title?: string;
         instruction?: string;
+        completed?: boolean;
+        reason?: string;
         error?: string;
       };
-      if (!response.ok) throw new Error(result.error || ru.gameplay.actionError);
+      if (!response.ok) {
+        setNotice({
+          title: ru.gameplay.errorTitle,
+          message: result.error || ru.gameplay.actionError,
+        });
+        return;
+      }
       if (result.status === 'opened') {
-        setInstruction(result.instruction || '');
-        setOpenedQuestId(result.questId || '');
-        setFeedback(ru.gameplay.taskReady);
+        setInstruction({
+          title: result.title || '',
+          text: result.instruction || '',
+        });
+        if (result.completed) {
+          setNotice({
+            title: ru.gameplay.completedTitle,
+            message: ru.gameplay.questCompleted,
+          });
+        }
       } else if (result.status === 'unknown') {
-        setFeedback(ru.gameplay.unknownCode);
+        setNotice({
+          title: ru.gameplay.errorTitle,
+          message: ru.gameplay.unknownCode,
+        });
       } else if (result.status === 'locked') {
-        const nextLock = Date.now() + (result.seconds ?? 60) * 1000;
+        const seconds = result.seconds ?? 60;
+        const nextLock = Date.now() + seconds * 1000;
         setLockedUntil(nextLock);
-        setFeedback('');
+        setSecondsLeft(seconds);
+        if (result.reason === 'foreign-code') {
+          setNotice({
+            title: ru.gameplay.errorTitle,
+            message: ru.gameplay.foreignHelperCode(seconds),
+          });
+        }
       }
     } catch (searchError) {
-      setFeedback(searchError instanceof Error ? searchError.message : ru.gameplay.actionError);
+      setNotice({
+        title: ru.gameplay.errorTitle,
+        message: searchError instanceof Error ? searchError.message : ru.gameplay.actionError,
+      });
     } finally {
       setSearching(false);
     }
@@ -109,7 +151,6 @@ export function AgentPhone({
       <div className="lobby-brand-icon">
         <span>☕</span>
       </div>
-      <p className="eyebrow">{ru.lobby.youAreHelper}</p>
       <h1>{ru.lobby.greeting(displayName)}</h1>
       <p className="lobby-copy">{ru.lobby.rememberEmoji}</p>
       <div className="agent-code-card">
@@ -120,9 +161,6 @@ export function AgentPhone({
       {phase === 'started' && sessionId ? (
         <div className="helper-search">
           <h2>{ru.gameplay.findQuest}</h2>
-          <div className="helper-bean-progress" aria-live="polite">
-            ☕ {ru.gameplay.progress(beanProgress.count, beanProgress.total)}
-          </div>
           <form onSubmit={search}>
             <label>
               {ru.gameplay.codePrompt}
@@ -131,20 +169,29 @@ export function AgentPhone({
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
                 placeholder={ru.gameplay.codePlaceholder}
-                disabled={secondsLeft > 0 || isSearching}
+                disabled={secondsLeft > 0 || isSearching || isCheckingLock}
               />
             </label>
-            <button className="lobby-primary-button" disabled={secondsLeft > 0 || isSearching}>
-              {isSearching ? ru.lobby.connecting : ru.gameplay.openTask}
+            <button
+              className="lobby-primary-button"
+              disabled={secondsLeft > 0 || isSearching || isCheckingLock}
+            >
+              {secondsLeft > 0
+                ? ru.gameplay.searchBlocked(secondsLeft)
+                : isSearching || isCheckingLock
+                  ? ru.lobby.connecting
+                  : ru.gameplay.openTask}
             </button>
           </form>
-          {secondsLeft > 0 && <p role="status">{ru.gameplay.lockedSearch(secondsLeft)}</p>}
-          {feedback && <p role="status">{feedback}</p>}
-          {instruction && <div className="helper-instruction">{instruction}</div>}
-          {openedQuestId && completedQuestIds.includes(openedQuestId) && (
-            <p role="status">{ru.gameplay.questCompleted}</p>
+          {instruction && (
+            <div className="helper-instruction">
+              <strong>{ru.gameplay.taskTitle(instruction.title)}</strong>
+              <em>{instruction.text}</em>
+            </div>
           )}
         </div>
+      ) : phase === 'opening' ? (
+        <div className="agent-opening-note">{ru.lobby.introInProgress}</div>
       ) : (
         <div className="agent-status-note">{ru.lobby.waitingNote}</div>
       )}
@@ -152,6 +199,25 @@ export function AgentPhone({
         <Users size={18} />
         <span>{ru.lobby.joinCount(guestCount, 9)}</span>
       </div>
+      {notice && (
+        <div
+          className="helper-modal-backdrop"
+          onMouseDown={(event) => event.target === event.currentTarget && setNotice(null)}
+        >
+          <section
+            className="helper-modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby={noticeTitleId}
+          >
+            <h2 id={noticeTitleId}>{notice.title}</h2>
+            <p>{notice.message}</p>
+            <button className="lobby-primary-button" onClick={() => setNotice(null)}>
+              {ru.gameplay.closeNotice}
+            </button>
+          </section>
+        </div>
+      )}
     </section>
   );
 }

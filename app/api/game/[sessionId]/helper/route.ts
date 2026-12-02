@@ -50,13 +50,19 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
     );
     if (!participant || participant.role !== 'agent') return jsonError(ru.lobby.noRoomAccess, 403);
 
-    const [{ data: assignments }, { data: completions }] = await Promise.all([
+    const [{ data: assignments }, { data: completions }, { data: searchLock }] = await Promise.all([
       admin
         .from('quest_assignments')
         .select('quest_id')
         .eq('session_id', sessionId)
         .eq('participant_id', participant.id),
       admin.from('quest_completions').select('quest_id').eq('session_id', sessionId),
+      admin
+        .from('helper_search_locks')
+        .select('locked_until')
+        .eq('session_id', sessionId)
+        .eq('participant_id', participant.id)
+        .maybeSingle(),
     ]);
     if (!assignments || !completions) return jsonError(ru.lobby.updateRoomError, 500);
 
@@ -73,6 +79,9 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
       completedQuestIds,
       beanCount: completions.length,
       beanTotal: new Set((allAssignments ?? []).map((assignment) => assignment.quest_id)).size,
+      searchLockSeconds: searchLock
+        ? Math.max(0, Math.ceil((Date.parse(searchLock.locked_until) - Date.now()) / 1000))
+        : 0,
     });
   } catch {
     return jsonError(ru.lobby.updateRoomError, 503);
@@ -135,14 +144,23 @@ export async function POST(request: Request, context: { params: Promise<{ sessio
         locked_until: lockedUntil,
       });
       if (error) return jsonError(ru.gameplay.actionError, 500);
-      return Response.json({ status: 'locked', seconds: 60 });
+      return Response.json({ status: 'locked', reason: 'foreign-code', seconds: 60 });
     }
+
+    const { data: completion, error: completionError } = await admin
+      .from('quest_completions')
+      .select('quest_id')
+      .eq('session_id', sessionId)
+      .eq('quest_id', quest.id)
+      .maybeSingle();
+    if (completionError) return jsonError(ru.gameplay.actionError, 500);
 
     return Response.json({
       status: 'opened',
       questId: quest.id,
       title: quest.title,
       instruction: quest.instruction,
+      completed: Boolean(completion),
     });
   } catch {
     return jsonError(ru.lobby.updateRoomError, 503);

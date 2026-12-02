@@ -142,7 +142,9 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
           displayName={agent.display_name}
           helperSlug={agent.helper_slug}
           helperEmoji={agent.helper_emoji}
-          phase={session?.phase === 'started' ? 'started' : 'lobby'}
+          phase={
+            session?.phase !== 'started' ? 'lobby' : session.intro_complete ? 'started' : 'opening'
+          }
           guestCount={guests.length}
           sessionId={session?.phase === 'started' ? sessionId : undefined}
         />

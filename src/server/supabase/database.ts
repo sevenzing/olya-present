@@ -5,6 +5,7 @@ export type GameSession = {
   host_user_id: string;
   phase: 'lobby' | 'started' | 'finished';
   is_test: boolean;
+  intro_complete: boolean;
   created_at: string;
   started_at: string | null;
   finished_at: string | null;
@@ -37,10 +38,12 @@ export type Database = {
           host_user_id: string;
           phase?: 'lobby' | 'started' | 'finished';
           is_test?: boolean;
+          intro_complete?: boolean;
         };
         Update: {
           phase?: 'lobby' | 'started' | 'finished';
           is_test?: boolean;
+          intro_complete?: boolean;
           started_at?: string | null;
           finished_at?: string | null;
         };

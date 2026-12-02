@@ -26,39 +26,59 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
       if (session.host_user_id !== user.id) return jsonError(ru.lobby.updateRoomError, 404);
     }
 
-    const [{ data: participants }, { data: assignments }, { data: completions }] =
-      await Promise.all([
-        admin
-          .from('participants')
-          .select('id, display_name, agent_code, join_order')
-          .eq('session_id', sessionId)
-          .eq('role', 'agent')
-          .order('join_order'),
-        admin
-          .from('quest_assignments')
-          .select('participant_id, quest_id')
-          .eq('session_id', sessionId),
-        admin.from('quest_completions').select('quest_id').eq('session_id', sessionId),
-      ]);
+    const [
+      { data: participants },
+      { data: assignments },
+      { data: completions },
+      { data: answerLocks },
+    ] = await Promise.all([
+      admin
+        .from('participants')
+        .select('id, display_name, agent_code, join_order')
+        .eq('session_id', sessionId)
+        .eq('role', 'agent')
+        .order('join_order'),
+      admin
+        .from('quest_assignments')
+        .select('participant_id, quest_id')
+        .eq('session_id', sessionId),
+      admin.from('quest_completions').select('quest_id').eq('session_id', sessionId),
+      admin.from('quest_answer_locks').select('quest_id, locked_until').eq('session_id', sessionId),
+    ]);
 
-    if (session.phase !== 'started' || !participants || !assignments || !completions) {
+    if (
+      session.phase !== 'started' ||
+      !participants ||
+      !assignments ||
+      !completions ||
+      !answerLocks
+    ) {
       return jsonError(ru.lobby.updateRoomError, 404);
     }
 
     const helpers = await addHelperIdentities(admin, participants);
     const completed = new Set(completions.map((item) => item.quest_id));
-    const quests = serverQuests.map((quest) => ({
-      id: quest.id,
-      objectId: quest.objectId,
-      title: quest.title,
-      description: quest.description,
-      showCode: quest.showCode,
-      completed: completed.has(quest.id),
-      helpers: assignments
-        .filter((assignment) => assignment.quest_id === quest.id)
-        .map((assignment) => helpers.find((helper) => helper.id === assignment.participant_id))
-        .filter((helper): helper is (typeof helpers)[number] => Boolean(helper)),
-    }));
+    const now = Date.now();
+    const quests = serverQuests.map((quest) => {
+      const answerLock = answerLocks.find((lock) => lock.quest_id === quest.id);
+      const answerLockSeconds = answerLock
+        ? Math.max(0, Math.ceil((Date.parse(answerLock.locked_until) - now) / 1000))
+        : 0;
+
+      return {
+        id: quest.id,
+        objectId: quest.objectId,
+        title: quest.title,
+        answerType: quest.answerType,
+        showCode: quest.showCode,
+        completed: completed.has(quest.id),
+        answerLockSeconds,
+        helpers: assignments
+          .filter((assignment) => assignment.quest_id === quest.id)
+          .map((assignment) => helpers.find((helper) => helper.id === assignment.participant_id))
+          .filter((helper): helper is (typeof helpers)[number] => Boolean(helper)),
+      };
+    });
 
     return Response.json({
       quests,

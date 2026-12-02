@@ -14,7 +14,7 @@ describe('quest assignments', () => {
   });
 
   it.each([1, 2, 3, 7, 9])(
-    'assigns two helpers to every standard quest and all $participantCount helpers to the maze',
+    'assigns one helper to every standard quest and all $participantCount helpers to the maze',
     (participantCount) => {
       const participantIds = Array.from(
         { length: participantCount },

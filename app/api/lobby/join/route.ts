@@ -54,7 +54,7 @@ export async function POST(request: Request) {
 
     const { data: session, error: sessionError } = await admin
       .from('game_sessions')
-      .select('id, phase, created_at, started_at, finished_at')
+      .select('id, phase, created_at, started_at, finished_at, intro_complete')
       .eq('id', sessionId)
       .single();
 

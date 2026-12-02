@@ -105,7 +105,7 @@ export default function App({
   const refreshLiveGame = useCallback(async () => {
     if (!liveSessionId) return;
     const response = await fetch(`/api/game/${liveSessionId}`, { cache: 'no-store' });
-    if (!response.ok) return;
+    if (!response.ok) return undefined;
     const snapshot = (await response.json()) as {
       quests: LiveQuest[];
       beanCount: number;
@@ -114,6 +114,7 @@ export default function App({
     setLiveQuests(snapshot.quests);
     setLiveBeanCount(snapshot.beanCount);
     setLiveBeanTotal(snapshot.beanTotal);
+    return snapshot;
   }, [liveSessionId]);
 
   useEffect(() => {
@@ -122,6 +123,36 @@ export default function App({
     const timer = window.setInterval(() => void refreshLiveGame(), 2500);
     return () => window.clearInterval(timer);
   }, [liveSessionId, refreshLiveGame]);
+
+  useEffect(() => {
+    if (!liveSessionId || (gamePhase !== 'opening' && gamePhase !== 'playing')) return;
+
+    const introComplete = gamePhase === 'playing';
+    let stopped = false;
+    let timer = 0;
+    const publishIntroState = async () => {
+      if (stopped) return;
+      try {
+        const response = await fetch('/api/lobby/intro-state', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ sessionId: liveSessionId, introComplete }),
+        });
+        if (!response.ok) return;
+        stopped = true;
+        window.clearInterval(timer);
+      } catch {
+        // Keep retrying so helper phones receive the intro state change.
+      }
+    };
+
+    void publishIntroState();
+    timer = window.setInterval(() => void publishIntroState(), 2000);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [gamePhase, liveSessionId]);
 
   const showNotice = useCallback((message: string, duration = 3000) => {
     setNotice(message);

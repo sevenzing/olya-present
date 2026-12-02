@@ -33,8 +33,8 @@ The TV view and phone views serve different roles. Agent instructions should be 
 1. Each guest enters their name and joins the session. The game automatically assigns one of nine emoji helper identities in configured `sort_order` and displays it on the guest phone and host screen. Internal database codes are not shown in the UI.
 2. Olya starts the game and sees the introduction.
 3. Olya explores the apartment and chooses an interactive object.
-4. The quest window shows the emoji identities of the helpers assigned to that quest and a task-opening code (`show-####`), but no task text. Every standard quest is assigned to two distinct helpers when at least two are registered. The maze quest is assigned to every registered helper.
-5. The helper phone has a code search. Entering a code for one of that helper's assigned quests opens its instructions; entering another assigned code switches to that task. The two helpers assigned to a standard quest can both use its code. Every registered helper can use the shared maze code. Olya never sees task text. An unknown code is harmless, while entering a valid code assigned to another helper locks that helper's search for 60 seconds. The server enforces the lock across reloads and does not affect other helpers.
+4. The quest window shows the emoji identity of the helper assigned to that quest and a task-opening code (`show-####`), but no task text. Each standard quest is assigned to one helper. The maze quest is assigned to every registered helper.
+5. The helper phone has a code search. Entering a code for one of that helper's assigned quests opens its instructions; entering another assigned code switches to that task. Every registered helper can use the shared maze code. Olya never sees task text. An unknown code is harmless, while entering a valid code assigned to another helper locks that helper's search for 60 seconds. The server enforces the lock across reloads and does not affect other helpers.
 6. The agent explains the task to Olya. Olya performs it and enters an answer in the abstract answer field. For a physical code answer, `aks-####` is one possible answer format, not a separate quest-finish step.
 7. In v1, answers are checked automatically. Numeric answers use configured accepted ranges; non-numeric answers use exact matching against one or more configured accepted variants. There is no host answer-review flow in v1.
 8. A completed quest awards one coffee bean.
@@ -62,7 +62,7 @@ Quests can be completed in any order. There are currently 11 planned quest rewar
 
 ## Scale and attendance
 
-The current plan is 11 quests, a target of 7 guests, and a maximum of 9. The roster is known at game start because guests register before Olya starts. Each of the 10 standard quests is assigned to two distinct helpers, with the assignments balanced across the roster. The maze quest is assigned to every registered helper. With 7 guests, standard assignment load is balanced at 2–3 quests each, plus the maze; with 9 guests it is 2–3 standard quests each, plus the maze. If only one helper registers, standard quests fall back to that one helper because there is no second distinct helper.
+The current plan is 11 quests, a target of 7 guests, and a maximum of 9. The roster is known at game start because guests register before Olya starts. Each of the 10 standard quests is assigned to one helper, with the assignments balanced across the roster. The maze quest is assigned to every registered helper. With 7 guests, three helpers receive two standard quests and the other four receive one; with 9 guests, one helper receives two and the other eight receive one.
 
 The quest inventory may grow later through configuration. The initial agent-code pool may contain reserve codes, but the session admits no more than 9 guests.
 
@@ -87,7 +87,7 @@ The quest inventory may grow later through configuration. The initial agent-code
 - Keep task text private to the assigned agent; automatically validate submitted answers in v1 without a host review interface.
 - Use configured four-digit codes with distinct prefixes: `agent-` for agent identity, `show-` to open a task, and `aks-` as a possible answer format.
 - Let quests run in any order and reveal the real gift location at the coffee machine after all 11 current quest rewards are collected.
-- Assign every standard quest to two distinct helpers when possible; assign the shared maze quest to all registered helpers.
+- Assign each standard quest to one helper; assign the shared maze quest to all registered helpers.
 - Use Vercel Hobby + Supabase Free as the initial hosting choice; keep `ferry` out of the deployment path unless the owner later decides to self-host.
 
 ## Provisional details

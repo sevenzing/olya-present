@@ -13,7 +13,7 @@ export const QUEST_IDS = [
 ] as const;
 
 export const MAZE_QUEST_ID = 'washing-machine-maze' satisfies QuestId;
-export const HELPERS_PER_STANDARD_QUEST = 2;
+export const HELPERS_PER_STANDARD_QUEST = 1;
 
 export type QuestId = (typeof QUEST_IDS)[number];
 

@@ -1401,6 +1401,74 @@ body {
   line-height: 1.5;
 }
 
+.helper-instruction {
+  display: grid;
+  gap: 7px;
+}
+
+.helper-instruction strong {
+  font-weight: 700;
+}
+
+.helper-instruction em {
+  font-style: italic;
+}
+
+.agent-opening-note {
+  margin: 22px 0;
+  padding: 16px;
+  border: 1px solid #eadbca;
+  border-radius: 16px;
+  background: #fff9f2;
+  color: #896d55;
+  line-height: 1.5;
+}
+
+.helper-modal-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #30261e55;
+  backdrop-filter: blur(3px);
+  animation: fade 0.16s ease-out;
+}
+
+.helper-modal {
+  width: min(100%, 390px);
+  padding: 26px;
+  border: 1px solid #eadbca;
+  border-radius: 24px;
+  background: #fffdf8;
+  box-shadow: 0 22px 80px #271a1240;
+  color: #49382d;
+  text-align: center;
+  animation: pop 0.22s ease-out;
+}
+
+.helper-modal h2 {
+  margin: 0 0 10px;
+  font-size: 1.25rem;
+}
+
+.helper-modal p {
+  margin: 0 0 20px;
+  color: #806b58;
+  line-height: 1.55;
+}
+
+.helper-modal .lobby-primary-button {
+  width: 100%;
+}
+
+.live-quest-answer-type {
+  margin: 0;
+  color: #94785e;
+  font-size: 0.9rem;
+}
+
 .live-quest-helpers,
 .live-quest-code {
   display: flex;

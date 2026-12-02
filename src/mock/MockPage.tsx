@@ -15,7 +15,7 @@ type TestHelper = {
 };
 
 type TestRoomState = {
-  session: { id: string };
+  session: { id: string; intro_complete: boolean };
   guests: TestHelper[];
   assignmentsByParticipant: Record<string, string[]>;
 };
@@ -37,6 +37,7 @@ const questTitles: Record<(typeof QUEST_IDS)[number], string> = {
 export function MockPage() {
   const [helperCount, setHelperCount] = useState(3);
   const [room, setRoom] = useState<TestRoomState | null>(null);
+  const [introComplete, setIntroComplete] = useState(false);
   const [isLoading, setLoading] = useState(true);
   const [isSaving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -50,6 +51,7 @@ export function MockPage() {
       const result = (await response.json()) as { testRoom?: TestRoomState | null; error?: string };
       if (!response.ok) throw new Error(result.error || ru.testRoom.loadError);
       setRoom(result.testRoom ?? null);
+      setIntroComplete(false);
       if (result.testRoom) setHelperCount(result.testRoom.guests.length);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : ru.testRoom.loadError);
@@ -61,6 +63,35 @@ export function MockPage() {
   useEffect(() => {
     void loadRoom();
   }, [loadRoom]);
+
+  useEffect(() => {
+    if (!room || introComplete) return;
+
+    let active = true;
+    let introIsPending = false;
+    const refreshIntroState = async () => {
+      try {
+        const response = await fetch('/api/test-room', { cache: 'no-store' });
+        if (!response.ok) return;
+        const result = (await response.json()) as { testRoom?: TestRoomState | null };
+        if (!active || result.testRoom?.session.id !== room.session.id) return;
+        if (!result.testRoom.session.intro_complete) {
+          introIsPending = true;
+        } else if (introIsPending) {
+          setIntroComplete(true);
+        }
+      } catch {
+        // Keep helper screens closed until the room state can be refreshed.
+      }
+    };
+
+    void refreshIntroState();
+    const timer = window.setInterval(() => void refreshIntroState(), 2000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [introComplete, room]);
 
   const startTest = async () => {
     setSaving(true);
@@ -74,6 +105,7 @@ export function MockPage() {
       const result = (await response.json()) as { testRoom?: TestRoomState; error?: string };
       if (!response.ok || !result.testRoom) throw new Error(result.error || ru.testRoom.setupError);
       setRoom(result.testRoom);
+      setIntroComplete(false);
       setHelperCount(result.testRoom.guests.length);
       setRestartSignal((value) => value + 1);
     } catch (startError) {
@@ -183,21 +215,23 @@ export function MockPage() {
                   displayName={helper.display_name}
                   helperSlug={helper.helper_slug}
                   helperEmoji={helper.helper_emoji}
-                  phase="started"
+                  phase={introComplete ? 'started' : 'opening'}
                   guestCount={room.guests.length}
                   sessionId={room.session.id}
                   testParticipantId={helper.id}
                 />
-                <div className="mock-assignment-list">
-                  <p>Задания, которые можно открыть этим кодом</p>
-                  <ol>
-                    {assignments.map((questId) => (
-                      <li key={questId}>
-                        {questTitles[questId as keyof typeof questTitles] ?? questId}
-                      </li>
-                    ))}
-                  </ol>
-                </div>
+                {introComplete && (
+                  <div className="mock-assignment-list">
+                    <p>Задания, которые можно открыть этим кодом</p>
+                    <ol>
+                      {assignments.map((questId) => (
+                        <li key={questId}>
+                          {questTitles[questId as keyof typeof questTitles] ?? questId}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
               </article>
             );
           })}
