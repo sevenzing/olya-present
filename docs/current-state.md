@@ -42,7 +42,7 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Final owner-edited quest instructions and answer wording.
 - Host/admin controls from a phone.
 - Maze collaboration UI and movement; the owner has approved the screen behavior in `docs/owner-inputs.md`.
-- Shared coffee-bean reward animation, including its use after maze completion.
+- Maze victory still needs to call the shared coffee-bean reward callback when TASK-008 adds its UI.
 - Interior door open/close interactions and room fog-of-war access.
 
 ## Recently clarified for v1
@@ -73,4 +73,4 @@ The lobby and quest loop use Supabase sessions. `/mock` shares the current envir
 
 ## Next useful step
 
-Review TASK-006, then take TASK-007 when the Blender scene is stable enough for door and room-access work. TASK-008 now has the maze screen decisions in `docs/owner-inputs.md`; implement it after the shared reward animation in TASK-013, or run TASK-013 in parallel with TASK-007. Apply migrations `202612010003_quest_gameplay.sql` and `202612010004_gameplay_intro_state.sql` to hosted Supabase before deploying these changes. The worktree contains only the Git LFS pointer for `public/apartment.glb`, so the apartment scene was not visually checked here. Local Supabase is running; its CLI needed the ignored `supabase/.temp/rest-version` override to use PostgREST `v16.3` because the requested `v17.1` image is not published yet. Local migrations through `202612010004` are applied. See `docs/testing.md` for the startup workaround.
+TASK-013 now provides the shared coffee-bean reward flight for standard quests; TASK-008 can reuse it when maze victory is implemented. Room access is being handled separately alongside the Blender scene work. Apply migrations `202612010003_quest_gameplay.sql` and `202612010004_gameplay_intro_state.sql` to hosted Supabase before deploying updates that need them. The worktree contains only the Git LFS pointer for `public/apartment.glb`, so the apartment scene was not visually checked here. Local Supabase is running; its CLI needed the ignored `supabase/.temp/rest-version` override to use PostgREST `v16.3` because the requested `v17.1` image is not published yet. Local migrations through `202612010004` are applied. See `docs/testing.md` for the startup workaround.

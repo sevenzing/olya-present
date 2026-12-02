@@ -27,9 +27,16 @@ type LiveQuestDialogProps = {
   quest: LiveQuest;
   onClose: () => void;
   onRefresh: () => Promise<LiveGameSnapshot | undefined>;
+  onReward: (amount: number, source: DOMRect) => Promise<void>;
 };
 
-export function LiveQuestDialog({ sessionId, quest, onClose, onRefresh }: LiveQuestDialogProps) {
+export function LiveQuestDialog({
+  sessionId,
+  quest,
+  onClose,
+  onRefresh,
+  onReward,
+}: LiveQuestDialogProps) {
   const [answer, setAnswer] = useState('');
   const [message, setMessage] = useState('');
   const [lockedUntil, setLockedUntil] = useState(0);
@@ -86,12 +93,17 @@ export function LiveQuestDialog({ sessionId, quest, onClose, onRefresh }: LiveQu
       });
       const result = (await response.json()) as {
         status?: string;
+        newlyCompleted?: boolean;
         seconds?: number;
         error?: string;
       };
       if (!response.ok) throw new Error(result.error || ru.gameplay.actionError);
       if (result.status === 'completed') {
         setMessage(ru.gameplay.answerAccepted(quest.reward));
+        if (result.newlyCompleted) {
+          const source = document.querySelector('.live-quest-answer')?.getBoundingClientRect();
+          if (source) await onReward(quest.reward, source);
+        }
         await onRefresh();
       } else if (result.status === 'locked') {
         const seconds = result.seconds ?? 0;
