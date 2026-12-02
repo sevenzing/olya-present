@@ -233,6 +233,7 @@ export default function App({
 
       setOpenedDoorIds(nextOpenedDoorIds);
       setOpenedRooms(getOpenedRoomsForDoors(nextOpenedDoorIds));
+      setSelectedDoor(null);
     },
     [openedDoorIds],
   );

@@ -15,6 +15,17 @@ import {
 } from './roomAccess';
 
 describe('room access', () => {
+  it('reveals bathroom two only when both doors are open', () => {
+    const bathroom = 'door-hinge-interior-04';
+    const bedroom = 'door-hinge-interior-05';
+
+    for (const openDoors of [[], [bedroom], [bathroom]]) {
+      expect(getOpenedRoomsForDoors(new Set(openDoors)).has('bathroom-two')).toBe(false);
+    }
+
+    expect(getOpenedRoomsForDoors(new Set([bedroom, bathroom])).has('bathroom-two')).toBe(true);
+  });
+
   it('keeps the big room available and blocks rooms until discovered', () => {
     const openedRooms = new Set<RoomId>(['big-room']);
 

@@ -65,9 +65,16 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   await expect(openDoor).toBeEnabled();
   await expect(closeDoor).toBeDisabled();
   await openDoor.click();
+  await expect(openDoor).toHaveCount(0);
+  await expect(closeDoor).toHaveCount(0);
+  await page.mouse.click(
+    canvasBounds.x + canvasBounds.width / 2,
+    canvasBounds.y + canvasBounds.height / 2,
+  );
   await expect(openDoor).toBeDisabled();
   await expect(closeDoor).toBeEnabled();
   await closeDoor.click();
+  await expect(closeDoor).toHaveCount(0);
 
   const gameState = await page.evaluate(async (sessionId) => {
     const response = await fetch(`/api/game/${sessionId}`);

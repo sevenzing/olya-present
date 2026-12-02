@@ -179,10 +179,14 @@ export function canInteractWithRoom(roomId: RoomId, openedRooms: ReadonlySet<Roo
 }
 
 export function getOpenedRoomsForDoors(openedDoorIds: ReadonlySet<string>): Set<RoomId> {
-  return new Set([
+  const openedRooms = new Set<RoomId>([
     'big-room',
     ...doors.flatMap((door) => (door.roomId && openedDoorIds.has(door.id) ? [door.roomId] : [])),
   ]);
+
+  if (!openedRooms.has('bedroom')) openedRooms.delete('bathroom-two');
+
+  return openedRooms;
 }
 
 export function resetDoorsToClosedPose(scene: THREE.Object3D): void {

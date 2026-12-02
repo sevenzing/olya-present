@@ -34,6 +34,13 @@ type HitArea = {
   meshes: THREE.Mesh[];
 };
 
+function isVisibleInScene(object: THREE.Object3D): boolean {
+  for (let node: THREE.Object3D | null = object; node; node = node.parent) {
+    if (!node.visible) return false;
+  }
+  return true;
+}
+
 function getDoorPivot(object: THREE.Object3D) {
   let node: THREE.Object3D | null = object;
   while (node) {
@@ -286,8 +293,12 @@ function ApartmentModel({
     [gl, onHover],
   );
   const hoverDoor = (event: ThreeEvent<PointerEvent>) => {
-    const target = getDoorPivot(event.object);
-    if (!target) return;
+    const frontHit = event.intersections.find((hit) => isVisibleInScene(hit.object));
+    const target = frontHit && getDoorPivot(frontHit.object);
+    if (!target) {
+      if (hoveredId.current && findDoor(hoveredId.current)) publishHover(null);
+      return;
+    }
     event.stopPropagation();
     const { door, pivot } = target;
     if (hoveredId.current === door.id) return;
@@ -364,11 +375,14 @@ function ApartmentModel({
     >
       <primitive
         object={clone}
-        onPointerOver={hoverDoor}
         onPointerMove={hoverDoor}
         onPointerOut={(event: ThreeEvent<PointerEvent>) => {
-          const target = getDoorPivot(event.object);
-          if (target?.door.id === hoveredId.current) publishHover(null);
+          const hoveredDoor = hoveredId.current && findDoor(hoveredId.current);
+          if (!hoveredDoor) return;
+          const frontHit = event.intersections.find((hit) => isVisibleInScene(hit.object));
+          if (!frontHit || getDoorPivot(frontHit.object)?.door.id !== hoveredDoor.id) {
+            publishHover(null);
+          }
         }}
         onClick={(e: ThreeEvent<MouseEvent>) => {
           const door = getDoorPivot(e.object)?.door;
@@ -388,6 +402,10 @@ function ApartmentModel({
             rotation={[-Math.PI / 2, 0, 0]}
             onClick={(event) => event.stopPropagation()}
             onPointerOver={(event) => event.stopPropagation()}
+            onPointerMove={(event) => {
+              event.stopPropagation();
+              if (hoveredId.current && findDoor(hoveredId.current)) publishHover(null);
+            }}
             onPointerOut={(event) => event.stopPropagation()}
             geometry={geometry}
             material={fogMaterial}
@@ -398,7 +416,7 @@ function ApartmentModel({
         <mesh
           key={area.object.id}
           position={area.position}
-          onPointerOver={(e) => {
+          onPointerMove={(e) => {
             e.stopPropagation();
             publishHover(area);
           }}
