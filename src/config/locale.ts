@@ -1,5 +1,20 @@
 import type { DialogueEntry } from './dialogue-types';
 
+function coffeeBeanCount(count: number) {
+  const lastTwoDigits = Math.abs(count) % 100;
+  const lastDigit = lastTwoDigits % 10;
+  const noun =
+    lastTwoDigits >= 11 && lastTwoDigits <= 14
+      ? 'кофейных зёрен'
+      : lastDigit === 1
+        ? 'кофейное зерно'
+        : lastDigit >= 2 && lastDigit <= 4
+          ? 'кофейных зерна'
+          : 'кофейных зёрен';
+
+  return `${count} ${noun}`;
+}
+
 export const ru = {
   app: {
     title: 'Квест "Потерянный подарок"',
@@ -112,7 +127,7 @@ export const ru = {
       `Упс! Кажется, был введён неверный ответ. Попробуй ещё раз через ${seconds} секунд.`,
     incorrectAnswerRetry: 'Неверный ответ. Попробуй ещё раз.',
     answerLocked: (seconds: number) => `Попробуй ещё раз через ${seconds} секунд.`,
-    answerAccepted: 'Верно! Получено кофейное зёрнышко ☕',
+    answerAccepted: (count: number) => `Верно! Получено ${coffeeBeanCount(count)} ☕`,
     questCompleted: 'Это задание уже выполнено.',
     progress: (count: number, total: number) => `${count} / ${total} кофейных зёрен`,
   },
@@ -145,13 +160,9 @@ export const ru = {
     continueQuest: 'Продолжить задание',
     brewCoffee: 'Сварить кофу',
     coffeeProgress: 'Проверить запас зёрен',
-    beanCollected: 'Кофейное зёрнышко получено!',
     inspectFallback: (name: string) =>
       `Ты внимательнее рассматриваешь предмет «${name}». Кажется... кажется ничего не обычного.`,
-    coffeeNeeds: (count: number) =>
-      `Для кофе не хватает ${count} ${count === 1 ? 'зерна' : 'зёрен'}!`,
-    resetConfirm: 'Сбросить весь прогресс заданий?',
-    resetDone: 'Прогресс сброшен. Можно начинать заново!',
+    coffeeNeeds: (count: number) => `Для кофе нужно ещё ${coffeeBeanCount(count)}.`,
     sceneLoading: 'Загружаем квест',
     brandStamp: 'for jopsen with love',
   },
@@ -262,7 +273,7 @@ export const ru = {
       {
         speaker: 'villain',
         state: 'laugh',
-        text: 'Кофейное зернышко! А потом приготовишь мне кофе. Муахахаха! И если мне понравится твой кофе, то я расскажу тебе куда спрятал подарок, идет?',
+        text: 'Кофейные зерна! А потом приготовишь мне кофе. Муахахаха! И если мне понравится твой кофе, то я расскажу тебе куда спрятал подарок, идет?',
       },
       { speaker: 'olya', state: 'excited', text: 'Звучит ни капельки не честно, но летс гоу!' },
     ] satisfies DialogueEntry[],
@@ -294,44 +305,48 @@ export const ru = {
     completeDescription: 'С днём рождения, Оля! Твой подарок уже ждёт тебя дома.',
   },
   quest: {
-    phoneEyebrow: 'МАЛЕНЬКАЯ ПРОВЕРКА ПАМЯТИ',
     defaultEyebrow: 'ВАЖНОЕ ЗАДАНИЕ',
     close: 'Закрыть',
-    completeNote: 'Задание выполнено. Кофейное зёрнышко уже у тебя!',
+    completeNote: (count: number) => `Задание выполнено. Получено ${coffeeBeanCount(count)}!`,
     thanks: 'Ура, спасибо!',
-    customPlaceholder: 'Здесь можно добавить особое задание.',
     done: 'Готово',
     checkAnswer: 'Проверить ответ',
-    phoneLabel: 'Сербский номер телефона Оли',
     answerLabel: 'Твой ответ',
-    phonePlaceholder: '+381 6... или 06...',
     answerPlaceholder: 'Введи ответ',
-    phoneHint: 'Сербские номера начинаются с +381 или 0.',
     answerHint: 'Введи ответ, чтобы продолжить.',
     secretHint: 'Введи секретную фразу или код.',
-    remembered: 'Вспомнила!',
-    reward: (count: number) => `За выполнение задания: ☕ ${count} кофейное зёрнышко`,
-    rewardPlural: (count: number) => `За выполнение задания: ☕ ${count} кофейных зёрен`,
-    settingsEyebrow: 'ТВОЙ УЮТНЫЙ УГОЛОК',
+    reward: (count: number) => `Награда за задание: ☕ ${coffeeBeanCount(count)}`,
     settings: 'Настройки',
-    savedLocally: 'Прогресс сохраняется в этом браузере.',
     showShortWalls: 'Показывать короткие стены (как в Sims)',
-    resetProgress: 'Сбросить прогресс игры',
     mouseHelp:
       'Мышь: левая кнопка · правая кнопка и перетаскивание · средняя кнопка и перетаскивание · колесо',
-    questTitle: 'Загадка для памяти',
-    questDescription:
-      'Оля, этот номер живёт у тебя в голове. Введи свой сербский номер телефона и докажи, что на этот раз ты его помнишь 😉',
-    questHint: 'Небольшая проверка памяти для Оли',
   },
   objects: {
     guitar: 'Гитара',
     guitarMessage: 'Мы не знакомы...',
     laptop: 'Ноутбук',
-    laptopMessage: 'Ноут Льва... Я очень сильно боюсь его трогать вдруг он выпрыгнет и упадет...',
+    laptopMessage: 'Ноут Льва... Я сильно боюсь его трогать вдруг он выпрыгнет и упадет...',
+    workRoomLaptopMessage: 'Мяу мяу мяу, мой любимой ноутбучек',
+    painting: 'Картина',
+    paintingMessage: 'Медведь ест тефтельку, ничего не обычного',
+    notebook: 'Тетрадь',
+    notebookMessage: 'Пишу сюда заметки каждое утро. Интересно я заметка или утро..?',
+    phone: 'Телефон',
+    phoneMessage: 'Мой телефончик. Я, кстати, купила его в Дубае!',
+    connectFour: 'Настольная игра',
+    connectFourMessage: 'Лев любит эту игру. А я... ну я люблю Льва',
+    redBook: 'Красная книга',
+    redBookMessage: 'Моя книжка на английском.',
+    blister: 'Блистер таблеток',
+    blisterMessage: 'Таблетки... как будто я забыла что-то важное, но не могу вспомнить что',
+    washingMachine: 'Стиральная машина',
+    washingMachineMessage: 'Внутри, кажется, можно ненадолго заблудиться.',
+    exerciseBook: 'Тетрадь',
+    exerciseBookMessage: 'Тетрадь Льва, лучше ее не трогать...',
     fridge: 'Холодильник',
     fridgeMessage:
       'На холодильнике висит наш график. Немного переживаю что в этом месяце у меня будет слишком мало Е-БАЛЛОВ',
     coffeeMachine: 'Кофемашина',
+    coffeeMachineMessage: 'Кофемашинка из Москвы. Весит 3кг, не так уж и много для кофемашины!',
   },
 } as const;

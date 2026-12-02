@@ -3,13 +3,11 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ru } from './config/locale';
-import { quests, type InteractiveObject, type Quest } from './game/quests';
-import { awardQuest } from './game/progression';
+import type { InteractiveObject } from './game/quests';
 import { loadSave, saveGame, type Save } from './game/storage';
 import { DialogueScene, GameComplete } from './ui/DialogueScene';
 import { EndGameDialog } from './ui/EndGameDialog';
 import { GameHud, type InteractionChoice } from './ui/GameHud';
-import { QuestDialog } from './ui/QuestDialog';
 import { SettingsDialog } from './ui/SettingsDialog';
 import { LiveQuestDialog, type LiveQuest } from './ui/LiveQuestDialog';
 
@@ -26,30 +24,23 @@ type AppProps = {
   embedded?: boolean;
   restartSignal?: number;
   skipOpeningSignal?: number;
-  storageKey?: string;
-  liveSessionId?: string;
+  liveSessionId: string;
 };
 
-const emptySave: Save = { completed: [], brewed: false, endingSeen: false };
-
-function findQuestForObject(objectId: string): Quest | undefined {
-  return quests.find((quest) => quest.objectId === objectId);
-}
+const emptySave: Save = { brewed: false, endingSeen: false };
 
 export default function App({
   onEndGame,
   embedded = false,
   restartSignal = 0,
   skipOpeningSignal = 0,
-  storageKey,
   liveSessionId,
 }: AppProps) {
+  const storageKey = `olya-sims-quest:${liveSessionId}`;
   const [save, setSave] = useState<Save>(emptySave);
   const [hoveredObject, setHoveredObject] = useState<InteractiveObject | null>(null);
   const [selectedObject, setSelectedObject] = useState<InteractiveObject | null>(null);
   const [menuPoint, setMenuPoint] = useState<Point>({ x: 0, y: 0 });
-  const [activeQuest, setActiveQuest] = useState<Quest | null>(null);
-  const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState('');
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [isEndGameConfirmationOpen, setEndGameConfirmationOpen] = useState(false);
@@ -60,7 +51,6 @@ export default function App({
   const [isSceneReady, setSceneReady] = useState(false);
   const [isMapRevealed, setMapRevealed] = useState(false);
   const [focusOttoman, setFocusOttoman] = useState<() => void>(() => () => {});
-  const [isSaveLoaded, setSaveLoaded] = useState(false);
   const [liveQuests, setLiveQuests] = useState<LiveQuest[]>([]);
   const [liveBeanCount, setLiveBeanCount] = useState(0);
   const [liveBeanTotal, setLiveBeanTotal] = useState(0);
@@ -72,7 +62,6 @@ export default function App({
     setSave(loadedSave);
     setGamePhase(loadedSave.brewed ? (loadedSave.endingSeen ? 'complete' : 'ending') : 'opening');
     setMapRevealed(loadedSave.brewed);
-    setSaveLoaded(true);
   }, [storageKey]);
 
   useEffect(() => {
@@ -80,8 +69,6 @@ export default function App({
 
     setSave(emptySave);
     saveGame(emptySave, storageKey);
-    setAnswerDrafts({});
-    setActiveQuest(null);
     setSettingsOpen(false);
     setEndGameConfirmationOpen(false);
     setSelectedObject(null);
@@ -104,15 +91,11 @@ export default function App({
     [],
   );
 
-  const completedQuests = useMemo(() => new Set(save.completed), [save.completed]);
-  const beanCount = completedQuests.size;
-  const beanTotal = quests.reduce((total, quest) => total + quest.reward, 0);
-  const displayedBeanCount = liveSessionId ? liveBeanCount : beanCount;
-  const displayedBeanTotal = liveSessionId ? liveBeanTotal : beanTotal;
+  const displayedBeanCount = liveBeanCount;
+  const displayedBeanTotal = liveBeanTotal;
   const activeLiveQuest = liveQuests.find((quest) => quest.id === activeLiveQuestId) ?? null;
 
   const refreshLiveGame = useCallback(async () => {
-    if (!liveSessionId) return;
     const response = await fetch(`/api/game/${liveSessionId}`, { cache: 'no-store' });
     if (!response.ok) return undefined;
     const snapshot = (await response.json()) as {
@@ -127,14 +110,13 @@ export default function App({
   }, [liveSessionId]);
 
   useEffect(() => {
-    if (!liveSessionId) return;
     void refreshLiveGame();
     const timer = window.setInterval(() => void refreshLiveGame(), 2500);
     return () => window.clearInterval(timer);
   }, [liveSessionId, refreshLiveGame]);
 
   useEffect(() => {
-    if (!liveSessionId || (gamePhase !== 'opening' && gamePhase !== 'playing')) return;
+    if (gamePhase !== 'opening' && gamePhase !== 'playing') return;
 
     const introComplete = gamePhase === 'playing';
     let stopped = false;
@@ -187,23 +169,6 @@ export default function App({
   const markSceneReady = useCallback(() => setSceneReady(true), []);
   const revealMap = useCallback(() => setMapRevealed(true), []);
 
-  const completeQuest = useCallback(() => {
-    if (!activeQuest || !isSaveLoaded) return;
-
-    if (completedQuests.has(activeQuest.id)) {
-      setActiveQuest(null);
-      return;
-    }
-
-    const nextSave = awardQuest(save, activeQuest.id);
-
-    setSave(nextSave);
-    saveGame(nextSave, storageKey);
-    setAnswerDrafts((current) => ({ ...current, [activeQuest.id]: '' }));
-    setActiveQuest(null);
-    showNotice(ru.game.beanCollected, 2600);
-  }, [activeQuest, completedQuests, isSaveLoaded, save, showNotice, storageKey]);
-
   const inspectObject = useCallback(
     (object: InteractiveObject) => {
       setSelectedObject(null);
@@ -223,20 +188,15 @@ export default function App({
     (object: InteractiveObject) => {
       setSelectedObject(null);
 
-      if (object.action === 'quest') {
-        const quest = findQuestForObject(object.id);
-        if (quest) setActiveQuest(quest);
-        return;
-      }
-
-      if (liveSessionId && object.id === 'laptop-big-room') {
-        setActiveLiveQuestId('laptop-pinned-messages');
+      const liveQuest = liveQuests.find((quest) => quest.objectId === object.id);
+      if (liveQuest) {
+        setActiveLiveQuestId(liveQuest.id);
         return;
       }
 
       if (object.action === 'coffee') {
-        if (beanCount < beanTotal) {
-          const remainingBeans = beanTotal - beanCount;
+        if (liveBeanCount < liveBeanTotal) {
+          const remainingBeans = liveBeanTotal - liveBeanCount;
           showNotice(ru.game.coffeeNeeds(remainingBeans));
           return;
         }
@@ -247,21 +207,8 @@ export default function App({
 
       showNotice(object.message || ru.game.inspectFallback(object.label));
     },
-    [beanCount, beanTotal, brewCoffee, liveSessionId, showNotice],
+    [brewCoffee, liveBeanCount, liveBeanTotal, liveQuests, showNotice],
   );
-
-  const resetProgress = useCallback(() => {
-    if (!window.confirm(ru.game.resetConfirm)) return;
-
-    setSave(emptySave);
-    saveGame(emptySave, storageKey);
-    setAnswerDrafts({});
-    setActiveQuest(null);
-    setSettingsOpen(false);
-    setMapRevealed(false);
-    setGamePhase('opening');
-    showNotice(ru.game.resetDone, 2500);
-  }, [showNotice, storageKey]);
 
   const completeDialogue = useCallback(() => {
     if (gamePhase === 'opening') {
@@ -293,32 +240,11 @@ export default function App({
   const menuChoices = useMemo<InteractionChoice[]>(() => {
     if (!selectedObject) return [];
 
-    if (liveSessionId && selectedObject.id === 'laptop-big-room') {
+    const liveQuest = liveQuests.find((quest) => quest.objectId === selectedObject.id);
+    if (liveQuest) {
       return [
         {
-          label: liveQuests.find((quest) => quest.id === 'laptop-pinned-messages')?.completed
-            ? ru.game.continueQuest
-            : ru.game.startQuest,
-          tone: 'mint',
-          offset: { x: -48, y: -68 },
-          onChoose: () => handleObjectAction(selectedObject),
-        },
-        {
-          label: ru.game.inspect,
-          tone: 'sky',
-          offset: { x: -145, y: 8 },
-          onChoose: () => inspectObject(selectedObject),
-        },
-      ];
-    }
-
-    if (selectedObject.action === 'quest') {
-      const quest = findQuestForObject(selectedObject.id);
-      const isCompleted = quest ? completedQuests.has(quest.id) : false;
-
-      return [
-        {
-          label: isCompleted ? ru.game.continueQuest : ru.game.startQuest,
+          label: liveQuest.completed ? ru.game.continueQuest : ru.game.startQuest,
           tone: 'mint',
           offset: { x: -48, y: -68 },
           onChoose: () => handleObjectAction(selectedObject),
@@ -334,7 +260,7 @@ export default function App({
 
     const actionLabel =
       selectedObject.action === 'coffee'
-        ? beanCount >= beanTotal
+        ? liveBeanCount >= liveBeanTotal
           ? ru.game.brewCoffee
           : ru.game.coffeeProgress
         : ru.game.inspect;
@@ -347,16 +273,7 @@ export default function App({
         onChoose: () => handleObjectAction(selectedObject),
       },
     ];
-  }, [
-    beanCount,
-    beanTotal,
-    completedQuests,
-    handleObjectAction,
-    inspectObject,
-    liveQuests,
-    liveSessionId,
-    selectedObject,
-  ]);
+  }, [liveBeanCount, liveBeanTotal, handleObjectAction, inspectObject, liveQuests, selectedObject]);
 
   return (
     <main
@@ -387,20 +304,7 @@ export default function App({
         />
       )}
 
-      {gamePhase === 'playing' && activeQuest && (
-        <QuestDialog
-          quest={activeQuest}
-          isCompleted={completedQuests.has(activeQuest.id)}
-          draft={answerDrafts[activeQuest.id] || ''}
-          onClose={() => setActiveQuest(null)}
-          onComplete={completeQuest}
-          onDraftChange={(value) =>
-            setAnswerDrafts((current) => ({ ...current, [activeQuest.id]: value }))
-          }
-        />
-      )}
-
-      {gamePhase === 'playing' && liveSessionId && activeLiveQuest && (
+      {gamePhase === 'playing' && activeLiveQuest && (
         <LiveQuestDialog
           sessionId={liveSessionId}
           quest={activeLiveQuest}
@@ -414,7 +318,6 @@ export default function App({
           wallsCutaway={wallsCutaway}
           onWallsCutawayChange={setWallsCutaway}
           onClose={() => setSettingsOpen(false)}
-          onResetProgress={resetProgress}
           onEndGame={
             onEndGame
               ? () => {

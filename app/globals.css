@@ -1412,6 +1412,7 @@ body {
 
 .helper-instruction em {
   font-style: italic;
+  white-space: pre-line;
 }
 
 .agent-opening-note {

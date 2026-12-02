@@ -160,11 +160,12 @@ export function AgentPhone({
       </div>
       {phase === 'started' && sessionId ? (
         <div className="helper-search">
-          <h2>{ru.gameplay.findQuest}</h2>
+          <h2 data-testid="helper-search-title">{ru.gameplay.findQuest}</h2>
           <form onSubmit={search}>
             <label>
               {ru.gameplay.codePrompt}
               <input
+                data-testid="helper-code-input"
                 autoComplete="off"
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
@@ -173,6 +174,7 @@ export function AgentPhone({
               />
             </label>
             <button
+              data-testid="helper-code-submit"
               className="lobby-primary-button"
               disabled={secondsLeft > 0 || isSearching || isCheckingLock}
             >
@@ -184,9 +186,11 @@ export function AgentPhone({
             </button>
           </form>
           {instruction && (
-            <div className="helper-instruction">
-              <strong>{ru.gameplay.taskTitle(instruction.title)}</strong>
-              <em>{instruction.text}</em>
+            <div className="helper-instruction" data-testid="helper-instruction">
+              <strong data-testid="helper-instruction-title">
+                {ru.gameplay.taskTitle(instruction.title)}
+              </strong>
+              <em data-testid="helper-instruction-body">{instruction.text}</em>
             </div>
           )}
         </div>

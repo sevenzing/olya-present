@@ -9,6 +9,7 @@ export type LiveQuest = {
   objectId: string;
   title: string;
   answerType: string;
+  reward: number;
   showCode: string;
   completed: boolean;
   answerLockSeconds: number;
@@ -90,7 +91,7 @@ export function LiveQuestDialog({ sessionId, quest, onClose, onRefresh }: LiveQu
       };
       if (!response.ok) throw new Error(result.error || ru.gameplay.actionError);
       if (result.status === 'completed') {
-        setMessage(ru.gameplay.answerAccepted);
+        setMessage(ru.gameplay.answerAccepted(quest.reward));
         await onRefresh();
       } else if (result.status === 'locked') {
         const seconds = result.seconds ?? 0;
@@ -138,10 +139,12 @@ export function LiveQuestDialog({ sessionId, quest, onClose, onRefresh }: LiveQu
           <strong>{quest.showCode}</strong>
         </div>
         <form className="live-quest-answer" onSubmit={submit}>
+          <p className="live-quest-reward">{ru.quest.reward(quest.reward)}</p>
           <p className="live-quest-answer-type">{quest.answerType}</p>
           <label>
             {ru.gameplay.answerPrompt}
             <input
+              data-testid="live-quest-answer-input"
               value={answer}
               onChange={(event) => setAnswer(event.target.value)}
               placeholder={ru.gameplay.answerPlaceholder}
@@ -150,6 +153,7 @@ export function LiveQuestDialog({ sessionId, quest, onClose, onRefresh }: LiveQu
             />
           </label>
           <button
+            data-testid="live-quest-answer-submit"
             className="lobby-primary-button"
             disabled={quest.completed || secondsLeft > 0 || isSubmitting || isCheckingLock}
           >

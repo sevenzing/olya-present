@@ -57,7 +57,7 @@ export function GameHud({
         <div className="bean-card">
           <div className="bean-icon">✿</div>
           <div>
-            <strong>
+            <strong data-testid="coffee-bean-count">
               {beanCount} <small>/ {beanTotal}</small>
             </strong>
             <span>{ru.game.beans}</span>
@@ -69,6 +69,7 @@ export function GameHud({
 
         <button
           className="icon-button settings-btn"
+          data-testid="open-settings"
           aria-label={ru.quest.settings}
           onClick={onOpenSettings}
         >
@@ -85,7 +86,7 @@ export function GameHud({
       </div>
 
       {hoveredObject && !selectedObject && (
-        <div className="hover-label">
+        <div className="hover-label" data-testid={`hover-object-${hoveredObject.id}`}>
           {hoveredObject.label}
           <span>
             {hoveredObject.id.startsWith('door-hinge-') ? ru.game.doorHint : ru.game.objectHint}
@@ -99,6 +100,7 @@ export function GameHud({
             <button
               key={choice.label}
               aria-label={`${selectedObject.label}: ${choice.label}`}
+              data-testid={`interaction-${selectedObject.id}-${choice.tone}`}
               className={`interaction-choice interaction-choice--${choice.tone}`}
               style={
                 {
@@ -117,7 +119,7 @@ export function GameHud({
       )}
 
       {notice && (
-        <div className="toast">
+        <div className="toast" data-testid="game-notice">
           <Sparkles size={17} />
           {notice}
         </div>

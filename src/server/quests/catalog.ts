@@ -1,4 +1,11 @@
 import 'server-only';
+import {
+  aksCodeAnswer,
+  exactVariants,
+  integerRange,
+  serbianPhoneAnswer,
+  type AnswerValidator,
+} from './answer-validation';
 
 export type ServerQuest = {
   id: string;
@@ -7,23 +14,141 @@ export type ServerQuest = {
   objectId: string;
   showCode: string;
   instruction: string;
-  accepts: (answer: string) => boolean;
+  reward: number;
+  accepts: AnswerValidator;
 };
 
 export const serverQuests: ServerQuest[] = [
   {
-    id: 'laptop-pinned-messages',
-    title: 'Сколько важного',
+    id: 'guitar-stickers',
+    title: 'Наклейка раз, наклейка два...',
     answerType: 'Ответ в формате числа',
-    objectId: 'laptop-big-room',
+    objectId: 'guitar-big-room',
+    showCode: 'show-5907',
+    instruction: 'Сколько Лев наклеил наклеек на свою гитару? Рисунки не считаем!',
+    reward: 1,
+    accepts: integerRange(33, 38),
+  },
+  {
+    id: 'painting-brown-objects',
+    title: 'Картина неизвестного художника',
+    answerType: 'Ответ в формате числа',
+    objectId: 'quest-empty-frame-above-sofa',
+    showCode: 'show-4371',
+    instruction: 'Надо посчитать сколько коричневых объектов изображено на настоящей картине.',
+    reward: 1,
+    accepts: exactVariants('8'),
+  },
+  {
+    id: 'notebook-code',
+    title: 'Лев, а можно посмотреть?',
+    answerType: 'Ответ в формате кода aks-####',
+    objectId: 'quest-open-notebook-big-room',
+    showCode: 'show-8154',
+    instruction:
+      'На одной из страниц в красной тетради был написан код... что стало с его судьбой потом - загадка',
+    reward: 1,
+    accepts: aksCodeAnswer('aks-5256'),
+  },
+  {
+    id: 'phone-telegram-bio',
+    title: 'СЕКРЕТНЫЙ АГЕНТ',
+    answerType: 'Ответ в формате кода aks-####',
+    objectId: 'quest-iphone-work-room',
+    showCode: 'show-5892',
+    instruction: 'Я точно видел, что у одного из помощников в телеграмме необычное описание...',
+    reward: 1,
+    accepts: aksCodeAnswer('aks-4913'),
+  },
+  {
+    id: 'connect-four-red-counters',
+    title: 'Все на красное!',
+    answerType: 'Ответ в формате числа',
+    objectId: 'quest-connect-four-big-room',
+    showCode: 'show-8457',
+    instruction:
+      'Количество красных фишек в каждой игре Connect-4 одинаковое. Но в нашей версии что-то не так',
+    reward: 1,
+    accepts: exactVariants('20'),
+  },
+  {
+    id: 'red-book-last-page',
+    title: 'Страница за страницей',
+    answerType: 'Ответ в формате числа',
+    objectId: 'quest-red-book-sofa-right-arm',
+    showCode: 'show-5097',
+    instruction:
+      'Как-то раз я узнал какой последний номер у страницы Олиной книги "Смешная история"... после этого я не мог уснуть...',
+    reward: 1,
+    accepts: integerRange(387, 389),
+  },
+  {
+    id: 'laptop-pinned-messages',
+    title: 'Важные события',
+    answerType: 'Ответ в формате числа',
+    objectId: 'laptop-big-room-model',
     showCode: 'show-4242',
-    instruction: 'Сколько запиненных сообщений в телеграмм диалоге Льва и Оли?',
-    accepts: (answer) => {
-      const value = Number(answer.trim());
-      return Number.isInteger(value) && value >= 25 && value <= 27;
-    },
+    instruction: 'Сколько же важных запиненных сообщений в нашем с Олей диалоге...',
+    reward: 1,
+    accepts: integerRange(25, 27),
+  },
+  {
+    id: 'laptop-phone-number',
+    title: 'Ало, это сербская Оля?',
+    answerType: 'Ответ в формате номера телефона',
+    objectId: 'laptop-work-room-model',
+    showCode: 'show-0442',
+    instruction: 'За этим артефактом охотятся все журналисты... сербский номер телефона Ольги А.',
+    reward: 1,
+    accepts: serbianPhoneAnswer('+381638041416'),
+  },
+  {
+    id: 'pill-time',
+    title: 'Время для взрослых вещей',
+    answerType: 'Ответ в формате времени, например 13:20',
+    objectId: 'quest-blister-pack-divider',
+    showCode: 'show-3270',
+    instruction:
+      'А вы время видели??? Почему Оля еще таблетки не пила??? А ВЫ ЗНАЕТЕ ВО СКОЛЬКО ОНА ЛЮБИТ ИХ ПИТЬ???????',
+    reward: 1,
+    accepts: exactVariants('21:45'),
+  },
+  {
+    id: 'washing-machine-maze',
+    title: 'Братик, я застряла в стиралке!',
+    answerType: 'Пройти лабиринт и выбраться из стиралки',
+    objectId: 'washing-machine',
+    showCode: 'show-6854',
+    instruction:
+      'Помоги Оле выйти из лабиринта стиральной машины: она не видит стены, а тебе доступна только часть карты.\nОбъединяйся с другими помощниками, но не показывай Оле экран смартфона!',
+    reward: 1,
+    accepts: () => false,
+  },
+  {
+    id: 'exercise-book-question',
+    title: 'А я B2B или AI-67?',
+    answerType: 'Ответ в формате числа',
+    objectId: 'quest-exercise-book-work-room',
+    showCode: 'show-7368',
+    instruction:
+      'Прочитай Оле список фраз. Попроси её назвать номер той, которую она никогда не задавала Льву:\n\n1. А я ёжик или грибочек?\n2. А я крем или посыпка из апельсина?\n3. Я сбитень или микро-пельмени?\n4. А я микро-снег или нано-снег?\n5. А я сироп от кашля или шипучая таблетка или кашляющая креветка в фарфалле?\n6. А я коровка или курочка?\n7. Я стекляшка или носик для капель?\n8. Я мармеладный червячок в кислой посыпке или зефирка?\n9. А я кисель или адронный коллайдер?\n10. А я озон или вкусвилл?\n11. Я фундук, миндаль, кокос или фисташка?',
+    reward: 1,
+    accepts: exactVariants('9'),
   },
 ];
+
+export function countBeansForQuests(completedQuestIds: Iterable<string>) {
+  const completedIds = new Set(completedQuestIds);
+
+  return serverQuests.reduce(
+    (total, quest) => total + (completedIds.has(quest.id) ? quest.reward : 0),
+    0,
+  );
+}
+
+export function getTotalBeanReward() {
+  return serverQuests.reduce((total, quest) => total + quest.reward, 0);
+}
 
 export function normalizeQuestCode(value: string) {
   const code = value.trim().toLowerCase();

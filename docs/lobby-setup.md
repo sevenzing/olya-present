@@ -12,7 +12,7 @@ Local Supabase applies both migrations in `supabase/migrations/` when it starts.
 
 Player-facing text is centralized in `src/config/locale.ts`. The guest identity list is managed by `sort_order` in `public.agent_code_pool`; its `slug` is a stable text identifier and its `emoji` is shown on the helper's phone and host screen. The internal `agent-####` codes remain database-only.
 
-Run `npx supabase test db` for database rules and `npm run test:e2e` for the solo game plus the TV/two-guest lobby flow. `npm run test:e2e` expects local Supabase to be running and creates a disposable `host@example.test` account in that local database. It does not use hosted project credentials.
+Run `npx supabase test db` for database rules and `npm run test:e2e` for the TV and helper lobby flow. `npm run test:e2e` expects local Supabase to be running and creates a disposable `host@example.test` account in that local database. It does not use hosted project credentials.
 
 ## Vercel and hosted Supabase
 
