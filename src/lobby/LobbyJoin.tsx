@@ -169,7 +169,6 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
               maxLength={40}
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder={ru.lobby.namePlaceholder}
               required
             />
           </label>
@@ -182,7 +181,6 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
             {isBusy ? ru.lobby.signingIn : ru.lobby.join}
           </button>
         </form>
-        <p className="lobby-footnote">{ru.lobby.helperIdentityNote}</p>
       </section>
     </main>
   );

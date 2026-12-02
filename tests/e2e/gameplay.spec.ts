@@ -141,7 +141,7 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
     'Кофемашина',
   );
   await page.mouse.click(bounds.x + bounds.width * 0.72, bounds.y + bounds.height * 0.5);
-  await page.getByRole('button', { name: 'Кофемашина: Сварить кофе' }).click();
+  await page.getByRole('button', { name: 'Кофемашина: Сварить кофу' }).click();
   await expect(page.locator('[data-dialogue-scene="ending"]')).toBeVisible();
   await expect(page.getByText('Ого, у тебя получилось?!')).toBeVisible();
   await expect
@@ -162,7 +162,7 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
   await page.getByRole('button', { name: 'Дальше' }).click();
   await page.getByRole('button', { name: 'Дальше' }).click();
   await expect(
-    page.getByText('Думаю, тебе стоит заглянуть в круглый красный пуфик в своей комнате…'),
+    page.getByText('Думаю, тебе стоит заглянуть в круглый красный пуфик в своей комнате...'),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Завершить' }).click();
   await expect(page.locator('[data-dialogue-event="giftReveal"]')).toBeVisible();
