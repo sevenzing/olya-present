@@ -10,6 +10,7 @@ import { EndGameDialog } from './ui/EndGameDialog';
 import { GameHud, type InteractionChoice } from './ui/GameHud';
 import { SettingsDialog } from './ui/SettingsDialog';
 import { LiveQuestDialog, type LiveQuest } from './ui/LiveQuestDialog';
+import { BeanRewardFlight, type BeanFlight } from './ui/BeanRewardFlight';
 
 const Apartment = dynamic(() => import('./scene/Apartment').then((module) => module.Apartment), {
   ssr: false,
@@ -54,6 +55,8 @@ export default function App({
   const [liveQuests, setLiveQuests] = useState<LiveQuest[]>([]);
   const [liveBeanCount, setLiveBeanCount] = useState(0);
   const [liveBeanTotal, setLiveBeanTotal] = useState(0);
+  const [beanFlight, setBeanFlight] = useState<BeanFlight | null>(null);
+  const beanFlightResolver = useRef<(() => void) | null>(null);
   const [activeLiveQuestId, setActiveLiveQuestId] = useState<string | null>(null);
   const noticeTimeout = useRef<number | null>(null);
 
@@ -91,7 +94,7 @@ export default function App({
     [],
   );
 
-  const displayedBeanCount = liveBeanCount;
+  const displayedBeanCount = beanFlight?.baseCount ?? liveBeanCount;
   const displayedBeanTotal = liveBeanTotal;
   const activeLiveQuest = liveQuests.find((quest) => quest.id === activeLiveQuestId) ?? null;
 
@@ -149,6 +152,35 @@ export default function App({
     setNotice(message);
     if (noticeTimeout.current) window.clearTimeout(noticeTimeout.current);
     noticeTimeout.current = window.setTimeout(() => setNotice(''), duration);
+  }, []);
+
+  const animateBeanReward = useCallback(
+    (amount: number, source: DOMRect) => {
+      const target = document
+        .querySelector('[data-testid="coffee-bean-counter-target"]')
+        ?.getBoundingClientRect();
+      if (!target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return Promise.resolve();
+      }
+
+      return new Promise<void>((resolve) => {
+        beanFlightResolver.current = resolve;
+        setBeanFlight({
+          id: crypto.randomUUID(),
+          amount,
+          baseCount: liveBeanCount,
+          from: { x: source.left + source.width / 2, y: source.top + source.height / 2 },
+          to: { x: target.left + target.width / 2, y: target.top + target.height / 2 },
+        });
+      });
+    },
+    [liveBeanCount],
+  );
+
+  const finishBeanFlight = useCallback(() => {
+    setBeanFlight(null);
+    beanFlightResolver.current?.();
+    beanFlightResolver.current = null;
   }, []);
 
   const pickObject = useCallback(
@@ -310,8 +342,11 @@ export default function App({
           quest={activeLiveQuest}
           onClose={() => setActiveLiveQuestId(null)}
           onRefresh={refreshLiveGame}
+          onReward={animateBeanReward}
         />
       )}
+
+      <BeanRewardFlight flight={beanFlight} onComplete={finishBeanFlight} />
 
       {gamePhase === 'playing' && isSettingsOpen && (
         <SettingsDialog

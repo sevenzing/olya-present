@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { MousePointer2, Settings, Sparkles } from 'lucide-react';
 import type { InteractiveObject } from '../game/quests';
 import { ru } from '../config/locale';
+import { CoffeeBeanIcon } from './CoffeeBeanIcon';
 
 export type InteractionChoice = {
   label: string;
@@ -54,8 +55,10 @@ export function GameHud({
           </div>
         </div>
 
-        <div className="bean-card">
-          <div className="bean-icon">✿</div>
+        <div className="bean-card" data-testid="coffee-bean-counter-target">
+          <div className="bean-icon">
+            <CoffeeBeanIcon />
+          </div>
           <div>
             <strong data-testid="coffee-bean-count">
               {beanCount} <small>/ {beanTotal}</small>

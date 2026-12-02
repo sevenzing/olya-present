@@ -46,6 +46,7 @@ export async function POST(request: Request, context: { params: Promise<{ sessio
     if (existing) {
       return Response.json({
         status: 'completed',
+        newlyCompleted: false,
         beanCount: countBeansForQuests(completions?.map((completion) => completion.quest_id) ?? []),
       });
     }
@@ -71,6 +72,7 @@ export async function POST(request: Request, context: { params: Promise<{ sessio
     if (result.completed) {
       return Response.json({
         status: 'completed',
+        newlyCompleted: !existing,
         beanCount: countBeansForQuests(
           updatedCompletions?.map((completion) => completion.quest_id) ?? [],
         ),

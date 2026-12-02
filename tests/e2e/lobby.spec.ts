@@ -188,10 +188,22 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ questId: 'laptop-pinned-messages', answer: '26' }),
         });
-        return (await response.json()) as { status: string; beanCount: number };
+        return (await response.json()) as {
+          status: string;
+          newlyCompleted: boolean;
+          beanCount: number;
+        };
       }, sessionId);
-    expect(await submitAnswer()).toEqual({ status: 'completed', beanCount: laptopQuest.reward });
-    expect(await submitAnswer()).toEqual({ status: 'completed', beanCount: laptopQuest.reward });
+    expect(await submitAnswer()).toEqual({
+      status: 'completed',
+      newlyCompleted: true,
+      beanCount: laptopQuest.reward,
+    });
+    expect(await submitAnswer()).toEqual({
+      status: 'completed',
+      newlyCompleted: false,
+      beanCount: laptopQuest.reward,
+    });
     await expect(tv.getByTestId('coffee-bean-count')).toHaveText(
       `${laptopQuest.reward} / ${gameSnapshot.beanTotal}`,
       { timeout: 7000 },

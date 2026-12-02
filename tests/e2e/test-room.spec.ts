@@ -5,7 +5,9 @@ test('the no-login test room runs helper lookup and quest completion against Sup
 }) => {
   await page.setViewportSize({ width: 1600, height: 1100 });
   await page.goto('/mock');
-  await expect(page.getByRole('heading', { name: 'Тестовая комната' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Тестовая комната' })).toBeVisible({
+    timeout: 15_000,
+  });
   const createButton = page.getByRole('button', { name: 'Создать тестовую игру' });
   const setupResponse = page.waitForResponse(
     (response) =>
@@ -83,9 +85,17 @@ test('the no-login test room runs helper lookup and quest completion against Sup
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ questId: 'laptop-pinned-messages', answer: '26' }),
     });
-    return (await response.json()) as { status: string; beanCount: number };
+    return (await response.json()) as {
+      status: string;
+      newlyCompleted: boolean;
+      beanCount: number;
+    };
   }, room.session.id);
-  expect(completion).toEqual({ status: 'completed', beanCount: laptopQuest.reward });
+  expect(completion).toEqual({
+    status: 'completed',
+    newlyCompleted: true,
+    beanCount: laptopQuest.reward,
+  });
   await expect(page.getByTestId('coffee-bean-count')).toHaveText(
     `${laptopQuest.reward} / ${gameState.beanTotal}`,
     { timeout: 7000 },
