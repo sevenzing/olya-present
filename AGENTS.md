@@ -4,6 +4,8 @@ Before starting a task, read `docs/product-brief.md` and `docs/current-state.md`
 
 Check `git status` before editing. Preserve unrelated user changes and work in progress. The Blender scene is maintained separately: do not edit Blender files, scene scripts, materials, or references unless the user explicitly assigns that work. Do not stage unrelated files in a commit.
 
+Before writing code, fetch `origin/main` and verify it is current. Start task branches from the latest `origin/main`; for an existing PR branch, merge the latest main and resolve conflicts before implementation.
+
 For each substantive task, check whether bounded work can be split safely. Proactively use subagents for independent implementation, research, or review when useful, coordinate ownership of shared files, and integrate and verify their results. Do not skip delegation because conversation context was compacted; re-read this instruction each task. Tell the user what work was delegated.
 
 Tests should verify behavior and stable data contracts, not exact owner-editable quest copy. Prefer stable selectors and structured state assertions over matching quest instructions or draft dialogue verbatim.

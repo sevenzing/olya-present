@@ -5,9 +5,10 @@
 1. Read the root `AGENTS.md`.
 2. Read `docs/product-brief.md` for product intent and `docs/current-state.md` for what exists now.
 3. Read only the decision records and implementation files relevant to the task.
-4. Check `git status` and identify user edits, other-agent work, and generated files before changing anything.
-5. If the task changes product direction or depends on an unresolved product question, explain the uncertainty and continue only with work that does not depend on guessing.
-6. For substantive tasks, delegate bounded independent implementation, research, or review to subagents when practical. Coordinate ownership where files are shared, integrate and review their work, and report what was delegated. Re-check this guidance after context compaction.
+4. Before writing code, fetch `origin/main` and verify the feature branch is based on the latest main. Create a new task branch from it, or merge the latest main into an existing PR branch and resolve conflicts before implementation. Do not rely on a stale local `main`.
+5. Check `git status` and identify user edits, other-agent work, and generated files before changing anything.
+6. If the task changes product direction or depends on an unresolved product question, explain the uncertainty and continue only with work that does not depend on guessing.
+7. For substantive tasks, delegate bounded independent implementation, research, or review to subagents when practical. Coordinate ownership where files are shared, integrate and review their work, and report what was delegated. Re-check this guidance after context compaction.
 
 Agent work items use `TASK-00N` IDs and must produce one focused PR. Questions or private content needed from the project owner use separate `OWNER-INPUT-00N` entries; do not turn owner decisions into agent tasks or label agent research tasks as questions for the owner.
 
