@@ -25,6 +25,7 @@ type AppProps = {
   onEndGame?: () => Promise<void>;
   embedded?: boolean;
   restartSignal?: number;
+  skipOpeningSignal?: number;
   storageKey?: string;
   liveSessionId?: string;
 };
@@ -39,6 +40,7 @@ export default function App({
   onEndGame,
   embedded = false,
   restartSignal = 0,
+  skipOpeningSignal = 0,
   storageKey,
   liveSessionId,
 }: AppProps) {
@@ -87,6 +89,13 @@ export default function App({
     setMapRevealed(false);
     setGamePhase('opening');
   }, [embedded, restartSignal, storageKey]);
+
+  useEffect(() => {
+    if (!embedded || skipOpeningSignal === 0 || gamePhase === 'loading') return;
+
+    setMapRevealed(true);
+    if (gamePhase === 'opening') setGamePhase('playing');
+  }, [embedded, gamePhase, skipOpeningSignal]);
 
   useEffect(
     () => () => {

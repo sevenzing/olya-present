@@ -31,9 +31,19 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     return result.testRoom;
   });
   const assignedQuestIds = Object.values(room.assignmentsByParticipant).flat();
-  expect(assignedQuestIds).toHaveLength(23);
+  expect(assignedQuestIds).toHaveLength(13);
   expect(new Set(assignedQuestIds).size).toBe(11);
   expect(assignedQuestIds.filter((questId) => questId === 'washing-machine-maze')).toHaveLength(3);
+  for (const questId of new Set(assignedQuestIds)) {
+    const assignmentCount = assignedQuestIds.filter((assignedId) => assignedId === questId).length;
+    expect(assignmentCount).toBe(questId === 'washing-machine-maze' ? 3 : 1);
+  }
+
+  await expect(page.getByRole('button', { name: 'Пропустить диалог' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Поиск по кодам' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Пропустить диалог' }).click();
+  await expect(page.getByRole('button', { name: 'Диалог завершён' })).toBeDisabled();
+  await expect(page.getByRole('heading', { name: 'Поиск по кодам' }).first()).toBeVisible();
 
   const gameState = await page.evaluate(async (sessionId) => {
     const response = await fetch(`/api/game/${sessionId}`);
@@ -53,9 +63,9 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   expect(laptopHelperIndex).toBeGreaterThanOrEqual(0);
 
   const helperPhone = page.locator('.mock-phone').nth(laptopHelperIndex);
-  await helperPhone.getByLabel('Код задания').fill('show-4242');
-  await helperPhone.getByRole('button', { name: 'Открыть задание' }).click();
-  await expect(helperPhone.getByText(/сообщений закреплено/)).toBeVisible();
+  await helperPhone.getByLabel('Сюда можно ввести код, который скажет Оля').fill('show-4242');
+  await helperPhone.getByRole('button', { name: 'Найти задание' }).click();
+  await expect(helperPhone.getByText(/запиненных сообщений/)).toBeVisible();
 
   const completion = await page.evaluate(async (sessionId) => {
     const response = await fetch(`/api/game/${sessionId}/answer`, {
@@ -66,7 +76,7 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     return (await response.json()) as { status: string; beanCount: number };
   }, room.session.id);
   expect(completion).toEqual({ status: 'completed', beanCount: 1 });
-  await expect(helperPhone.getByText('1 / 11 кофейных зёрен')).toBeVisible();
+  await expect(page.locator('.bean-card strong')).toHaveText('1 / 11', { timeout: 7000 });
 
   const resetResponse = page.waitForResponse(
     (response) =>

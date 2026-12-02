@@ -42,6 +42,7 @@ export function MockPage() {
   const [isSaving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [restartSignal, setRestartSignal] = useState(0);
+  const [skipOpeningSignal, setSkipOpeningSignal] = useState(0);
 
   const loadRoom = useCallback(async () => {
     setLoading(true);
@@ -52,6 +53,7 @@ export function MockPage() {
       if (!response.ok) throw new Error(result.error || ru.testRoom.loadError);
       setRoom(result.testRoom ?? null);
       setIntroComplete(false);
+      setSkipOpeningSignal(0);
       if (result.testRoom) setHelperCount(result.testRoom.guests.length);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : ru.testRoom.loadError);
@@ -107,9 +109,33 @@ export function MockPage() {
       setRoom(result.testRoom);
       setIntroComplete(false);
       setHelperCount(result.testRoom.guests.length);
+      setSkipOpeningSignal(0);
       setRestartSignal((value) => value + 1);
     } catch (startError) {
       setError(startError instanceof Error ? startError.message : ru.testRoom.setupError);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const skipDialogue = async () => {
+    if (!room || introComplete || isSaving) return;
+
+    setSaving(true);
+    setError('');
+    try {
+      const response = await fetch('/api/lobby/intro-state', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sessionId: room.session.id, introComplete: true }),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(result.error || ru.testRoom.skipDialogueError);
+
+      setIntroComplete(true);
+      setSkipOpeningSignal((value) => value + 1);
+    } catch (skipError) {
+      setError(skipError instanceof Error ? skipError.message : ru.testRoom.skipDialogueError);
     } finally {
       setSaving(false);
     }
@@ -161,7 +187,12 @@ export function MockPage() {
   return (
     <div className="mock-layout">
       <section className="mock-player-pane" aria-label="Экран Оли">
-        <App embedded restartSignal={restartSignal} liveSessionId={room.session.id} />
+        <App
+          embedded
+          restartSignal={restartSignal}
+          skipOpeningSignal={skipOpeningSignal}
+          liveSessionId={room.session.id}
+        />
       </section>
 
       <aside className="mock-phones-pane" aria-label="Телефоны помощников">
@@ -170,6 +201,17 @@ export function MockPage() {
             <p className="eyebrow">РЕЖИМ РАЗРАБОТКИ</p>
             <h1>{ru.testRoom.title}</h1>
             <span>{ru.testRoom.subtitle}</span>
+            <div className="mock-tools">
+              <strong>{ru.testRoom.tools}</strong>
+              <button
+                className="mock-tool-button"
+                type="button"
+                onClick={skipDialogue}
+                disabled={introComplete || isSaving}
+              >
+                {introComplete ? ru.testRoom.dialogueCompleted : ru.testRoom.skipDialogue}
+              </button>
+            </div>
           </div>
           <div className="mock-actions">
             <div className="mock-count-control" aria-label={ru.testRoom.helperCount}>

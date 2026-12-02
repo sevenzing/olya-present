@@ -77,8 +77,8 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
     await expect(tv.locator('[data-dialogue-scene="opening"]')).toBeVisible();
     await advanceOpeningDialogue(tv);
     await expect(tv.locator('canvas')).toBeVisible();
-    await expect(firstGuest.getByRole('heading', { name: 'Найди своё задание' })).toBeVisible();
-    await expect(firstGuest.getByLabel('Код задания')).toBeVisible();
+    await expect(firstGuest.getByRole('heading', { name: 'Поиск по кодам' })).toBeVisible();
+    await expect(firstGuest.getByLabel('Сюда можно ввести код, который скажет Оля')).toBeVisible();
     await expect(firstGuest.getByText('Тебе назначено 11 заданий.')).toHaveCount(0);
 
     const gameSnapshot = await tv.evaluate(async (sessionId) => {
@@ -87,7 +87,7 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
         quests: {
           id: string;
           showCode: string;
-          description: string;
+          answerType: string;
           helpers: { helper_emoji: string }[];
         }[];
         beanCount: number;
@@ -96,8 +96,8 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
     }, new URL(joinUrl).pathname.split('/').at(-1));
     const laptopQuest = gameSnapshot.quests.find((quest) => quest.id === 'laptop-pinned-messages');
     expect(laptopQuest?.showCode).toBe('show-4242');
-    expect(laptopQuest?.helpers).toHaveLength(2);
-    expect(laptopQuest?.description).not.toMatch(/сообщений закреплено/);
+    expect(laptopQuest?.helpers).toHaveLength(1);
+    expect(laptopQuest?.answerType).toBe('Ответ в формате числа');
     expect(gameSnapshot.beanCount).toBe(0);
     expect(gameSnapshot.beanTotal).toBe(11);
 
@@ -114,29 +114,32 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
     const unassignedGuest = guestIdentities.find(({ emoji }) =>
       laptopQuest?.helpers.every((helper) => helper.helper_emoji !== emoji),
     )?.guest;
-    expect(assignedGuests).toHaveLength(2);
+    expect(assignedGuests).toHaveLength(1);
     expect(unassignedGuest).toBeTruthy();
 
     const taskCode = 'show-4242';
     const firstAssigned = assignedGuests[0].guest;
-    await firstAssigned.getByLabel('Код задания').fill('show-9999');
-    await firstAssigned.getByRole('button', { name: 'Открыть задание' }).click();
-    await expect(
-      firstAssigned.getByText('Такого задания нет. Проверь код и попробуй ещё раз.'),
-    ).toBeVisible();
+    await firstAssigned.getByLabel('Сюда можно ввести код, который скажет Оля').fill('show-9999');
+    await firstAssigned.getByRole('button', { name: 'Найти задание' }).click();
+    await expect(firstAssigned.getByRole('alertdialog')).toContainText('Такого задания нет.');
+    await firstAssigned.getByRole('button', { name: 'Понятно' }).click();
     for (const { guest } of assignedGuests) {
-      await guest.getByLabel('Код задания').fill(taskCode);
-      await guest.getByRole('button', { name: 'Открыть задание' }).click();
-      await expect(guest.getByText(/сообщений закреплено/)).toBeVisible();
+      await guest.getByLabel('Сюда можно ввести код, который скажет Оля').fill(taskCode);
+      await guest.getByRole('button', { name: 'Найти задание' }).click();
+      await expect(guest.getByText(/запиненных сообщений/)).toBeVisible();
     }
 
-    await unassignedGuest!.getByLabel('Код задания').fill(taskCode);
-    await unassignedGuest!.getByRole('button', { name: 'Открыть задание' }).click();
-    await expect(unassignedGuest!.getByText(/Поиск приостановлен ещё на/)).toBeVisible();
+    await unassignedGuest!.getByLabel('Сюда можно ввести код, который скажет Оля').fill(taskCode);
+    await unassignedGuest!.getByRole('button', { name: 'Найти задание' }).click();
+    await expect(unassignedGuest!.getByRole('alertdialog')).toContainText(/60 секунд/);
+    await unassignedGuest!.getByRole('button', { name: 'Понятно' }).click();
+    await expect(
+      unassignedGuest!.getByRole('button', { name: /^Блок на \d+ сек$/ }),
+    ).toBeDisabled();
     await unassignedGuest!.reload();
-    await unassignedGuest!.getByLabel('Код задания').fill(taskCode);
-    await unassignedGuest!.getByRole('button', { name: 'Открыть задание' }).click();
-    await expect(unassignedGuest!.getByText(/Поиск приостановлен ещё на/)).toBeVisible();
+    await expect(
+      unassignedGuest!.getByRole('button', { name: /^Блок на \d+ сек$/ }),
+    ).toBeDisabled();
 
     const sessionId = new URL(joinUrl).pathname.split('/').at(-1);
     if (!sessionId) throw new Error('The joined URL did not contain a session ID.');
@@ -183,15 +186,18 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
     expect(await submitAnswer()).toEqual({ status: 'completed', beanCount: 1 });
     expect(await submitAnswer()).toEqual({ status: 'completed', beanCount: 1 });
     await expect(tv.locator('.bean-card strong')).toHaveText('1 / 11', { timeout: 7000 });
-    await expect(assignedGuests[0].guest.getByText('Это задание уже выполнено.')).toBeVisible({
-      timeout: 7000,
-    });
-    await expect(assignedGuests[0].guest.getByText('1 / 11 кофейных зёрен')).toBeVisible({
-      timeout: 7000,
-    });
+    await assignedGuests[0].guest
+      .getByLabel('Сюда можно ввести код, который скажет Оля')
+      .fill(taskCode);
+    await assignedGuests[0].guest.getByRole('button', { name: 'Найти задание' }).click();
+    await expect(assignedGuests[0].guest.getByRole('alertdialog')).toContainText(
+      'Это задание уже выполнено.',
+    );
+    await assignedGuests[0].guest.getByRole('button', { name: 'Понятно' }).click();
+    await expect(assignedGuests[0].guest.getByText(/запиненных сообщений/)).toBeVisible();
 
     await firstGuest.reload();
-    await expect(firstGuest.getByRole('heading', { name: 'Найди своё задание' })).toBeVisible();
+    await expect(firstGuest.getByRole('heading', { name: 'Поиск по кодам' })).toBeVisible();
 
     await lateGuest.goto(joinUrl);
     await lateGuest.getByLabel('Как тебя зовут?').fill('Катя');

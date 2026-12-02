@@ -1694,6 +1694,40 @@ body {
   color: #98816a;
   font-size: 11px;
 }
+.mock-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.mock-tools strong {
+  color: #8d7257;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.mock-tool-button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #dfcbb3;
+  border-radius: 999px;
+  background: #fffaf4;
+  color: #73563c;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    opacity 140ms ease;
+}
+.mock-tool-button:not(:disabled):hover {
+  background: #f3e7d7;
+}
+.mock-tool-button:disabled {
+  cursor: default;
+  opacity: 0.62;
+}
 .mock-toolbar > div:first-child > .mock-assignment-total {
   display: block;
   margin-top: 4px;
