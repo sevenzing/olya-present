@@ -669,6 +669,13 @@ body {
   color: #59442f;
   box-shadow: 0 7px 21px #43321d38;
 }
+.interaction-choice--disabled,
+.interaction-choice--disabled:hover {
+  color: #a99a88;
+  background: #eee9e2;
+  box-shadow: 0 3px 10px #43321d1c;
+  cursor: not-allowed;
+}
 @keyframes interaction-choice-pop {
   0% {
     opacity: 0;

@@ -11,6 +11,12 @@ import { GameHud, type InteractionChoice } from './ui/GameHud';
 import { SettingsDialog } from './ui/SettingsDialog';
 import { LiveQuestDialog, type LiveQuest } from './ui/LiveQuestDialog';
 import { BeanRewardFlight, type BeanFlight } from './ui/BeanRewardFlight';
+import {
+  findDoor,
+  getDoorMenuState,
+  getOpenedRoomsForDoors,
+  type RoomId,
+} from './scene/roomAccess';
 
 const Apartment = dynamic(() => import('./scene/Apartment').then((module) => module.Apartment), {
   ssr: false,
@@ -18,6 +24,7 @@ const Apartment = dynamic(() => import('./scene/Apartment').then((module) => mod
 });
 
 type Point = { x: number; y: number };
+type DoorSelection = { id: string; label: string };
 type GamePhase = 'loading' | 'opening' | 'playing' | 'ending' | 'complete';
 
 type AppProps = {
@@ -41,6 +48,9 @@ export default function App({
   const [save, setSave] = useState<Save>(emptySave);
   const [hoveredObject, setHoveredObject] = useState<InteractiveObject | null>(null);
   const [selectedObject, setSelectedObject] = useState<InteractiveObject | null>(null);
+  const [selectedDoor, setSelectedDoor] = useState<DoorSelection | null>(null);
+  const [openedDoorIds, setOpenedDoorIds] = useState<Set<string>>(() => new Set());
+  const [openedRooms, setOpenedRooms] = useState<Set<RoomId>>(() => new Set(['big-room']));
   const [menuPoint, setMenuPoint] = useState<Point>({ x: 0, y: 0 });
   const [notice, setNotice] = useState('');
   const [isSettingsOpen, setSettingsOpen] = useState(false);
@@ -75,6 +85,9 @@ export default function App({
     setSettingsOpen(false);
     setEndGameConfirmationOpen(false);
     setSelectedObject(null);
+    setSelectedDoor(null);
+    setOpenedDoorIds(new Set());
+    setOpenedRooms(new Set(['big-room']));
     setNotice('');
     setMapRevealed(false);
     setGamePhase('opening');
@@ -188,13 +201,46 @@ export default function App({
       const gameElement = embedded ? document.querySelector('.game--embedded') : null;
       const bounds = gameElement?.getBoundingClientRect();
       setHoveredObject(null);
+      setSelectedDoor(null);
       setMenuPoint(bounds ? { x: point.x - bounds.left, y: point.y - bounds.top } : point);
       setSelectedObject(object);
     },
     [embedded],
   );
 
-  const dismissMenu = useCallback(() => setSelectedObject(null), []);
+  const pickDoor = useCallback(
+    (doorId: string, point: Point) => {
+      const door = findDoor(doorId);
+      if (!door) return;
+
+      const gameElement = embedded ? document.querySelector('.game--embedded') : null;
+      const bounds = gameElement?.getBoundingClientRect();
+      setHoveredObject(null);
+      setSelectedObject(null);
+      setMenuPoint(bounds ? { x: point.x - bounds.left, y: point.y - bounds.top } : point);
+      setSelectedDoor({ id: door.id, label: door.label });
+    },
+    [embedded],
+  );
+  const changeDoorState = useCallback(
+    (doorId: string, shouldOpen: boolean) => {
+      const door = findDoor(doorId);
+      if (!door || door.isExterior || !door.roomId) return;
+
+      const nextOpenedDoorIds = new Set(openedDoorIds);
+      if (shouldOpen) nextOpenedDoorIds.add(doorId);
+      else nextOpenedDoorIds.delete(doorId);
+
+      setOpenedDoorIds(nextOpenedDoorIds);
+      setOpenedRooms(getOpenedRoomsForDoors(nextOpenedDoorIds));
+      setSelectedDoor(null);
+    },
+    [openedDoorIds],
+  );
+  const dismissMenu = useCallback(() => {
+    setSelectedObject(null);
+    setSelectedDoor(null);
+  }, []);
   const registerOttomanFocus = useCallback((focus: () => void) => {
     setFocusOttoman(() => focus);
   }, []);
@@ -270,6 +316,29 @@ export default function App({
   }, [onEndGame]);
 
   const menuChoices = useMemo<InteractionChoice[]>(() => {
+    if (selectedDoor) {
+      const door = findDoor(selectedDoor.id);
+      const isOpen = openedDoorIds.has(selectedDoor.id);
+      const menuState = door ? getDoorMenuState(door, isOpen) : { canOpen: false, canClose: false };
+
+      return [
+        {
+          label: ru.game.openDoor,
+          tone: 'mint',
+          disabled: !menuState.canOpen,
+          offset: { x: -48, y: -68 },
+          onChoose: () => changeDoorState(selectedDoor.id, true),
+        },
+        {
+          label: ru.game.closeDoor,
+          tone: 'sky',
+          disabled: !menuState.canClose,
+          offset: { x: -145, y: 8 },
+          onChoose: () => changeDoorState(selectedDoor.id, false),
+        },
+      ];
+    }
+
     if (!selectedObject) return [];
 
     const liveQuest = liveQuests.find((quest) => quest.objectId === selectedObject.id);
@@ -305,7 +374,17 @@ export default function App({
         onChoose: () => handleObjectAction(selectedObject),
       },
     ];
-  }, [liveBeanCount, liveBeanTotal, handleObjectAction, inspectObject, liveQuests, selectedObject]);
+  }, [
+    changeDoorState,
+    liveBeanCount,
+    liveBeanTotal,
+    handleObjectAction,
+    inspectObject,
+    liveQuests,
+    openedDoorIds,
+    selectedDoor,
+    selectedObject,
+  ]);
 
   return (
     <main
@@ -315,11 +394,14 @@ export default function App({
     >
       <Apartment
         onPick={pickObject}
+        onDoorPick={pickDoor}
         onHover={setHoveredObject}
         onDismiss={dismissMenu}
         onFocusOttoman={registerOttomanFocus}
         onSceneReady={markSceneReady}
         wallsCutaway={wallsCutaway}
+        openedDoorIds={openedDoorIds}
+        openedRooms={openedRooms}
       />
 
       {gamePhase === 'playing' && (
@@ -328,6 +410,7 @@ export default function App({
           beanTotal={displayedBeanTotal}
           hoveredObject={hoveredObject}
           selectedObject={selectedObject}
+          selectedDoor={selectedDoor}
           menuPoint={menuPoint}
           menuChoices={menuChoices}
           notice={notice}

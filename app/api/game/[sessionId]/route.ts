@@ -74,10 +74,12 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
         showCode: quest.showCode,
         completed: completed.has(quest.id),
         answerLockSeconds,
-        helpers: assignments
-          .filter((assignment) => assignment.quest_id === quest.id)
-          .map((assignment) => helpers.find((helper) => helper.id === assignment.participant_id))
-          .filter((helper): helper is (typeof helpers)[number] => Boolean(helper)),
+        helpers: helpers.filter((helper) =>
+          assignments.some(
+            (assignment) =>
+              assignment.quest_id === quest.id && assignment.participant_id === helper.id,
+          ),
+        ),
       };
     });
 
