@@ -22,7 +22,8 @@ describe('server quest catalog', () => {
       if (quest.id !== 'washing-machine-maze') {
         expect(objectIds.has(quest.objectId)).toBe(true);
       }
-      expect(quest.reward).toBe(1);
+      expect(Number.isSafeInteger(quest.reward)).toBe(true);
+      expect(quest.reward).toBeGreaterThan(0);
       expect(quest.title.trim().length).toBeGreaterThan(0);
       expect(quest.instruction.trim().length).toBeGreaterThan(0);
     }

@@ -2,7 +2,7 @@ import { createAdminSupabaseClient } from '@/src/server/supabase/server';
 import { getRequestUser, isConfiguredHost } from '@/src/server/lobby/auth';
 import { isUuid, jsonError } from '@/src/server/lobby/http';
 import { addHelperIdentities } from '@/src/server/lobby/helpers';
-import { serverQuests } from '@/src/server/quests/catalog';
+import { countBeansForQuests, getTotalBeanReward, serverQuests } from '@/src/server/quests/catalog';
 import { ru } from '@/src/config/locale';
 import { isTestModeAvailable } from '@/src/server/lobby/test-mode';
 
@@ -70,6 +70,7 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
         objectId: quest.objectId,
         title: quest.title,
         answerType: quest.answerType,
+        reward: quest.reward,
         showCode: quest.showCode,
         completed: completed.has(quest.id),
         answerLockSeconds,
@@ -82,8 +83,8 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
 
     return Response.json({
       quests,
-      beanCount: completed.size,
-      beanTotal: serverQuests.reduce((total, quest) => total + quest.reward, 0),
+      beanCount: countBeansForQuests(completed),
+      beanTotal: getTotalBeanReward(),
     });
   } catch {
     return jsonError(ru.lobby.updateRoomError, 503);

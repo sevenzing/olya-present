@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadSave, saveGame, type Save } from './storage';
 
-const storageKey = 'olya-sims-quest-v1';
+const storageKey = 'olya-sims-quest:test-session';
 
 function createLocalStorage() {
   const values = new Map<string, string>();
@@ -12,7 +12,7 @@ function createLocalStorage() {
   };
 }
 
-describe('game progress storage', () => {
+describe('ending state storage', () => {
   beforeEach(() => {
     vi.stubGlobal('window', { localStorage: createLocalStorage() });
   });
@@ -22,30 +22,30 @@ describe('game progress storage', () => {
   });
 
   it('starts with empty progress when no save exists', () => {
-    expect(loadSave()).toEqual({ completed: [], brewed: false, endingSeen: false });
+    expect(loadSave(storageKey)).toEqual({ brewed: false, endingSeen: false });
   });
 
-  it('round-trips collected quests and ending state', () => {
-    const state: Save = { completed: ['remember-number'], brewed: true, endingSeen: true };
+  it('round-trips the ending state', () => {
+    const state: Save = { brewed: true, endingSeen: true };
 
-    saveGame(state);
+    saveGame(state, storageKey);
 
     expect(window.localStorage.getItem(storageKey)).toBe(JSON.stringify(state));
-    expect(loadSave()).toEqual(state);
+    expect(loadSave(storageKey)).toEqual(state);
   });
 
   it('recovers from malformed or incompatible stored data', () => {
     window.localStorage.setItem(storageKey, '{not valid json');
-    expect(loadSave()).toEqual({ completed: [], brewed: false, endingSeen: false });
+    expect(loadSave(storageKey)).toEqual({ brewed: false, endingSeen: false });
 
-    window.localStorage.setItem(storageKey, JSON.stringify({ completed: 'wrong shape' }));
-    expect(loadSave()).toEqual({ completed: [], brewed: false, endingSeen: false });
+    window.localStorage.setItem(storageKey, JSON.stringify({ brewed: false, endingSeen: null }));
+    expect(loadSave(storageKey)).toEqual({ brewed: false, endingSeen: false });
   });
 
   it('does not require browser storage during server rendering', () => {
     vi.stubGlobal('window', undefined);
 
-    expect(loadSave()).toEqual({ completed: [], brewed: false, endingSeen: false });
-    expect(() => saveGame({ completed: [], brewed: false, endingSeen: false })).not.toThrow();
+    expect(loadSave(storageKey)).toEqual({ brewed: false, endingSeen: false });
+    expect(() => saveGame({ brewed: false, endingSeen: false }, storageKey)).not.toThrow();
   });
 });

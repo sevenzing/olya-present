@@ -1,11 +1,10 @@
-import { RotateCcw, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { ru } from '../config/locale';
 
 type SettingsDialogProps = {
   wallsCutaway: boolean;
   onWallsCutawayChange: (visible: boolean) => void;
   onClose: () => void;
-  onResetProgress: () => void;
   onEndGame?: () => void;
 };
 
@@ -13,7 +12,6 @@ export function SettingsDialog({
   wallsCutaway,
   onWallsCutawayChange,
   onClose,
-  onResetProgress,
   onEndGame,
 }: SettingsDialogProps) {
   return (
@@ -30,9 +28,7 @@ export function SettingsDialog({
         >
           <X />
         </button>
-        <div className="quest-eyebrow">{ru.quest.settingsEyebrow}</div>
         <h2>{ru.quest.settings}</h2>
-        <p>{ru.quest.savedLocally}</p>
         <label className="toggle-row">
           <input
             type="checkbox"
@@ -41,9 +37,6 @@ export function SettingsDialog({
           />
           <span>{ru.quest.showShortWalls}</span>
         </label>
-        <button className="danger wide" onClick={onResetProgress}>
-          {ru.quest.resetProgress} <RotateCcw size={16} />
-        </button>
         {onEndGame && (
           <button className="danger wide end-game-button" onClick={onEndGame}>
             {ru.lobby.endGame}

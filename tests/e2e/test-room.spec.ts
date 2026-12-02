@@ -17,8 +17,6 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     await page.getByRole('button', { name: 'Начать тест заново' }).click();
   }
   expect((await setupResponse).ok()).toBe(true);
-  await expect(page.locator('.mock-phone')).toHaveCount(3);
-
   const room = await page.evaluate(async () => {
     const response = await fetch('/api/test-room');
     const result = (await response.json()) as {
@@ -30,13 +28,19 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     };
     return result.testRoom;
   });
+  const helperCount = room.guests.length;
+  await expect(page.locator('.mock-phone')).toHaveCount(helperCount);
+
   const assignedQuestIds = Object.values(room.assignmentsByParticipant).flat();
-  expect(assignedQuestIds).toHaveLength(13);
-  expect(new Set(assignedQuestIds).size).toBe(11);
-  expect(assignedQuestIds.filter((questId) => questId === 'washing-machine-maze')).toHaveLength(3);
+  const uniqueAssignedQuestIds = new Set(assignedQuestIds);
+  expect(uniqueAssignedQuestIds.size).toBeGreaterThan(0);
+  expect(assignedQuestIds).toHaveLength(uniqueAssignedQuestIds.size + helperCount - 1);
+  expect(assignedQuestIds.filter((questId) => questId === 'washing-machine-maze')).toHaveLength(
+    helperCount,
+  );
   for (const questId of new Set(assignedQuestIds)) {
     const assignmentCount = assignedQuestIds.filter((assignedId) => assignedId === questId).length;
-    expect(assignmentCount).toBe(questId === 'washing-machine-maze' ? 3 : 1);
+    expect(assignmentCount).toBe(questId === 'washing-machine-maze' ? helperCount : 1);
   }
 
   await expect(page.getByTestId('skip-dialogue')).toBeVisible();
@@ -48,15 +52,16 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   const gameState = await page.evaluate(async (sessionId) => {
     const response = await fetch(`/api/game/${sessionId}`);
     return (await response.json()) as {
-      quests: { id: string; showCode: string }[];
+      quests: { id: string; showCode: string; reward: number }[];
       beanCount: number;
       beanTotal: number;
     };
   }, room.session.id);
   expect(gameState.beanCount).toBe(0);
-  expect(gameState.beanTotal).toBe(11);
-  expect(gameState.quests).toHaveLength(gameState.beanTotal);
-  expect(new Set(gameState.quests.map((quest) => quest.id)).size).toBe(gameState.beanTotal);
+  expect(gameState.beanTotal).toBe(
+    gameState.quests.reduce((total, quest) => total + quest.reward, 0),
+  );
+  expect(new Set(gameState.quests.map((quest) => quest.id)).size).toBe(gameState.quests.length);
 
   const laptopHelperIndex = room.guests.findIndex((helper) =>
     room.assignmentsByParticipant[helper.id]?.includes('laptop-pinned-messages'),
@@ -80,8 +85,11 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     });
     return (await response.json()) as { status: string; beanCount: number };
   }, room.session.id);
-  expect(completion).toEqual({ status: 'completed', beanCount: 1 });
-  await expect(page.getByTestId('coffee-bean-count')).toHaveText('1 / 11', { timeout: 7000 });
+  expect(completion).toEqual({ status: 'completed', beanCount: laptopQuest.reward });
+  await expect(page.getByTestId('coffee-bean-count')).toHaveText(
+    `${laptopQuest.reward} / ${gameState.beanTotal}`,
+    { timeout: 7000 },
+  );
 
   const resetResponse = page.waitForResponse(
     (response) =>
@@ -89,16 +97,18 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   );
   await page.getByRole('button', { name: 'Начать тест заново' }).click();
   expect((await resetResponse).ok()).toBe(true);
-  await expect(page.locator('.mock-phone')).toHaveCount(3);
+  await expect(page.locator('.mock-phone')).toHaveCount(helperCount);
   const resetState = await page.evaluate(async (sessionId) => {
     const response = await fetch(`/api/game/${sessionId}`);
     return (await response.json()) as {
-      quests: unknown[];
+      quests: { id: string; reward: number }[];
       beanCount: number;
       beanTotal: number;
     };
   }, room.session.id);
   expect(resetState.beanCount).toBe(0);
-  expect(resetState.beanTotal).toBe(11);
-  expect(resetState.quests).toHaveLength(resetState.beanTotal);
+  expect(resetState.beanTotal).toBe(
+    resetState.quests.reduce((total, quest) => total + quest.reward, 0),
+  );
+  expect(new Set(resetState.quests.map((quest) => quest.id)).size).toBe(resetState.quests.length);
 });

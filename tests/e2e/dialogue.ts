@@ -18,25 +18,6 @@ export async function advanceOpeningDialogue(page: Page) {
   throw new Error('Opening dialogue did not reach the game start button.');
 }
 
-export async function advanceEndingDialogue(page: Page) {
-  for (let step = 0; step < 30; step += 1) {
-    if (await page.locator('[data-dialogue-scene="complete"]').isVisible()) return;
-
-    const giftReveal = page.locator('[data-dialogue-event="giftReveal"]');
-    if (await giftReveal.isVisible()) {
-      await expect(giftReveal).toBeHidden({ timeout: 10_000 });
-      continue;
-    }
-
-    if (!(await page.locator('[data-dialogue-scene="ending"]').isVisible())) continue;
-
-    await expectDialogueLineToFinish(page);
-    await page.getByTestId('dialogue-next').click();
-  }
-
-  throw new Error('Ending dialogue did not reach the complete screen.');
-}
-
 async function expectDialogueLineToFinish(page: Page) {
   const line = page.getByTestId('dialogue-line');
   await expect

@@ -88,6 +88,7 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
         quests: {
           id: string;
           showCode: string;
+          reward: number;
           helpers: { helper_emoji: string }[];
         }[];
         beanCount: number;
@@ -95,10 +96,13 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
       };
     }, new URL(joinUrl).pathname.split('/').at(-1));
     const laptopQuest = gameSnapshot.quests.find((quest) => quest.id === 'laptop-pinned-messages');
+    if (!laptopQuest) throw new Error('The laptop quest is missing from the game snapshot.');
     expect(laptopQuest?.showCode).toMatch(/^show-\d{4}$/);
     expect(laptopQuest?.helpers).toHaveLength(1);
     expect(gameSnapshot.beanCount).toBe(0);
-    expect(gameSnapshot.beanTotal).toBe(11);
+    expect(gameSnapshot.beanTotal).toBe(
+      gameSnapshot.quests.reduce((total, quest) => total + quest.reward, 0),
+    );
 
     const guests = [firstGuest, secondGuest, thirdGuest];
     const guestIdentities = await Promise.all(
@@ -186,9 +190,12 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
         });
         return (await response.json()) as { status: string; beanCount: number };
       }, sessionId);
-    expect(await submitAnswer()).toEqual({ status: 'completed', beanCount: 1 });
-    expect(await submitAnswer()).toEqual({ status: 'completed', beanCount: 1 });
-    await expect(tv.getByTestId('coffee-bean-count')).toHaveText('1 / 11', { timeout: 7000 });
+    expect(await submitAnswer()).toEqual({ status: 'completed', beanCount: laptopQuest.reward });
+    expect(await submitAnswer()).toEqual({ status: 'completed', beanCount: laptopQuest.reward });
+    await expect(tv.getByTestId('coffee-bean-count')).toHaveText(
+      `${laptopQuest.reward} / ${gameSnapshot.beanTotal}`,
+      { timeout: 7000 },
+    );
     await assignedGuests[0].guest.getByTestId('helper-code-input').fill(taskCode);
     await assignedGuests[0].guest.getByTestId('helper-code-submit').click();
     await expect(assignedGuests[0].guest.getByRole('alertdialog')).toBeVisible();
