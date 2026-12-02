@@ -51,6 +51,24 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   await expect(page.getByTestId('skip-dialogue')).toBeDisabled();
   await expect(page.getByTestId('helper-search-title').first()).toBeVisible();
 
+  const gameCanvas = page.locator('.mock-player-pane canvas');
+  await expect(gameCanvas).toBeVisible();
+  const canvasBounds = await gameCanvas.boundingBox();
+  if (!canvasBounds) throw new Error('The mock game canvas is not measurable.');
+  await page.mouse.click(
+    canvasBounds.x + canvasBounds.width / 2,
+    canvasBounds.y + canvasBounds.height / 2,
+  );
+
+  const openDoor = page.getByRole('button', { name: 'Межкомнатная дверь: Открыть' });
+  const closeDoor = page.getByRole('button', { name: 'Межкомнатная дверь: Закрыть' });
+  await expect(openDoor).toBeEnabled();
+  await expect(closeDoor).toBeDisabled();
+  await openDoor.click();
+  await expect(openDoor).toBeDisabled();
+  await expect(closeDoor).toBeEnabled();
+  await closeDoor.click();
+
   const gameState = await page.evaluate(async (sessionId) => {
     const response = await fetch(`/api/game/${sessionId}`);
     return (await response.json()) as {

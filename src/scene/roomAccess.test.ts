@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { objects } from '../game/quests';
 import {
   canInteractWithRoom,
@@ -6,7 +7,8 @@ import {
   getRoomForObject,
   getDoorMenuState,
   isDoorFrameName,
-  roomFogBounds,
+  readRoomFogRegions,
+  updateRoomContentVisibility,
   type RoomId,
 } from './roomAccess';
 
@@ -22,11 +24,42 @@ describe('room access', () => {
     expect(canInteractWithRoom('work-room', openedRooms)).toBe(true);
   });
 
+  it('hides each room-content group until that room is opened', () => {
+    const scene = new THREE.Group();
+    const workRoom = new THREE.Group();
+    const bedroom = new THREE.Group();
+    workRoom.name = 'RoomContent_WorkRoom';
+    bedroom.name = 'RoomContent_Bedroom';
+    scene.add(workRoom, bedroom);
+
+    updateRoomContentVisibility(scene, new Set(['big-room']));
+    expect(workRoom.visible).toBe(false);
+    expect(bedroom.visible).toBe(false);
+
+    updateRoomContentVisibility(scene, new Set(['big-room', 'work-room']));
+    expect(workRoom.visible).toBe(true);
+    expect(bedroom.visible).toBe(false);
+  });
+
   it('maps known interactive objects to their apartment rooms', () => {
-    expect(getRoomForObject(objects.find((object) => object.id === 'guitar')!)).toBe('big-room');
-    expect(getRoomForObject(objects.find((object) => object.id === 'laptop-work-room')!)).toBe(
-      'work-room',
+    expect(getRoomForObject(objects.find((object) => object.id === 'guitar-big-room')!)).toBe(
+      'big-room',
     );
+    expect(
+      getRoomForObject(objects.find((object) => object.id === 'laptop-work-room-model')!),
+    ).toBe('work-room');
+    expect(
+      getRoomForObject(objects.find((object) => object.id === 'quest-empty-frame-above-sofa')!),
+    ).toBe('work-room');
+    expect(
+      getRoomForObject(objects.find((object) => object.id === 'quest-iphone-work-room')!),
+    ).toBe('bathroom-two');
+    expect(
+      getRoomForObject(objects.find((object) => object.id === 'quest-connect-four-big-room')!),
+    ).toBe('bathroom-one');
+    expect(
+      getRoomForObject(objects.find((object) => object.id === 'quest-red-book-sofa-right-arm')!),
+    ).toBe('bedroom');
     expect(getRoomForObject(objects.find((object) => object.id === 'fridge')!)).toBe('big-room');
   });
 
@@ -51,16 +84,46 @@ describe('room access', () => {
     expect(bathroomOneDoor?.closedAngle).toBe(Math.PI / 2);
   });
 
-  it('has one fog region for every room that starts hidden', () => {
-    expect(roomFogBounds.map((bounds) => bounds.roomId).sort()).toEqual([
-      'bathroom-one',
-      'bathroom-two',
-      'bedroom',
-      'laundry-room',
-      'work-room',
+  it('reads ordered room contours and floor height from exported Blender markers', () => {
+    const scene = new THREE.Group();
+    const room = new THREE.Group();
+    room.name = 'FogBounds_work-room';
+    room.position.set(2, 0, 3);
+    scene.add(room);
+
+    for (const [name, position] of [
+      ['FogBounds_work-room_03', [5, -7.1175, 8]],
+      ['FogBounds_work-room_01', [1, -7.1175, 4]],
+      ['FogBounds_work-room_02', [5, -7.1175, 4]],
+    ] as const) {
+      const marker = new THREE.Object3D();
+      marker.name = name;
+      marker.position.set(position[0], position[1], position[2]);
+      room.add(marker);
+    }
+
+    expect(readRoomFogRegions(scene)).toEqual([
+      {
+        roomId: 'work-room',
+        points: [
+          { x: 3, floorY: -7.1175, z: 7 },
+          { x: 7, floorY: -7.1175, z: 7 },
+          { x: 7, floorY: -7.1175, z: 11 },
+        ],
+      },
     ]);
-    expect(roomFogBounds.every((bounds) => bounds.maxX > bounds.minX)).toBe(true);
-    expect(roomFogBounds.every((bounds) => bounds.maxZ > bounds.minZ)).toBe(true);
+  });
+
+  it('ignores fog marker groups without a closed contour', () => {
+    const scene = new THREE.Group();
+    const room = new THREE.Group();
+    room.name = 'FogBounds_bedroom';
+    const marker = new THREE.Object3D();
+    marker.name = 'FogBounds_bedroom_01';
+    room.add(marker);
+    scene.add(room);
+
+    expect(readRoomFogRegions(scene)).toEqual([]);
   });
 
   it('classifies door frames separately from door leaves', () => {

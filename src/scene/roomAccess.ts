@@ -1,5 +1,6 @@
 import type { InteractiveObject } from '../game/quests';
 import { ru } from '../config/locale';
+import * as THREE from 'three';
 
 export type RoomId =
   'big-room' | 'work-room' | 'laundry-room' | 'bathroom-one' | 'bathroom-two' | 'bedroom';
@@ -14,12 +15,32 @@ export type DoorDefinition = {
   pivotOffset: [number, number, number];
 };
 
-export type RoomFogBounds = {
+export type RoomFogPoint = {
+  x: number;
+  z: number;
+  floorY: number;
+};
+
+export type RoomFogRegion = {
   roomId: Exclude<RoomId, 'big-room'>;
-  minX: number;
-  maxX: number;
-  minZ: number;
-  maxZ: number;
+  points: RoomFogPoint[];
+};
+
+const fogRoomIds: Exclude<RoomId, 'big-room'>[] = [
+  'work-room',
+  'laundry-room',
+  'bathroom-one',
+  'bathroom-two',
+  'bedroom',
+];
+
+const roomContentGroups: Record<RoomId, string | null> = {
+  'big-room': 'RoomContent_BigRoom',
+  'work-room': 'RoomContent_WorkRoom',
+  'laundry-room': 'RoomContent_LaundryRoom',
+  'bathroom-one': 'RoomContent_BathroomOne',
+  'bathroom-two': 'RoomContent_BathroomTwo',
+  bedroom: 'RoomContent_Bedroom',
 };
 
 const rightAngle = Math.PI / 2;
@@ -82,13 +103,38 @@ export const doors: DoorDefinition[] = [
   },
 ];
 
-export const roomFogBounds: RoomFogBounds[] = [
-  { roomId: 'work-room', minX: -25, maxX: -10, minZ: -24, maxZ: -8 },
-  { roomId: 'laundry-room', minX: -20, maxX: -10, minZ: 6, maxZ: 22 },
-  { roomId: 'bathroom-one', minX: -25, maxX: -15, minZ: -5, maxZ: 6 },
-  { roomId: 'bathroom-two', minX: -10, maxX: 1, minZ: -20, maxZ: -9 },
-  { roomId: 'bedroom', minX: 1, maxX: 22, minZ: -16, maxZ: -4 },
-];
+function markerIndex(name: string): number {
+  const suffix = name.match(/_(\d+)$/);
+  return suffix ? Number(suffix[1]) : Number.POSITIVE_INFINITY;
+}
+
+export function readRoomFogRegions(scene: THREE.Object3D): RoomFogRegion[] {
+  scene.updateMatrixWorld(true);
+  const regions: RoomFogRegion[] = [];
+
+  for (const roomId of fogRoomIds) {
+    const root = scene.getObjectByName(`FogBounds_${roomId}`);
+    if (!root) continue;
+
+    const markers: THREE.Object3D[] = [];
+    root.traverse((node) => {
+      if (node !== root && node.name.startsWith(`${root.name}_`)) markers.push(node);
+    });
+    markers.sort((left, right) => markerIndex(left.name) - markerIndex(right.name));
+
+    if (markers.length < 3) continue;
+
+    const points = markers.map((marker) => {
+      const position = marker.getWorldPosition(new THREE.Vector3());
+      return { x: position.x, z: position.z, floorY: position.y };
+    });
+    if (points.some((point) => !Number.isFinite(point.x + point.z + point.floorY))) continue;
+
+    regions.push({ roomId, points });
+  }
+
+  return regions;
+}
 
 const roomNameTokens: Array<[string, Exclude<RoomId, 'big-room'>]> = [
   ['work-room', 'work-room'],
@@ -100,8 +146,18 @@ const roomNameTokens: Array<[string, Exclude<RoomId, 'big-room'>]> = [
 ];
 
 const bigRoomObjectIds = new Set(['guitar', 'laptop-big-room', 'fridge', 'coffee-machine']);
+const objectRooms: Partial<Record<InteractiveObject['id'], RoomId>> = {
+  'quest-empty-frame-above-sofa': 'work-room',
+  'quest-iphone-work-room': 'bathroom-two',
+  'quest-connect-four-big-room': 'bathroom-one',
+  'quest-red-book-sofa-right-arm': 'bedroom',
+  'quest-exercise-book-work-room': 'work-room',
+};
 
 export function getRoomForObject(object: InteractiveObject): RoomId {
+  const configuredRoom = objectRooms[object.id];
+  if (configuredRoom) return configuredRoom;
+
   const searchableName = [object.id, ...object.names].join(' ').toLowerCase();
   const room = roomNameTokens.find(([token]) => searchableName.includes(token))?.[1];
 
@@ -113,6 +169,16 @@ export function getRoomForObject(object: InteractiveObject): RoomId {
 
 export function canInteractWithRoom(roomId: RoomId, openedRooms: ReadonlySet<RoomId>): boolean {
   return roomId === 'big-room' || openedRooms.has(roomId);
+}
+
+export function updateRoomContentVisibility(
+  scene: THREE.Object3D,
+  openedRooms: ReadonlySet<RoomId>,
+): void {
+  for (const [roomId, groupName] of Object.entries(roomContentGroups) as [RoomId, string][]) {
+    const group = scene.getObjectByName(groupName);
+    if (group) group.visible = canInteractWithRoom(roomId, openedRooms);
+  }
 }
 
 export function findDoor(id: string): DoorDefinition | undefined {

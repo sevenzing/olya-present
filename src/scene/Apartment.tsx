@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+} from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Bounds, Environment, OrbitControls, Outlines, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
@@ -10,7 +18,8 @@ import {
   findDoor,
   getRoomForObject,
   isDoorFrameName,
-  roomFogBounds,
+  readRoomFogRegions,
+  updateRoomContentVisibility,
   type RoomId,
 } from './roomAccess';
 
@@ -143,6 +152,7 @@ function ApartmentModel({
       pivot.position.add(new THREE.Vector3(...door.pivotOffset));
       pivot.rotation.y = door.closedAngle;
     }
+    updateRoomContentVisibility(model, new Set(['big-room']));
     return model;
   }, [scene]);
   const { gl } = useThree();
@@ -152,7 +162,39 @@ function ApartmentModel({
       return pivot ? [{ definition: door, pivot }] : [];
     });
   }, [clone]);
-  const modelBounds = useMemo(() => new THREE.Box3().setFromObject(clone), [clone]);
+  const fogRegions = useMemo(() => readRoomFogRegions(clone), [clone]);
+  const fogMeshes = useMemo(
+    () =>
+      fogRegions.map((region) => {
+        const shape = new THREE.Shape();
+        region.points.forEach((point, index) => {
+          if (index === 0) shape.moveTo(point.x, -point.z);
+          else shape.lineTo(point.x, -point.z);
+        });
+        shape.closePath();
+
+        return { region, geometry: new THREE.ShapeGeometry(shape) };
+      }),
+    [fogRegions],
+  );
+  const fogMaterial = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: '#eee8df',
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    [],
+  );
+  useEffect(
+    () => () => {
+      fogMeshes.forEach(({ geometry }) => geometry.dispose());
+      fogMaterial.dispose();
+    },
+    [fogMaterial, fogMeshes],
+  );
   const availableDoorRooms = useMemo(
     (): Set<RoomId> =>
       new Set<RoomId>(
@@ -160,21 +202,9 @@ function ApartmentModel({
       ),
     [doorPivots],
   );
-  const visibleFogRooms = useMemo(
-    () =>
-      new Set(
-        roomFogBounds
-          .filter(
-            (bounds) =>
-              bounds.maxX >= modelBounds.min.x &&
-              bounds.minX <= modelBounds.max.x &&
-              bounds.maxZ >= modelBounds.min.z &&
-              bounds.minZ <= modelBounds.max.z,
-          )
-          .map((bounds) => bounds.roomId),
-      ),
-    [modelBounds],
-  );
+  useLayoutEffect(() => {
+    updateRoomContentVisibility(clone, openedRooms);
+  }, [clone, openedRooms]);
   useFrame((_, delta) => {
     for (const { definition, pivot } of doorPivots) {
       const isOpen = openedDoorIds.has(definition.id);
@@ -313,27 +343,19 @@ function ApartmentModel({
           } else onDismiss();
         }}
       />
-      {roomFogBounds.map((bounds) =>
-        !visibleFogRooms.has(bounds.roomId) ||
-        !availableDoorRooms.has(bounds.roomId) ||
-        canInteractWithRoom(bounds.roomId, openedRooms) ? null : (
+      {fogMeshes.map(({ region, geometry }) =>
+        !availableDoorRooms.has(region.roomId) ||
+        canInteractWithRoom(region.roomId, openedRooms) ? null : (
           <mesh
-            key={bounds.roomId}
-            position={[(bounds.minX + bounds.maxX) / 2, 0.04, (bounds.minZ + bounds.maxZ) / 2]}
+            key={region.roomId}
+            position={[0, region.points[0].floorY + 0.025, 0]}
             rotation={[-Math.PI / 2, 0, 0]}
             onClick={(event) => event.stopPropagation()}
             onPointerOver={(event) => event.stopPropagation()}
             onPointerOut={(event) => event.stopPropagation()}
-          >
-            <planeGeometry args={[bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ]} />
-            <meshBasicMaterial
-              color="#eee8df"
-              transparent
-              opacity={0.92}
-              depthWrite={false}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
+            geometry={geometry}
+            material={fogMaterial}
+          ></mesh>
         ),
       )}
       {availableInteractables.map((area) => (
