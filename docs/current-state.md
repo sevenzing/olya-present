@@ -1,6 +1,6 @@
 # Current project state
 
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 ## Product stage
 
@@ -23,6 +23,7 @@ The product direction has expanded from a solo apartment quest into a live birth
 - TASK-003 adds a Russian host lobby with a QR code/link, helper roster, and start action. Guests join with anonymous Supabase accounts and receive a visual emoji identity. Sessions and roster updates are stored in Supabase; private Realtime broadcasts have polling fallback.
 - TASK-004 freezes the helper roster when the host starts the game, shuffles the 11 configured quest IDs once, assigns each standard quest to one helper, and assigns the maze quest to every helper. Assignments are balanced and stored in Supabase. Helpers can only open their own assigned task instructions.
 - TASK-005 starts the server-backed quest loop for the big-room laptop: the TV shows the assigned helper emoji and `show-4242`, helpers can look up the shared code, and the server validates answers from 25 to 27. Completion is stored once per session and reflected in the coffee-bean counter. Search locks for a valid code belonging to another helper and answer cooldowns are stored in Supabase. Only this quest has private instruction/answer configuration so far.
+- TASK-007 adds contextual open/close menus for interior doors, keeps the apartment entrance permanently locked, and reveals a room permanently after its door is opened. Interactions in unopened rooms are suppressed. Short-wall mode keeps door leaves visible while hiding their frames. The bathroom-one leaf receives a runtime pivot correction based on stable GLB geometry.
 - TASK-011 adds a reusable TV dialogue scene for the opening and post-coffee ending. Russian lines, character expressions, and special map/gift reveal events are configured in `src/config/locale.ts`; sprite-sheet frame coordinates are described by JSON alongside the Olya and villain sheets in `public/dialogue/`. The portraits sit above a wide dialogue panel that covers their cropped lower edges. The apartment preloads unseen on a white opening screen, appears for the configured map reveal, and the ending camera focuses the work-room ottoman by its Blender object name. Brewing and the final dialogue state persist in localStorage.
 - Lobby database tests cover the agent-code pool, host registration, idempotent reconnect, nine-agent cap, and closed registration after start. Playwright covers the solo quest and the TV plus two-guest lobby flow.
 - Playwright also covers the opening, quest play, ending dialogue, final screen, and saved final state after reload.
@@ -43,7 +44,6 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Host/admin controls from a phone.
 - Task configuration validation and generic answer normalization for exact text and `aks-####` answers.
 - Maze collaboration or other multi-device puzzles.
-- Interior door open/close interactions and room fog-of-war access.
 - Full 11-quest configuration; only the big-room laptop quest is playable through the shared session so far.
 
 ## Recently clarified for v1
@@ -68,10 +68,10 @@ The lobby and multiplayer quest loop use Supabase sessions; the solo prototype s
 
 - Blender iteration 020 cuts through the rebuilt full walls at the work-room window, bedroom window, and entrance doorway. The Blender mesh is manifold, and 30 direct rays from both sides pass through those openings. `public/apartment.glb` currently contains this export. See `reports/scene-iteration-020-wall-openings.md`.
 - The marked laundry/closet area was checked at four corner columns; the full-height wall volume is continuous there. No geometry was added because a missing corner could not be reproduced from the current scene data. A close-up game view may be needed to locate any remaining visual issue.
-- The bathroom-one door currently swings incorrectly: its hinge appears on the wrong side and the door rotates outside the doorway. The cause may be the GLB pivot or runtime rotation; diagnose before assigning a Blender or code fix.
-- Room access and the short-wall representation are specified in `docs/features/room-access.md` but are not implemented yet.
+- Room fog uses manually configured rectangular bounds and a translucent floor overlay. Check the bounds and readability again after quest props reach their final room positions.
+- Room access and the short-wall door representation are implemented as specified in `docs/features/room-access.md`.
 - Short-view decision: keep door leaves visible and hide door frames.
 
 ## Next useful step
 
-Apply migrations `202612010003_quest_gameplay.sql` and `202612010004_gameplay_intro_state.sql` to hosted Supabase before deploying these changes. Then continue TASK-006: move all confirmed quest content into server-only configuration, add the remaining TV object mappings, and cover their validation rules. The worktree contains only the Git LFS pointer for `public/apartment.glb`, so the apartment scene was not visually checked here. Local Supabase is running; its CLI needed the ignored `supabase/.temp/rest-version` override to use PostgREST `v16.3` because the requested `v17.1` image is not published yet. Local migrations through `202612010004` are applied. See `docs/testing.md` for the startup workaround.
+Apply migrations `202612010003_quest_gameplay.sql` and `202612010004_gameplay_intro_state.sql` to hosted Supabase before deploying these changes. Then continue TASK-006: move all confirmed quest content into server-only configuration, add the remaining TV object mappings, and cover their validation rules. The stable apartment GLB was loaded and visually checked locally for TASK-007. Local Supabase is running; its CLI needed the ignored `supabase/.temp/rest-version` override to use PostgREST `v16.3` because the requested `v17.1` image is not published yet. Local migrations through `202612010004` are applied. See `docs/testing.md` for the startup workaround.

@@ -117,6 +117,16 @@ test('completes one quest, persists its single bean, and brews coffee', async ({
   await page.getByRole('button', { name: 'Кофемашина: Проверить запас зёрен' }).click();
   await expect(page.getByText('Для кофе не хватает 1 зерна!')).toBeVisible();
 
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  const openDoor = page.getByRole('button', { name: 'Межкомнатная дверь: Открыть' });
+  const closeDoor = page.getByRole('button', { name: 'Межкомнатная дверь: Закрыть' });
+  await expect(openDoor).toBeEnabled();
+  await expect(closeDoor).toBeDisabled();
+  await openDoor.click();
+  await expect(openDoor).toBeDisabled();
+  await expect(closeDoor).toBeEnabled();
+  await closeDoor.click();
+
   await hoverObject(
     page,
     bounds.x + bounds.width * 0.28,

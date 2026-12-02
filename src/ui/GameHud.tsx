@@ -7,6 +7,7 @@ export type InteractionChoice = {
   label: string;
   tone: 'mint' | 'sky';
   offset: { x: number; y: number };
+  disabled?: boolean;
   onChoose: () => void;
 };
 
@@ -15,6 +16,7 @@ type GameHudProps = {
   beanTotal: number;
   hoveredObject: InteractiveObject | null;
   selectedObject: InteractiveObject | null;
+  selectedDoor: { id: string; label: string } | null;
   menuPoint: { x: number; y: number };
   menuChoices: InteractionChoice[];
   notice: string;
@@ -27,6 +29,7 @@ export function GameHud({
   beanTotal,
   hoveredObject,
   selectedObject,
+  selectedDoor,
   menuPoint,
   menuChoices,
   notice,
@@ -93,13 +96,14 @@ export function GameHud({
         </div>
       )}
 
-      {selectedObject && (
+      {(selectedObject || selectedDoor) && (
         <div className="interaction-menu" style={{ left: menuX, top: menuY }}>
           {menuChoices.map((choice, index) => (
             <button
-              key={choice.label}
-              aria-label={`${selectedObject.label}: ${choice.label}`}
-              className={`interaction-choice interaction-choice--${choice.tone}`}
+              key={`${choice.label}-${index}`}
+              aria-label={`${(selectedDoor || selectedObject)?.label}: ${choice.label}`}
+              disabled={choice.disabled}
+              className={`interaction-choice interaction-choice--${choice.tone}${choice.disabled ? ' interaction-choice--disabled' : ''}`}
               style={
                 {
                   '--choice-x': `${choice.offset.x}px`,

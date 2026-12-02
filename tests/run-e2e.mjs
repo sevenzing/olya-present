@@ -33,10 +33,12 @@ function createApartmentFixture() {
   const gltf = {
     asset: { version: '2.0', generator: 'Sims Quest E2E fixture' },
     scene: 0,
-    scenes: [{ name: 'Test apartment', nodes: [0, 1] }],
+    scenes: [{ name: 'Test apartment', nodes: [0, 1, 2] }],
     nodes: [
       { name: 'laptop-work-room', mesh: 0, translation: [-0.82, 0, 0.57] },
       { name: 'coffee-maker', mesh: 0, translation: [0.82, 0, -0.57] },
+      { name: 'Doors_FullOnly', children: [3] },
+      { name: 'door-hinge-interior-01', mesh: 0, translation: [0, 0, 0] },
     ],
     meshes: [
       {

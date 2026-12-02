@@ -4,6 +4,15 @@ import { Bounds, Environment, OrbitControls, Outlines, useGLTF } from '@react-th
 import * as THREE from 'three';
 import { objects, type InteractiveObject } from '../game/quests';
 import { OBJECT_HIGHLIGHT_MODE } from './highlight-config';
+import {
+  canInteractWithRoom,
+  doors,
+  findDoor,
+  getRoomForObject,
+  isDoorFrameName,
+  roomFogBounds,
+  type RoomId,
+} from './roomAccess';
 
 const apartmentModelUrl = process.env.NEXT_PUBLIC_APARTMENT_MODEL_URL ?? '/apartment.glb';
 
@@ -100,12 +109,18 @@ function ApartmentModel({
   onHover,
   onDismiss,
   wallsCutaway,
+  openedDoorIds,
+  openedRooms,
+  onDoorPick,
   onReady,
 }: {
   onPick: (o: InteractiveObject, point: { x: number; y: number }) => void;
   onHover: (o: InteractiveObject | null) => void;
   onDismiss: () => void;
   wallsCutaway: boolean;
+  openedDoorIds: ReadonlySet<string>;
+  openedRooms: ReadonlySet<RoomId>;
+  onDoorPick: (doorId: string, point: { x: number; y: number }) => void;
   onReady: (bounds: THREE.Box3) => void;
 }) {
   const { scene } = useGLTF(apartmentModelUrl);
@@ -114,27 +129,56 @@ function ApartmentModel({
     for (const [name, visible] of [
       ['Walls_Full', false],
       ['Walls_Short', true],
-      ['Doors_FullOnly', false],
+      ['Doors_FullOnly', true],
       ['Windows_FullOnly', false],
       ['Ceiling_FullOnly', false],
     ] as const) {
       const group = model.getObjectByName(name);
       if (group) group.visible = visible;
     }
+    for (const door of doors) {
+      const pivot = model.getObjectByName(door.id);
+      if (!pivot) continue;
+
+      pivot.position.add(new THREE.Vector3(...door.pivotOffset));
+      pivot.rotation.y = door.closedAngle;
+    }
     return model;
   }, [scene]);
   const { gl } = useThree();
   const doorPivots = useMemo(() => {
-    const pivots: THREE.Object3D[] = [];
-    clone.traverse((node) => {
-      if (node.name.toLowerCase().startsWith('door-hinge-')) pivots.push(node);
+    return doors.flatMap((door) => {
+      const pivot = clone.getObjectByName(door.id);
+      return pivot ? [{ definition: door, pivot }] : [];
     });
-    return pivots;
   }, [clone]);
+  const modelBounds = useMemo(() => new THREE.Box3().setFromObject(clone), [clone]);
+  const availableDoorRooms = useMemo(
+    (): Set<RoomId> =>
+      new Set<RoomId>(
+        doorPivots.flatMap(({ definition }) => (definition.roomId ? [definition.roomId] : [])),
+      ),
+    [doorPivots],
+  );
+  const visibleFogRooms = useMemo(
+    () =>
+      new Set(
+        roomFogBounds
+          .filter(
+            (bounds) =>
+              bounds.maxX >= modelBounds.min.x &&
+              bounds.minX <= modelBounds.max.x &&
+              bounds.maxZ >= modelBounds.min.z &&
+              bounds.minZ <= modelBounds.max.z,
+          )
+          .map((bounds) => bounds.roomId),
+      ),
+    [modelBounds],
+  );
   useFrame((_, delta) => {
-    for (const pivot of doorPivots) {
-      const angle = Number(pivot.userData.door_open_angle ?? Math.PI / 2);
-      const goal = pivot.userData.doorOpen ? angle : 0;
+    for (const { definition, pivot } of doorPivots) {
+      const isOpen = openedDoorIds.has(definition.id);
+      const goal = isOpen ? definition.openAngle : definition.closedAngle;
       pivot.rotation.y = THREE.MathUtils.damp(pivot.rotation.y, goal, 8, delta);
     }
   });
@@ -184,6 +228,15 @@ function ApartmentModel({
       ];
     });
   }, [clone, map]);
+  const availableInteractables = useMemo(
+    () =>
+      interactables.filter(
+        (area) =>
+          !availableDoorRooms.has(getRoomForObject(area.object)) ||
+          canInteractWithRoom(getRoomForObject(area.object), openedRooms),
+      ),
+    [availableDoorRooms, interactables, openedRooms],
+  );
   const [hovered, setHovered] = useState<HitArea | null>(null);
   const hoveredId = useRef<string | null>(null);
   const publishHover = useCallback(
@@ -221,7 +274,6 @@ function ApartmentModel({
     const modeGroups: [string, boolean][] = [
       ['Walls_Full', !wallsCutaway],
       ['Walls_Short', wallsCutaway],
-      ['Doors_FullOnly', !wallsCutaway],
       ['Windows_FullOnly', !wallsCutaway],
       ['Ceiling_FullOnly', !wallsCutaway],
     ];
@@ -229,7 +281,19 @@ function ApartmentModel({
       const group = clone.getObjectByName(name);
       if (group) group.visible = visible;
     }
+    const doorGroup = clone.getObjectByName('Doors_FullOnly');
+    if (doorGroup) {
+      doorGroup.visible = true;
+      doorGroup.traverse((node) => {
+        if (isDoorFrameName(node.name)) node.visible = !wallsCutaway;
+      });
+    }
   }, [clone, wallsCutaway]);
+  useEffect(() => {
+    if (hovered && !availableInteractables.some((area) => area.object.id === hovered.object.id)) {
+      publishHover(null);
+    }
+  }, [availableInteractables, hovered, publishHover]);
   return (
     <group
       onPointerMissed={() => {
@@ -242,14 +306,37 @@ function ApartmentModel({
         onClick={(e: ThreeEvent<MouseEvent>) => {
           let node: THREE.Object3D | null = e.object;
           while (node && !node.name.toLowerCase().startsWith('door-hinge-')) node = node.parent;
-          if (node) {
+          const door = node ? findDoor(node.name) : undefined;
+          if (door) {
             e.stopPropagation();
-            node.userData.doorOpen = !node.userData.doorOpen;
-            onDismiss();
+            onDoorPick(door.id, { x: e.clientX, y: e.clientY });
           } else onDismiss();
         }}
       />
-      {interactables.map((area) => (
+      {roomFogBounds.map((bounds) =>
+        !visibleFogRooms.has(bounds.roomId) ||
+        !availableDoorRooms.has(bounds.roomId) ||
+        canInteractWithRoom(bounds.roomId, openedRooms) ? null : (
+          <mesh
+            key={bounds.roomId}
+            position={[(bounds.minX + bounds.maxX) / 2, 0.04, (bounds.minZ + bounds.maxZ) / 2]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            onClick={(event) => event.stopPropagation()}
+            onPointerOver={(event) => event.stopPropagation()}
+            onPointerOut={(event) => event.stopPropagation()}
+          >
+            <planeGeometry args={[bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ]} />
+            <meshBasicMaterial
+              color="#eee8df"
+              transparent
+              opacity={0.92}
+              depthWrite={false}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        ),
+      )}
+      {availableInteractables.map((area) => (
         <mesh
           key={area.object.id}
           position={area.position}
@@ -468,6 +555,9 @@ export function Apartment({
   onFocusOttoman,
   onSceneReady,
   wallsCutaway = false,
+  openedDoorIds,
+  openedRooms,
+  onDoorPick,
 }: {
   onPick: (o: InteractiveObject, point: { x: number; y: number }) => void;
   onHover: (o: InteractiveObject | null) => void;
@@ -475,6 +565,9 @@ export function Apartment({
   onFocusOttoman: (focus: () => void) => void;
   onSceneReady: () => void;
   wallsCutaway?: boolean;
+  openedDoorIds: ReadonlySet<string>;
+  openedRooms: ReadonlySet<RoomId>;
+  onDoorPick: (doorId: string, point: { x: number; y: number }) => void;
 }) {
   const { scene } = useGLTF(apartmentModelUrl);
   const [sceneBounds, setSceneBounds] = useState<THREE.Box3 | null>(null);
@@ -510,6 +603,9 @@ export function Apartment({
           onHover={onHover}
           onDismiss={onDismiss}
           wallsCutaway={wallsCutaway}
+          openedDoorIds={openedDoorIds}
+          openedRooms={openedRooms}
+          onDoorPick={onDoorPick}
           onReady={markSceneReady}
         />
       </Bounds>
