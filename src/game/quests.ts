@@ -69,14 +69,14 @@ export const objects: InteractiveObject[] = [
   {
     id: 'laptop-work-room-model',
     label: ru.objects.laptop,
-    names: ['laptop-work-room-model', 'laptop-work-room', 'laptop'],
+    names: ['olya-laptop'],
     action: 'quest',
     message: ru.objects.workRoomLaptopMessage,
   },
   {
     id: 'laptop-big-room-model',
     label: ru.objects.laptop,
-    names: ['laptop-big-room-model', 'laptop-big-room'],
+    names: ['lev-laptop'],
     action: 'message',
     message: ru.objects.laptopMessage,
   },

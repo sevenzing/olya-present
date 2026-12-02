@@ -19,6 +19,7 @@ import {
   getRoomForObject,
   isDoorFrameName,
   readRoomFogRegions,
+  resetDoorsToClosedPose,
   updateRoomContentVisibility,
   type RoomId,
 } from './roomAccess';
@@ -145,13 +146,7 @@ function ApartmentModel({
       const group = model.getObjectByName(name);
       if (group) group.visible = visible;
     }
-    for (const door of doors) {
-      const pivot = model.getObjectByName(door.id);
-      if (!pivot) continue;
-
-      pivot.position.add(new THREE.Vector3(...door.pivotOffset));
-      pivot.rotation.y = door.closedAngle;
-    }
+    resetDoorsToClosedPose(model);
     updateRoomContentVisibility(model, new Set(['big-room']));
     return model;
   }, [scene]);

@@ -51,8 +51,8 @@ export const doors: DoorDefinition[] = [
     roomId: 'work-room',
     isExterior: false,
     label: ru.game.interiorDoor,
-    closedAngle: 0,
-    openAngle: rightAngle,
+    closedAngle: rightAngle,
+    openAngle: 0,
     pivotOffset: [0, 0, 0],
   },
   {
@@ -60,8 +60,8 @@ export const doors: DoorDefinition[] = [
     roomId: 'laundry-room',
     isExterior: false,
     label: ru.game.interiorDoor,
-    closedAngle: 0,
-    openAngle: rightAngle,
+    closedAngle: rightAngle,
+    openAngle: 0,
     pivotOffset: [0, 0, 0],
   },
   {
@@ -79,8 +79,8 @@ export const doors: DoorDefinition[] = [
     roomId: 'bathroom-two',
     isExterior: false,
     label: ru.game.interiorDoor,
-    closedAngle: 0,
-    openAngle: rightAngle,
+    closedAngle: rightAngle,
+    openAngle: 0,
     pivotOffset: [0, 0, 0],
   },
   {
@@ -88,8 +88,8 @@ export const doors: DoorDefinition[] = [
     roomId: 'bedroom',
     isExterior: false,
     label: ru.game.interiorDoor,
-    closedAngle: 0,
-    openAngle: rightAngle,
+    closedAngle: rightAngle,
+    openAngle: 0,
     pivotOffset: [0, 0, 0],
   },
   {
@@ -145,8 +145,15 @@ const roomNameTokens: Array<[string, Exclude<RoomId, 'big-room'>]> = [
   ['bedroom', 'bedroom'],
 ];
 
-const bigRoomObjectIds = new Set(['guitar', 'laptop-big-room', 'fridge', 'coffee-machine']);
+const bigRoomObjectIds = new Set([
+  'guitar-big-room',
+  'laptop-big-room-model',
+  'fridge',
+  'coffee-machine',
+]);
 const objectRooms: Partial<Record<InteractiveObject['id'], RoomId>> = {
+  'laptop-work-room-model': 'work-room',
+  'laptop-big-room-model': 'big-room',
   'quest-empty-frame-above-sofa': 'work-room',
   'quest-iphone-work-room': 'bathroom-two',
   'quest-connect-four-big-room': 'bathroom-one',
@@ -169,6 +176,23 @@ export function getRoomForObject(object: InteractiveObject): RoomId {
 
 export function canInteractWithRoom(roomId: RoomId, openedRooms: ReadonlySet<RoomId>): boolean {
   return roomId === 'big-room' || openedRooms.has(roomId);
+}
+
+export function getOpenedRoomsForDoors(openedDoorIds: ReadonlySet<string>): Set<RoomId> {
+  return new Set([
+    'big-room',
+    ...doors.flatMap((door) => (door.roomId && openedDoorIds.has(door.id) ? [door.roomId] : [])),
+  ]);
+}
+
+export function resetDoorsToClosedPose(scene: THREE.Object3D): void {
+  for (const door of doors) {
+    const pivot = scene.getObjectByName(door.id);
+    if (!pivot) continue;
+
+    pivot.position.add(new THREE.Vector3(...door.pivotOffset));
+    pivot.rotation.set(0, door.closedAngle, 0);
+  }
 }
 
 export function updateRoomContentVisibility(

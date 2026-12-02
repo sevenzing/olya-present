@@ -11,7 +11,12 @@ import { GameHud, type InteractionChoice } from './ui/GameHud';
 import { SettingsDialog } from './ui/SettingsDialog';
 import { LiveQuestDialog, type LiveQuest } from './ui/LiveQuestDialog';
 import { BeanRewardFlight, type BeanFlight } from './ui/BeanRewardFlight';
-import { findDoor, getDoorMenuState, type RoomId } from './scene/roomAccess';
+import {
+  findDoor,
+  getDoorMenuState,
+  getOpenedRoomsForDoors,
+  type RoomId,
+} from './scene/roomAccess';
 
 const Apartment = dynamic(() => import('./scene/Apartment').then((module) => module.Apartment), {
   ssr: false,
@@ -217,20 +222,20 @@ export default function App({
     },
     [embedded],
   );
-  const changeDoorState = useCallback((doorId: string, shouldOpen: boolean) => {
-    const door = findDoor(doorId);
-    const roomId = door?.roomId;
-    if (!door || door.isExterior || !roomId) return;
+  const changeDoorState = useCallback(
+    (doorId: string, shouldOpen: boolean) => {
+      const door = findDoor(doorId);
+      if (!door || door.isExterior || !door.roomId) return;
 
-    setOpenedDoorIds((current) => {
-      const next = new Set(current);
-      if (shouldOpen) next.add(doorId);
-      else next.delete(doorId);
-      return next;
-    });
+      const nextOpenedDoorIds = new Set(openedDoorIds);
+      if (shouldOpen) nextOpenedDoorIds.add(doorId);
+      else nextOpenedDoorIds.delete(doorId);
 
-    if (shouldOpen) setOpenedRooms((current) => new Set(current).add(roomId));
-  }, []);
+      setOpenedDoorIds(nextOpenedDoorIds);
+      setOpenedRooms(getOpenedRoomsForDoors(nextOpenedDoorIds));
+    },
+    [openedDoorIds],
+  );
   const dismissMenu = useCallback(() => {
     setSelectedObject(null);
     setSelectedDoor(null);

@@ -6,8 +6,10 @@ import {
   doors,
   getRoomForObject,
   getDoorMenuState,
+  getOpenedRoomsForDoors,
   isDoorFrameName,
   readRoomFogRegions,
+  resetDoorsToClosedPose,
   updateRoomContentVisibility,
   type RoomId,
 } from './roomAccess';
@@ -22,6 +24,18 @@ describe('room access', () => {
 
     openedRooms.add('work-room');
     expect(canInteractWithRoom('work-room', openedRooms)).toBe(true);
+  });
+
+  it('locks a room again when its door closes', () => {
+    const bedroomDoor = doors.find((door) => door.roomId === 'bedroom')!;
+    const openedDoorIds = new Set([bedroomDoor.id]);
+
+    expect(canInteractWithRoom('bedroom', getOpenedRoomsForDoors(openedDoorIds))).toBe(true);
+
+    openedDoorIds.delete(bedroomDoor.id);
+    const openedRooms = getOpenedRoomsForDoors(openedDoorIds);
+    expect(canInteractWithRoom('bedroom', openedRooms)).toBe(false);
+    expect(canInteractWithRoom('big-room', openedRooms)).toBe(true);
   });
 
   it('hides each room-content group until that room is opened', () => {
@@ -63,17 +77,51 @@ describe('room access', () => {
     expect(getRoomForObject(objects.find((object) => object.id === 'fridge')!)).toBe('big-room');
   });
 
+  it('matches each laptop only by its unique current GLB object name', () => {
+    const workRoomLaptop = objects.find((object) => object.id === 'laptop-work-room-model')!;
+    const bigRoomLaptop = objects.find((object) => object.id === 'laptop-big-room-model')!;
+
+    expect(workRoomLaptop.names).toEqual(['olya-laptop']);
+    expect(bigRoomLaptop.names).toEqual(['lev-laptop']);
+    expect(workRoomLaptop.names).not.toContain('laptop');
+    expect(bigRoomLaptop.names).not.toContain('laptop');
+    expect(getRoomForObject(workRoomLaptop)).toBe('work-room');
+    expect(getRoomForObject(bigRoomLaptop)).toBe('big-room');
+  });
+
   it('defines separate interior doors and a permanently disabled entrance', () => {
     const interiorDoors = doors.filter((door) => !door.isExterior);
     const entrance = doors.find((door) => door.isExterior);
 
     expect(interiorDoors).toHaveLength(5);
     expect(interiorDoors.every((door) => door.roomId)).toBe(true);
+    expect(interiorDoors.every((door) => door.closedAngle === Math.PI / 2)).toBe(true);
+    expect(interiorDoors.every((door) => door.openAngle === 0)).toBe(true);
     expect(entrance?.roomId).toBeNull();
     expect(entrance?.openAngle).toBe(entrance?.closedAngle);
     expect(getDoorMenuState(interiorDoors[0], false)).toEqual({ canOpen: true, canClose: false });
     expect(getDoorMenuState(interiorDoors[0], true)).toEqual({ canOpen: false, canClose: true });
     expect(getDoorMenuState(entrance!, false)).toEqual({ canOpen: false, canClose: false });
+  });
+
+  it('resets imported door rotations to their configured closed poses', () => {
+    const scene = new THREE.Group();
+
+    for (const door of doors) {
+      const pivot = new THREE.Group();
+      pivot.name = door.id;
+      pivot.rotation.set(0.4, -0.7, 0.2);
+      scene.add(pivot);
+    }
+
+    resetDoorsToClosedPose(scene);
+
+    for (const door of doors) {
+      const pivot = scene.getObjectByName(door.id)!;
+      expect(pivot.rotation.x).toBe(0);
+      expect(pivot.rotation.y).toBe(door.closedAngle);
+      expect(pivot.rotation.z).toBe(0);
+    }
   });
 
   it('gives bathroom-one a runtime pivot correction derived from its GLB opening', () => {
