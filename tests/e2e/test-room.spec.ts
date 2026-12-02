@@ -39,23 +39,24 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     expect(assignmentCount).toBe(questId === 'washing-machine-maze' ? 3 : 1);
   }
 
-  await expect(page.getByRole('button', { name: 'Пропустить диалог' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Поиск по кодам' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Пропустить диалог' }).click();
-  await expect(page.getByRole('button', { name: 'Диалог завершён' })).toBeDisabled();
-  await expect(page.getByRole('heading', { name: 'Поиск по кодам' }).first()).toBeVisible();
+  await expect(page.getByTestId('skip-dialogue')).toBeVisible();
+  await expect(page.getByTestId('helper-search-title').first()).toHaveCount(0);
+  await page.getByTestId('skip-dialogue').click();
+  await expect(page.getByTestId('skip-dialogue')).toBeDisabled();
+  await expect(page.getByTestId('helper-search-title').first()).toBeVisible();
 
   const gameState = await page.evaluate(async (sessionId) => {
     const response = await fetch(`/api/game/${sessionId}`);
     return (await response.json()) as {
-      quests: unknown[];
+      quests: { id: string; showCode: string }[];
       beanCount: number;
       beanTotal: number;
     };
   }, room.session.id);
   expect(gameState.beanCount).toBe(0);
   expect(gameState.beanTotal).toBe(11);
-  expect(gameState.quests).toHaveLength(1);
+  expect(gameState.quests).toHaveLength(gameState.beanTotal);
+  expect(new Set(gameState.quests.map((quest) => quest.id)).size).toBe(gameState.beanTotal);
 
   const laptopHelperIndex = room.guests.findIndex((helper) =>
     room.assignmentsByParticipant[helper.id]?.includes('laptop-pinned-messages'),
@@ -63,9 +64,13 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   expect(laptopHelperIndex).toBeGreaterThanOrEqual(0);
 
   const helperPhone = page.locator('.mock-phone').nth(laptopHelperIndex);
-  await helperPhone.getByLabel('Сюда можно ввести код, который скажет Оля').fill('show-4242');
-  await helperPhone.getByRole('button', { name: 'Найти задание' }).click();
-  await expect(helperPhone.getByText(/запиненных сообщений/)).toBeVisible();
+  const laptopQuest = gameState.quests.find((quest) => quest.id === 'laptop-pinned-messages');
+  if (!laptopQuest) throw new Error('The laptop quest is missing from the test room.');
+  await helperPhone.getByTestId('helper-code-input').fill(laptopQuest.showCode);
+  await helperPhone.getByTestId('helper-code-submit').click();
+  await expect(helperPhone.getByTestId('helper-instruction')).toBeVisible();
+  await expect(helperPhone.getByTestId('helper-instruction-title')).not.toBeEmpty();
+  await expect(helperPhone.getByTestId('helper-instruction-body')).not.toBeEmpty();
 
   const completion = await page.evaluate(async (sessionId) => {
     const response = await fetch(`/api/game/${sessionId}/answer`, {
@@ -76,7 +81,7 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     return (await response.json()) as { status: string; beanCount: number };
   }, room.session.id);
   expect(completion).toEqual({ status: 'completed', beanCount: 1 });
-  await expect(page.locator('.bean-card strong')).toHaveText('1 / 11', { timeout: 7000 });
+  await expect(page.getByTestId('coffee-bean-count')).toHaveText('1 / 11', { timeout: 7000 });
 
   const resetResponse = page.waitForResponse(
     (response) =>
@@ -95,5 +100,5 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   }, room.session.id);
   expect(resetState.beanCount).toBe(0);
   expect(resetState.beanTotal).toBe(11);
-  expect(resetState.quests).toHaveLength(1);
+  expect(resetState.quests).toHaveLength(resetState.beanTotal);
 });

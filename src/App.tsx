@@ -223,14 +223,15 @@ export default function App({
     (object: InteractiveObject) => {
       setSelectedObject(null);
 
-      if (object.action === 'quest') {
-        const quest = findQuestForObject(object.id);
-        if (quest) setActiveQuest(quest);
+      const liveQuest = liveQuests.find((quest) => quest.objectId === object.id);
+      if (liveSessionId && liveQuest) {
+        setActiveLiveQuestId(liveQuest.id);
         return;
       }
 
-      if (liveSessionId && object.id === 'laptop-big-room') {
-        setActiveLiveQuestId('laptop-pinned-messages');
+      if (object.action === 'quest') {
+        const quest = findQuestForObject(object.id);
+        if (quest) setActiveQuest(quest);
         return;
       }
 
@@ -247,7 +248,7 @@ export default function App({
 
       showNotice(object.message || ru.game.inspectFallback(object.label));
     },
-    [beanCount, beanTotal, brewCoffee, liveSessionId, showNotice],
+    [beanCount, beanTotal, brewCoffee, liveQuests, liveSessionId, showNotice],
   );
 
   const resetProgress = useCallback(() => {
@@ -293,12 +294,11 @@ export default function App({
   const menuChoices = useMemo<InteractionChoice[]>(() => {
     if (!selectedObject) return [];
 
-    if (liveSessionId && selectedObject.id === 'laptop-big-room') {
+    const liveQuest = liveQuests.find((quest) => quest.objectId === selectedObject.id);
+    if (liveSessionId && liveQuest) {
       return [
         {
-          label: liveQuests.find((quest) => quest.id === 'laptop-pinned-messages')?.completed
-            ? ru.game.continueQuest
-            : ru.game.startQuest,
+          label: liveQuest.completed ? ru.game.continueQuest : ru.game.startQuest,
           tone: 'mint',
           offset: { x: -48, y: -68 },
           onChoose: () => handleObjectAction(selectedObject),

@@ -75,6 +75,7 @@ export function QuestContent({
       </label>
       <input
         id="quest-answer"
+        data-testid="quest-answer-input"
         value={draft}
         onChange={(e) => onDraftChange(e.target.value)}
         placeholder={isPhone ? ru.quest.phonePlaceholder : ru.quest.answerPlaceholder}
@@ -88,7 +89,12 @@ export function QuestContent({
             ? ru.quest.answerHint
             : ru.quest.secretHint}
       </div>
-      <button className="primary" disabled={!valid} onClick={onComplete}>
+      <button
+        className="primary"
+        data-testid="quest-answer-submit"
+        disabled={!valid}
+        onClick={onComplete}
+      >
         {isPhone ? ru.quest.remembered : ru.quest.checkAnswer} <span>✦</span>
       </button>
       <div className="reward-line">

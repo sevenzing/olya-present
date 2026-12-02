@@ -83,7 +83,7 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
     return Response.json({
       quests,
       beanCount: completed.size,
-      beanTotal: new Set(assignments.map((assignment) => assignment.quest_id)).size,
+      beanTotal: serverQuests.reduce((total, quest) => total + quest.reward, 0),
     });
   } catch {
     return jsonError(ru.lobby.updateRoomError, 503);

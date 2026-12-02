@@ -1,6 +1,6 @@
 # Current project state
 
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 ## Product stage
 
@@ -22,7 +22,8 @@ The product direction has expanded from a solo apartment quest into a live birth
 - The `/mock` test-room toolbar has a `Тулзы` section with a skip-dialogue action; it advances the embedded game to the apartment and marks the intro complete for helper phones.
 - TASK-003 adds a Russian host lobby with a QR code/link, helper roster, and start action. Guests join with anonymous Supabase accounts and receive a visual emoji identity. Sessions and roster updates are stored in Supabase; private Realtime broadcasts have polling fallback.
 - TASK-004 freezes the helper roster when the host starts the game, shuffles the 11 configured quest IDs once, assigns each standard quest to one helper, and assigns the maze quest to every helper. Assignments are balanced and stored in Supabase. Helpers can only open their own assigned task instructions.
-- TASK-005 starts the server-backed quest loop for the big-room laptop: the TV shows the assigned helper emoji and `show-4242`, helpers can look up the shared code, and the server validates answers from 25 to 27. Completion is stored once per session and reflected in the coffee-bean counter. Search locks for a valid code belonging to another helper and answer cooldowns are stored in Supabase. Only this quest has private instruction/answer configuration so far.
+- TASK-005 starts the server-backed quest loop for the big-room laptop: the TV shows the assigned helper emoji and `show-4242`, helpers can look up the shared code, and the server validates answers from 25 to 27. Completion is stored once per session and reflected in the coffee-bean counter. Search locks for a valid code belonging to another helper and answer cooldowns are stored in Supabase.
+- TASK-006 defines all 11 quests and their server-only codes, Russian draft instructions, rewards, and answer validators. Ten standard quests open from their apartment objects; the washing-machine maze remains assigned to every helper, but its object is not wired to the standard answer dialog while the maze UI is awaiting owner decisions. Tests check IDs, codes, mappings, reward rules, and validator behavior without matching owner-editable copy.
 - TASK-011 adds a reusable TV dialogue scene for the opening and post-coffee ending. Russian lines, character expressions, and special map/gift reveal events are configured in `src/config/locale.ts`; sprite-sheet frame coordinates are described by JSON alongside the Olya and villain sheets in `public/dialogue/`. The portraits sit above a wide dialogue panel that covers their cropped lower edges. The apartment preloads unseen on a white opening screen, appears for the configured map reveal, and the ending camera focuses the work-room ottoman by its Blender object name. Brewing and the final dialogue state persist in localStorage.
 - Lobby database tests cover the agent-code pool, host registration, idempotent reconnect, nine-agent cap, and closed registration after start. Playwright covers the solo quest and the TV plus two-guest lobby flow.
 - Playwright also covers the opening, quest play, ending dialogue, final screen, and saved final state after reload.
@@ -39,12 +40,11 @@ The product direction has expanded from a solo apartment quest into a live birth
 
 ## Not implemented yet
 
-- Remaining quest instructions, answer rules, and TV object mappings from the 11-quest inventory.
+- Final owner-edited quest instructions and answer wording.
 - Host/admin controls from a phone.
-- Task configuration validation and generic answer normalization for exact text and `aks-####` answers.
-- Maze collaboration or other multi-device puzzles.
+- Maze collaboration UI and movement; the owner has approved the screen behavior in `docs/owner-inputs.md`.
+- Shared coffee-bean reward animation, including its use after maze completion.
 - Interior door open/close interactions and room fog-of-war access.
-- Full 11-quest configuration; only the big-room laptop quest is playable through the shared session so far.
 
 ## Recently clarified for v1
 
@@ -53,7 +53,7 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Helper identities are 🦄 unicorn, 🦆 duck, 🐸 frog, 🐰 bunny, 🦊 fox, 🐠 fix, 🦁 lion, 🐳 whale, and 🦔 hedgehog in `sort_order`; internal `agent-####` codes are not displayed.
 - `show-####` opens tasks and `aks-####` is an answer format, not a separate finish action.
 - Guests register with their name and receive a free agent identity automatically; they do not choose or enter an agent code.
-- Each standard quest is assigned to one helper; the maze quest is assigned to all registered helpers. Maze UI and map pieces are not implemented yet.
+- Each standard quest is assigned to one helper; the maze quest is assigned to all registered helpers. Maze UI and map pieces are not implemented yet; the owner-approved screen behavior is recorded under `OWNER-INPUT-006`.
 - The expected guest count is 7 and the maximum is 9.
 - Quests are available in any order; after all 11 current beans, the coffee machine reveals the real gift location.
 - Hosting choice is Vercel Hobby for the Next.js app and Supabase Free for Postgres/Auth/Realtime. The owner has created both hosted projects and the custom domain `https://olya-gift-2026.llev.me/` exists; preview works. Apply pending migrations, including the new multi-helper assignment migration, to hosted Supabase before deploying this update. Production GLB still needs verification in Vercel. The `ferry` server is not part of the initial deployment plan.
@@ -74,4 +74,4 @@ The lobby and multiplayer quest loop use Supabase sessions; the solo prototype s
 
 ## Next useful step
 
-Apply migrations `202612010003_quest_gameplay.sql` and `202612010004_gameplay_intro_state.sql` to hosted Supabase before deploying these changes. Then continue TASK-006: move all confirmed quest content into server-only configuration, add the remaining TV object mappings, and cover their validation rules. The worktree contains only the Git LFS pointer for `public/apartment.glb`, so the apartment scene was not visually checked here. Local Supabase is running; its CLI needed the ignored `supabase/.temp/rest-version` override to use PostgREST `v16.3` because the requested `v17.1` image is not published yet. Local migrations through `202612010004` are applied. See `docs/testing.md` for the startup workaround.
+Review TASK-006, then take TASK-007 when the Blender scene is stable enough for door and room-access work. TASK-008 now has the maze screen decisions in `docs/owner-inputs.md`; implement it after the shared reward animation in TASK-013, or run TASK-013 in parallel with TASK-007. Apply migrations `202612010003_quest_gameplay.sql` and `202612010004_gameplay_intro_state.sql` to hosted Supabase before deploying these changes. The worktree contains only the Git LFS pointer for `public/apartment.glb`, so the apartment scene was not visually checked here. Local Supabase is running; its CLI needed the ignored `supabase/.temp/rest-version` override to use PostgREST `v16.3` because the requested `v17.1` image is not published yet. Local migrations through `202612010004` are applied. See `docs/testing.md` for the startup workaround.

@@ -205,6 +205,7 @@ export function MockPage() {
               <strong>{ru.testRoom.tools}</strong>
               <button
                 className="mock-tool-button"
+                data-testid="skip-dialogue"
                 type="button"
                 onClick={skipDialogue}
                 disabled={introComplete || isSaving}

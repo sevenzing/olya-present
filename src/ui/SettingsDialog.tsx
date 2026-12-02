@@ -22,7 +22,12 @@ export function SettingsDialog({
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <section className="settings-card">
-        <button className="close" onClick={onClose} aria-label={ru.quest.close}>
+        <button
+          className="close"
+          data-testid="close-settings"
+          onClick={onClose}
+          aria-label={ru.quest.close}
+        >
           <X />
         </button>
         <div className="quest-eyebrow">{ru.quest.settingsEyebrow}</div>

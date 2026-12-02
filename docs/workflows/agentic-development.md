@@ -7,6 +7,7 @@
 3. Read only the decision records and implementation files relevant to the task.
 4. Check `git status` and identify user edits, other-agent work, and generated files before changing anything.
 5. If the task changes product direction or depends on an unresolved product question, explain the uncertainty and continue only with work that does not depend on guessing.
+6. For substantive tasks, delegate bounded independent implementation, research, or review to subagents when practical. Coordinate ownership where files are shared, integrate and review their work, and report what was delegated. Re-check this guidance after context compaction.
 
 Agent work items use `TASK-00N` IDs and must produce one focused PR. Questions or private content needed from the project owner use separate `OWNER-INPUT-00N` entries; do not turn owner decisions into agent tasks or label agent research tasks as questions for the owner.
 
@@ -16,6 +17,7 @@ Agent work items use `TASK-00N` IDs and must produce one focused PR. Questions o
 - Preserve parallel work. In particular, Blender scene files, scripts, materials, and references are owned by the Blender workflow unless the user explicitly assigns them.
 - Keep the game readable and modular. Prefer clear names and small components over compressed code or comments that repeat behavior.
 - Every behavior-changing task must have appropriate automated tests. A bug fix must include a regression test that would fail before the fix. Run the checks required by the task and the full relevant suite before opening a PR; explain any check that cannot run.
+- Tests should check behavior and stable data contracts rather than exact owner-editable quest copy or draft dialogue. Use structured state or stable selectors so copy edits do not break unrelated tests.
 - For visual changes, run the app and inspect the actual browser result before reporting completion. Separate what was visually observed from what was only inferred from code.
 - For 3D/UI work, include a screenshot or short recording of the running result in the PR. Automated screenshot diffs can support review, but do not replace inspecting the actual scene.
 

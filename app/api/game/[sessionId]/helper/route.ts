@@ -70,15 +70,10 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
     const completedQuestIds = completions
       .map((completion) => completion.quest_id)
       .filter((questId) => assignedIds.has(questId));
-    const { data: allAssignments } = await admin
-      .from('quest_assignments')
-      .select('quest_id')
-      .eq('session_id', sessionId);
-
     return Response.json({
       completedQuestIds,
       beanCount: completions.length,
-      beanTotal: new Set((allAssignments ?? []).map((assignment) => assignment.quest_id)).size,
+      beanTotal: serverQuests.reduce((total, quest) => total + quest.reward, 0),
       searchLockSeconds: searchLock
         ? Math.max(0, Math.ceil((Date.parse(searchLock.locked_until) - Date.now()) / 1000))
         : 0,

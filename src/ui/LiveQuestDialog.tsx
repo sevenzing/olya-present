@@ -142,6 +142,7 @@ export function LiveQuestDialog({ sessionId, quest, onClose, onRefresh }: LiveQu
           <label>
             {ru.gameplay.answerPrompt}
             <input
+              data-testid="live-quest-answer-input"
               value={answer}
               onChange={(event) => setAnswer(event.target.value)}
               placeholder={ru.gameplay.answerPlaceholder}
@@ -150,6 +151,7 @@ export function LiveQuestDialog({ sessionId, quest, onClose, onRefresh }: LiveQu
             />
           </label>
           <button
+            data-testid="live-quest-answer-submit"
             className="lobby-primary-button"
             disabled={quest.completed || secondsLeft > 0 || isSubmitting || isCheckingLock}
           >
