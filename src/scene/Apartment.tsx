@@ -34,6 +34,16 @@ type HitArea = {
   meshes: THREE.Mesh[];
 };
 
+function getDoorPivot(object: THREE.Object3D) {
+  let node: THREE.Object3D | null = object;
+  while (node) {
+    const door = findDoor(node.name);
+    if (door) return { door, pivot: node };
+    node = node.parent;
+  }
+  return null;
+}
+
 function BoundsHighlight({ area }: { area: HitArea }) {
   const outline = useMemo(() => {
     const proxyGeometry = new THREE.BoxGeometry(1, 1, 1);
@@ -275,6 +285,28 @@ function ApartmentModel({
     },
     [gl, onHover],
   );
+  const hoverDoor = (event: ThreeEvent<PointerEvent>) => {
+    const target = getDoorPivot(event.object);
+    if (!target) return;
+    event.stopPropagation();
+    const { door, pivot } = target;
+    if (hoveredId.current === door.id) return;
+
+    const bounds = new THREE.Box3().setFromObject(pivot);
+    const meshes: THREE.Mesh[] = [];
+    pivot.traverse((node) => {
+      if (node instanceof THREE.Mesh) meshes.push(node);
+    });
+    const size = bounds.getSize(new THREE.Vector3());
+    publishHover({
+      object: { id: door.id, label: door.label, names: [door.id], action: 'message' },
+      position: bounds.getCenter(new THREE.Vector3()),
+      size,
+      outlineSize: size,
+      meshes,
+    });
+  };
+
   useEffect(() => {
     clone.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) {
@@ -315,7 +347,11 @@ function ApartmentModel({
     }
   }, [clone, wallsCutaway]);
   useEffect(() => {
-    if (hovered && !availableInteractables.some((area) => area.object.id === hovered.object.id)) {
+    if (
+      hovered &&
+      !findDoor(hovered.object.id) &&
+      !availableInteractables.some((area) => area.object.id === hovered.object.id)
+    ) {
       publishHover(null);
     }
   }, [availableInteractables, hovered, publishHover]);
@@ -328,12 +364,17 @@ function ApartmentModel({
     >
       <primitive
         object={clone}
+        onPointerOver={hoverDoor}
+        onPointerMove={hoverDoor}
+        onPointerOut={(event: ThreeEvent<PointerEvent>) => {
+          const target = getDoorPivot(event.object);
+          if (target?.door.id === hoveredId.current) publishHover(null);
+        }}
         onClick={(e: ThreeEvent<MouseEvent>) => {
-          let node: THREE.Object3D | null = e.object;
-          while (node && !node.name.toLowerCase().startsWith('door-hinge-')) node = node.parent;
-          const door = node ? findDoor(node.name) : undefined;
+          const door = getDoorPivot(e.object)?.door;
           if (door) {
             e.stopPropagation();
+            publishHover(null);
             onDoorPick(door.id, { x: e.clientX, y: e.clientY });
           } else onDismiss();
         }}

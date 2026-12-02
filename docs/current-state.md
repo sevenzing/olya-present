@@ -33,6 +33,8 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Olya's answer cooldown is restored from the server whenever a live quest dialog opens, counted down locally, and rechecked once when it reaches zero. Helper search locks use the same local countdown and server recheck behavior.
 - Helper phones show an intro-in-progress state until the TV finishes the opening dialogue. The UI follows the session flag; quest search APIs do not enforce this phase.
 
+- Door hover uses the same outline and pointer cursor as furniture. Quest cards list helpers in join order across refreshes.
+
 ## Automated checks
 
 - GitHub Actions runs formatting, TypeScript, unit tests, production build, Supabase database tests, and Chromium E2E on pull requests to `main`.
