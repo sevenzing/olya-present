@@ -1956,3 +1956,194 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+.maze-scrim {
+  overflow: auto;
+  z-index: 16;
+}
+
+.maze-card {
+  width: min(100%, 500px);
+  max-height: 100%;
+  overflow: auto;
+}
+
+.maze-card h1 {
+  margin-top: 0;
+  padding-inline: 24px;
+}
+
+.maze-card .live-quest-code {
+  margin-bottom: 4px;
+}
+
+.maze-controls {
+  --maze-button-size: clamp(28px, 6vw, 36px);
+  display: grid;
+  grid-template-columns: var(--maze-button-size) minmax(0, 1fr) var(--maze-button-size);
+  grid-template-areas:
+    '. up .'
+    'left board right'
+    '. down .';
+  gap: 3px 6px;
+  align-items: center;
+  max-width: 380px;
+  margin-inline: auto;
+}
+
+.maze-board {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+}
+
+.maze-controls .maze-board {
+  grid-area: board;
+}
+
+.helper-instruction .maze-board {
+  max-width: 320px;
+  margin: 0 auto;
+}
+
+.maze-board-base {
+  fill: #eee7dc;
+  stroke: #aa9a87;
+  stroke-width: 1;
+}
+
+.maze-zone {
+  fill: #fffcf6;
+  stroke: #aa9a87;
+  stroke-width: 1.4;
+}
+
+.maze-grid {
+  stroke: #d5cbbd;
+  stroke-width: 0.75;
+}
+
+.maze-wall {
+  stroke: #504339;
+  stroke-linecap: round;
+  stroke-width: 2.2;
+}
+
+.maze-wall-hit {
+  fill: #b4433b;
+  animation: maze-wall-hit 1.6s ease-out both;
+}
+
+.maze-flag {
+  fill: #3c72ab;
+  stroke: #235383;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.maze-marker {
+  transition: transform 140ms ease-out;
+}
+
+.maze-player {
+  fill: #c64c47;
+  stroke: #fff7ec;
+  stroke-width: 2;
+}
+
+.maze-player--collision {
+  animation: maze-collision-bump 280ms ease-out;
+}
+
+.maze-move {
+  display: grid;
+  place-items: center;
+  width: var(--maze-button-size);
+  height: var(--maze-button-size);
+  padding: 6px;
+  border: 1px solid #e5d7c7;
+  border-radius: 10px;
+  color: #72533a;
+  background: #f7ede0;
+  cursor: pointer;
+  justify-self: center;
+}
+
+.maze-move:not(:disabled):hover,
+.maze-move:focus-visible {
+  color: #fffdf8;
+  background: #8c6244;
+}
+
+.maze-move:disabled {
+  cursor: default;
+}
+
+.maze-move svg {
+  width: 100%;
+  fill: currentColor;
+}
+
+.maze-move--up {
+  grid-area: up;
+}
+
+.maze-move--right {
+  grid-area: right;
+}
+
+.maze-move--right svg {
+  transform: rotate(90deg);
+}
+
+.maze-move--down {
+  grid-area: down;
+}
+
+.maze-move--down svg {
+  transform: rotate(180deg);
+}
+
+.maze-move--left {
+  grid-area: left;
+}
+
+.maze-move--left svg {
+  transform: rotate(-90deg);
+}
+
+.maze-card .maze-complete {
+  color: #3a684b;
+  font-weight: 700;
+  animation: pop 220ms ease-out;
+}
+
+@keyframes maze-collision-bump {
+  50% {
+    transform: translate(var(--maze-bump-x), var(--maze-bump-y));
+  }
+}
+
+@keyframes maze-wall-hit {
+  0%,
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .maze-marker {
+    transition: none;
+  }
+
+  .maze-player--collision,
+  .maze-wall-hit,
+  .maze-card .maze-complete {
+    animation: none;
+  }
+}

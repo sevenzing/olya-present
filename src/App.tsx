@@ -10,6 +10,8 @@ import { EndGameDialog } from './ui/EndGameDialog';
 import { GameHud, type InteractionChoice } from './ui/GameHud';
 import { SettingsDialog } from './ui/SettingsDialog';
 import { LiveQuestDialog, type LiveQuest } from './ui/LiveQuestDialog';
+import { MazeQuestDialog } from './ui/MazeQuestDialog';
+import { MAZE_QUEST_ID } from './game/quest-assignment';
 import { BeanRewardFlight, type BeanFlight } from './ui/BeanRewardFlight';
 import {
   findDoor,
@@ -386,6 +388,8 @@ export default function App({
     selectedObject,
   ]);
 
+  const QuestDialog = activeLiveQuest?.id === MAZE_QUEST_ID ? MazeQuestDialog : LiveQuestDialog;
+
   return (
     <main
       className={`game${embedded ? ' game--embedded' : ''} ${gamePhase === 'playing' ? 'game-playing' : ''} ${gamePhase === 'opening' && !isMapRevealed ? 'game-opening-hidden-map' : ''}`}
@@ -420,7 +424,8 @@ export default function App({
       )}
 
       {gamePhase === 'playing' && activeLiveQuest && (
-        <LiveQuestDialog
+        <QuestDialog
+          key={activeLiveQuest.id}
           sessionId={liveSessionId}
           quest={activeLiveQuest}
           onClose={() => setActiveLiveQuestId(null)}

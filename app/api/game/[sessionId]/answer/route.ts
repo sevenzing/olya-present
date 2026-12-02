@@ -2,6 +2,7 @@ import { createAdminSupabaseClient } from '@/src/server/supabase/server';
 import { getRequestUser, isConfiguredHost } from '@/src/server/lobby/auth';
 import { isUuid, jsonError } from '@/src/server/lobby/http';
 import { countBeansForQuests, serverQuests } from '@/src/server/quests/catalog';
+import { MAZE_QUEST_ID } from '@/src/game/quest-assignment';
 import { ru } from '@/src/config/locale';
 import { isTestModeAvailable } from '@/src/server/lobby/test-mode';
 
@@ -17,7 +18,9 @@ export async function POST(request: Request, context: { params: Promise<{ sessio
       return jsonError(ru.gameplay.actionError, 400);
     }
     const quest = serverQuests.find((item) => item.id === body.questId);
-    if (!quest || typeof body.answer !== 'string') return jsonError(ru.gameplay.actionError, 400);
+    if (!quest || quest.id === MAZE_QUEST_ID || typeof body.answer !== 'string') {
+      return jsonError(ru.gameplay.actionError, 400);
+    }
 
     const admin = createAdminSupabaseClient();
     const [{ data: session }, { data: existing }, { data: completions }] = await Promise.all([
