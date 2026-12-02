@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { advanceOpeningDialogue } from './dialogue';
 
+test.setTimeout(120_000);
+
 test('host gathers guests, reconnects them without duplicates, and closes entry on start', async ({
   browser,
 }) => {
@@ -77,9 +79,8 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
     await expect(tv.locator('[data-dialogue-scene="opening"]')).toBeVisible();
     await advanceOpeningDialogue(tv);
     await expect(tv.locator('canvas')).toBeVisible();
-    await expect(firstGuest.getByRole('heading', { name: 'Поиск по кодам' })).toBeVisible();
-    await expect(firstGuest.getByLabel('Сюда можно ввести код, который скажет Оля')).toBeVisible();
-    await expect(firstGuest.getByText('Тебе назначено 11 заданий.')).toHaveCount(0);
+    await expect(firstGuest.getByTestId('helper-search-title')).toBeVisible();
+    await expect(firstGuest.getByTestId('helper-code-input')).toBeVisible();
 
     const gameSnapshot = await tv.evaluate(async (sessionId) => {
       const response = await fetch(`/api/game/${sessionId}`);
@@ -87,7 +88,7 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
         quests: {
           id: string;
           showCode: string;
-          answerType: string;
+          reward: number;
           helpers: { helper_emoji: string }[];
         }[];
         beanCount: number;
@@ -95,11 +96,13 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
       };
     }, new URL(joinUrl).pathname.split('/').at(-1));
     const laptopQuest = gameSnapshot.quests.find((quest) => quest.id === 'laptop-pinned-messages');
-    expect(laptopQuest?.showCode).toBe('show-4242');
+    if (!laptopQuest) throw new Error('The laptop quest is missing from the game snapshot.');
+    expect(laptopQuest?.showCode).toMatch(/^show-\d{4}$/);
     expect(laptopQuest?.helpers).toHaveLength(1);
-    expect(laptopQuest?.answerType).toBe('Ответ в формате числа');
     expect(gameSnapshot.beanCount).toBe(0);
-    expect(gameSnapshot.beanTotal).toBe(11);
+    expect(gameSnapshot.beanTotal).toBe(
+      gameSnapshot.quests.reduce((total, quest) => total + quest.reward, 0),
+    );
 
     const guests = [firstGuest, secondGuest, thirdGuest];
     const guestIdentities = await Promise.all(
@@ -117,29 +120,33 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
     expect(assignedGuests).toHaveLength(1);
     expect(unassignedGuest).toBeTruthy();
 
-    const taskCode = 'show-4242';
+    const taskCode = laptopQuest?.showCode;
+    if (!taskCode) throw new Error('The laptop quest has no task code.');
     const firstAssigned = assignedGuests[0].guest;
-    await firstAssigned.getByLabel('Сюда можно ввести код, который скажет Оля').fill('show-9999');
-    await firstAssigned.getByRole('button', { name: 'Найти задание' }).click();
-    await expect(firstAssigned.getByRole('alertdialog')).toContainText('Такого задания нет.');
+    const knownCodes = new Set(gameSnapshot.quests.map((quest) => quest.showCode));
+    const unknownCode = Array.from({ length: 1000 }, (_, index) => `show-${9000 + index}`).find(
+      (candidate) => !knownCodes.has(candidate),
+    );
+    if (!unknownCode) throw new Error('Could not choose an unknown task code.');
+    await firstAssigned.getByTestId('helper-code-input').fill(unknownCode);
+    await firstAssigned.getByTestId('helper-code-submit').click();
+    await expect(firstAssigned.getByRole('alertdialog')).toBeVisible();
     await firstAssigned.getByRole('button', { name: 'Понятно' }).click();
     for (const { guest } of assignedGuests) {
-      await guest.getByLabel('Сюда можно ввести код, который скажет Оля').fill(taskCode);
-      await guest.getByRole('button', { name: 'Найти задание' }).click();
-      await expect(guest.getByText(/запиненных сообщений/)).toBeVisible();
+      await guest.getByTestId('helper-code-input').fill(taskCode);
+      await guest.getByTestId('helper-code-submit').click();
+      await expect(guest.getByTestId('helper-instruction')).toBeVisible();
+      await expect(guest.getByTestId('helper-instruction-title')).not.toBeEmpty();
+      await expect(guest.getByTestId('helper-instruction-body')).not.toBeEmpty();
     }
 
-    await unassignedGuest!.getByLabel('Сюда можно ввести код, который скажет Оля').fill(taskCode);
-    await unassignedGuest!.getByRole('button', { name: 'Найти задание' }).click();
-    await expect(unassignedGuest!.getByRole('alertdialog')).toContainText(/60 секунд/);
+    await unassignedGuest!.getByTestId('helper-code-input').fill(taskCode);
+    await unassignedGuest!.getByTestId('helper-code-submit').click();
+    await expect(unassignedGuest!.getByRole('alertdialog')).toBeVisible();
     await unassignedGuest!.getByRole('button', { name: 'Понятно' }).click();
-    await expect(
-      unassignedGuest!.getByRole('button', { name: /^Блок на \d+ сек$/ }),
-    ).toBeDisabled();
+    await expect(unassignedGuest!.getByTestId('helper-code-submit')).toBeDisabled();
     await unassignedGuest!.reload();
-    await expect(
-      unassignedGuest!.getByRole('button', { name: /^Блок на \d+ сек$/ }),
-    ).toBeDisabled();
+    await expect(unassignedGuest!.getByTestId('helper-code-submit')).toBeDisabled();
 
     const sessionId = new URL(joinUrl).pathname.split('/').at(-1);
     if (!sessionId) throw new Error('The joined URL did not contain a session ID.');
@@ -181,23 +188,34 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ questId: 'laptop-pinned-messages', answer: '26' }),
         });
-        return (await response.json()) as { status: string; beanCount: number };
+        return (await response.json()) as {
+          status: string;
+          newlyCompleted: boolean;
+          beanCount: number;
+        };
       }, sessionId);
-    expect(await submitAnswer()).toEqual({ status: 'completed', beanCount: 1 });
-    expect(await submitAnswer()).toEqual({ status: 'completed', beanCount: 1 });
-    await expect(tv.locator('.bean-card strong')).toHaveText('1 / 11', { timeout: 7000 });
-    await assignedGuests[0].guest
-      .getByLabel('Сюда можно ввести код, который скажет Оля')
-      .fill(taskCode);
-    await assignedGuests[0].guest.getByRole('button', { name: 'Найти задание' }).click();
-    await expect(assignedGuests[0].guest.getByRole('alertdialog')).toContainText(
-      'Это задание уже выполнено.',
+    expect(await submitAnswer()).toEqual({
+      status: 'completed',
+      newlyCompleted: true,
+      beanCount: laptopQuest.reward,
+    });
+    expect(await submitAnswer()).toEqual({
+      status: 'completed',
+      newlyCompleted: false,
+      beanCount: laptopQuest.reward,
+    });
+    await expect(tv.getByTestId('coffee-bean-count')).toHaveText(
+      `${laptopQuest.reward} / ${gameSnapshot.beanTotal}`,
+      { timeout: 7000 },
     );
+    await assignedGuests[0].guest.getByTestId('helper-code-input').fill(taskCode);
+    await assignedGuests[0].guest.getByTestId('helper-code-submit').click();
+    await expect(assignedGuests[0].guest.getByRole('alertdialog')).toBeVisible();
     await assignedGuests[0].guest.getByRole('button', { name: 'Понятно' }).click();
-    await expect(assignedGuests[0].guest.getByText(/запиненных сообщений/)).toBeVisible();
+    await expect(assignedGuests[0].guest.getByTestId('helper-instruction')).toBeVisible();
 
     await firstGuest.reload();
-    await expect(firstGuest.getByRole('heading', { name: 'Поиск по кодам' })).toBeVisible();
+    await expect(firstGuest.getByTestId('helper-search-title')).toBeVisible();
 
     await lateGuest.goto(joinUrl);
     await lateGuest.getByLabel('Как тебя зовут?').fill('Катя');

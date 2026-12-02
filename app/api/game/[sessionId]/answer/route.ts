@@ -1,7 +1,7 @@
 import { createAdminSupabaseClient } from '@/src/server/supabase/server';
 import { getRequestUser, isConfiguredHost } from '@/src/server/lobby/auth';
 import { isUuid, jsonError } from '@/src/server/lobby/http';
-import { serverQuests } from '@/src/server/quests/catalog';
+import { countBeansForQuests, serverQuests } from '@/src/server/quests/catalog';
 import { ru } from '@/src/config/locale';
 import { isTestModeAvailable } from '@/src/server/lobby/test-mode';
 
@@ -43,8 +43,13 @@ export async function POST(request: Request, context: { params: Promise<{ sessio
         return jsonError(ru.lobby.hostSignInRequired, 401);
       if (session.host_user_id !== user.id) return jsonError(ru.lobby.noRoomAccess, 403);
     }
-    if (existing)
-      return Response.json({ status: 'completed', beanCount: completions?.length ?? 1 });
+    if (existing) {
+      return Response.json({
+        status: 'completed',
+        newlyCompleted: false,
+        beanCount: countBeansForQuests(completions?.map((completion) => completion.quest_id) ?? []),
+      });
+    }
 
     const isCorrect = quest.accepts(body.answer);
     const { data, error } = await admin.rpc('submit_quest_answer', {
@@ -58,12 +63,21 @@ export async function POST(request: Request, context: { params: Promise<{ sessio
     const cooldownSeconds = result.locked_until
       ? Math.max(0, Math.ceil((Date.parse(result.locked_until) - Date.now()) / 1000))
       : 0;
-    const { count } = await admin
+    const { data: updatedCompletions, error: completionError } = await admin
       .from('quest_completions')
-      .select('quest_id', { count: 'exact', head: true })
+      .select('quest_id')
       .eq('session_id', sessionId);
+    if (completionError) return jsonError(ru.gameplay.actionError, 500);
 
-    if (result.completed) return Response.json({ status: 'completed', beanCount: count ?? 1 });
+    if (result.completed) {
+      return Response.json({
+        status: 'completed',
+        newlyCompleted: !existing,
+        beanCount: countBeansForQuests(
+          updatedCompletions?.map((completion) => completion.quest_id) ?? [],
+        ),
+      });
+    }
     if (result.locked) return Response.json({ status: 'locked', seconds: cooldownSeconds });
     return Response.json({ status: 'incorrect', seconds: cooldownSeconds });
   } catch {

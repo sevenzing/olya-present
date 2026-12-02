@@ -1,6 +1,6 @@
 # Olya's little quest
 
-A mouse-playable apartment quest built with Next.js, TypeScript, React Three Fiber, Three.js, and Drei. The lobby uses Supabase for guest identity, session state, and realtime updates. Quest assignment and multiplayer gameplay remain future work.
+A mouse-playable shared apartment quest built with Next.js, TypeScript, React Three Fiber, Three.js, and Drei. Supabase stores guest identity, session state, quest assignments, answers, and coffee-bean progress.
 
 ## Run locally
 
@@ -23,7 +23,7 @@ Format the application code with `npm run format`. Check formatting with `npm ru
 
 - `app/` contains the Next.js App Router entry point, root layout, and global styles.
 - `src/App.tsx` coordinates the game screen and UI state.
-- `src/game/` contains quest definitions, reusable quest content, and local progress persistence.
+- `src/game/` contains interactive apartment object mappings and session-scoped ending-state persistence.
 - `src/scene/` contains the apartment loader, object interactions, camera, and wall visibility behavior.
 - `public/apartment.glb` is the runtime apartment scene.
 
@@ -55,25 +55,9 @@ Add an entry to `objects` in `src/game/quests.ts`:
 
 `names` contains Blender object names or distinctive name fragments. The `position` is a fallback hotspot if no matching object exists. `message` objects offer Inspect, `quest` objects open their associated quest, and `coffee` objects check bean progress and unlock brewing.
 
-## Add a quest
+## Quests
 
-Add a quest definition in `src/game/quests.ts` and set `objectId` to an interactive object's `id`:
-
-```ts
-{
-  id: 'remember-number',
-  title: 'A number to remember',
-  description: 'Enter your Serbian phone number.',
-  objectId: 'laptop-work-room',
-  kind: 'phone',
-  reward: 1,
-  hint: 'A tiny memory test',
-}
-```
-
-Quest content is rendered by `src/game/QuestContent.tsx`. Supported kinds are instruction-only tasks (`text`), text or numeric answers (`answer`), multiple choice (`choice`), Serbian phone-number format checks (`phone`), and custom React content (`custom`). The correct private phone number was not supplied, so the current phone quest validates the Serbian prefix and number format rather than checking an exact answer.
-
-Coffee bean totals are derived from quest rewards. Completion is deduplicated by quest ID and persisted in the browser. The coffee machine displays a progress message until all beans are collected.
+Quest definitions, private instructions, answer validation, and reward values are maintained in the server-only catalog at `src/server/quests/catalog.ts`. Interactive apartment object names and their flavor messages are configured separately in `src/game/quests.ts`. See the quest inventory and current-state docs before changing the live quest set.
 
 ## Controls
 
@@ -81,6 +65,4 @@ Coffee bean totals are derived from quest rewards. Completion is deduplicated by
 - Right mouse drag rotates the camera.
 - Middle mouse drag pans the camera.
 - The wheel zooms in and out.
-- Settings includes a camera reset, the named wall visibility toggle, and a game progress reset.
-
-Progress is stored under `olya-sims-quest-v1` in local storage. Reset progress from Settings to start the quest again.
+- Settings includes the named wall visibility toggle. The game stores the coffee-ending state per session in local storage; quest progress and coffee-bean rewards are stored in Supabase.

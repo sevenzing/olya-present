@@ -1,7 +1,12 @@
 import { createAdminSupabaseClient } from '@/src/server/supabase/server';
 import { getRequestUser } from '@/src/server/lobby/auth';
 import { isUuid, jsonError } from '@/src/server/lobby/http';
-import { normalizeQuestCode, serverQuests } from '@/src/server/quests/catalog';
+import {
+  countBeansForQuests,
+  getTotalBeanReward,
+  normalizeQuestCode,
+  serverQuests,
+} from '@/src/server/quests/catalog';
 import { ru } from '@/src/config/locale';
 import { isTestModeAvailable } from '@/src/server/lobby/test-mode';
 
@@ -70,15 +75,10 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
     const completedQuestIds = completions
       .map((completion) => completion.quest_id)
       .filter((questId) => assignedIds.has(questId));
-    const { data: allAssignments } = await admin
-      .from('quest_assignments')
-      .select('quest_id')
-      .eq('session_id', sessionId);
-
     return Response.json({
       completedQuestIds,
-      beanCount: completions.length,
-      beanTotal: new Set((allAssignments ?? []).map((assignment) => assignment.quest_id)).size,
+      beanCount: countBeansForQuests(completions.map((completion) => completion.quest_id)),
+      beanTotal: getTotalBeanReward(),
       searchLockSeconds: searchLock
         ? Math.max(0, Math.ceil((Date.parse(searchLock.locked_until) - Date.now()) / 1000))
         : 0,

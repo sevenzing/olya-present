@@ -3,15 +3,14 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ru } from './config/locale';
-import { quests, type InteractiveObject, type Quest } from './game/quests';
-import { awardQuest } from './game/progression';
+import type { InteractiveObject } from './game/quests';
 import { loadSave, saveGame, type Save } from './game/storage';
 import { DialogueScene, GameComplete } from './ui/DialogueScene';
 import { EndGameDialog } from './ui/EndGameDialog';
 import { GameHud, type InteractionChoice } from './ui/GameHud';
-import { QuestDialog } from './ui/QuestDialog';
 import { SettingsDialog } from './ui/SettingsDialog';
 import { LiveQuestDialog, type LiveQuest } from './ui/LiveQuestDialog';
+import { BeanRewardFlight, type BeanFlight } from './ui/BeanRewardFlight';
 import { findDoor, getDoorMenuState, type RoomId } from './scene/roomAccess';
 
 const Apartment = dynamic(() => import('./scene/Apartment').then((module) => module.Apartment), {
@@ -28,24 +27,19 @@ type AppProps = {
   embedded?: boolean;
   restartSignal?: number;
   skipOpeningSignal?: number;
-  storageKey?: string;
-  liveSessionId?: string;
+  liveSessionId: string;
 };
 
-const emptySave: Save = { completed: [], brewed: false, endingSeen: false };
-
-function findQuestForObject(objectId: string): Quest | undefined {
-  return quests.find((quest) => quest.objectId === objectId);
-}
+const emptySave: Save = { brewed: false, endingSeen: false };
 
 export default function App({
   onEndGame,
   embedded = false,
   restartSignal = 0,
   skipOpeningSignal = 0,
-  storageKey,
   liveSessionId,
 }: AppProps) {
+  const storageKey = `olya-sims-quest:${liveSessionId}`;
   const [save, setSave] = useState<Save>(emptySave);
   const [hoveredObject, setHoveredObject] = useState<InteractiveObject | null>(null);
   const [selectedObject, setSelectedObject] = useState<InteractiveObject | null>(null);
@@ -53,8 +47,6 @@ export default function App({
   const [openedDoorIds, setOpenedDoorIds] = useState<Set<string>>(() => new Set());
   const [openedRooms, setOpenedRooms] = useState<Set<RoomId>>(() => new Set(['big-room']));
   const [menuPoint, setMenuPoint] = useState<Point>({ x: 0, y: 0 });
-  const [activeQuest, setActiveQuest] = useState<Quest | null>(null);
-  const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState('');
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [isEndGameConfirmationOpen, setEndGameConfirmationOpen] = useState(false);
@@ -65,10 +57,11 @@ export default function App({
   const [isSceneReady, setSceneReady] = useState(false);
   const [isMapRevealed, setMapRevealed] = useState(false);
   const [focusOttoman, setFocusOttoman] = useState<() => void>(() => () => {});
-  const [isSaveLoaded, setSaveLoaded] = useState(false);
   const [liveQuests, setLiveQuests] = useState<LiveQuest[]>([]);
   const [liveBeanCount, setLiveBeanCount] = useState(0);
   const [liveBeanTotal, setLiveBeanTotal] = useState(0);
+  const [beanFlight, setBeanFlight] = useState<BeanFlight | null>(null);
+  const beanFlightResolver = useRef<(() => void) | null>(null);
   const [activeLiveQuestId, setActiveLiveQuestId] = useState<string | null>(null);
   const noticeTimeout = useRef<number | null>(null);
 
@@ -77,7 +70,6 @@ export default function App({
     setSave(loadedSave);
     setGamePhase(loadedSave.brewed ? (loadedSave.endingSeen ? 'complete' : 'ending') : 'opening');
     setMapRevealed(loadedSave.brewed);
-    setSaveLoaded(true);
   }, [storageKey]);
 
   useEffect(() => {
@@ -85,8 +77,6 @@ export default function App({
 
     setSave(emptySave);
     saveGame(emptySave, storageKey);
-    setAnswerDrafts({});
-    setActiveQuest(null);
     setSettingsOpen(false);
     setEndGameConfirmationOpen(false);
     setSelectedObject(null);
@@ -112,15 +102,11 @@ export default function App({
     [],
   );
 
-  const completedQuests = useMemo(() => new Set(save.completed), [save.completed]);
-  const beanCount = completedQuests.size;
-  const beanTotal = quests.reduce((total, quest) => total + quest.reward, 0);
-  const displayedBeanCount = liveSessionId ? liveBeanCount : beanCount;
-  const displayedBeanTotal = liveSessionId ? liveBeanTotal : beanTotal;
+  const displayedBeanCount = beanFlight?.baseCount ?? liveBeanCount;
+  const displayedBeanTotal = liveBeanTotal;
   const activeLiveQuest = liveQuests.find((quest) => quest.id === activeLiveQuestId) ?? null;
 
   const refreshLiveGame = useCallback(async () => {
-    if (!liveSessionId) return;
     const response = await fetch(`/api/game/${liveSessionId}`, { cache: 'no-store' });
     if (!response.ok) return undefined;
     const snapshot = (await response.json()) as {
@@ -135,14 +121,13 @@ export default function App({
   }, [liveSessionId]);
 
   useEffect(() => {
-    if (!liveSessionId) return;
     void refreshLiveGame();
     const timer = window.setInterval(() => void refreshLiveGame(), 2500);
     return () => window.clearInterval(timer);
   }, [liveSessionId, refreshLiveGame]);
 
   useEffect(() => {
-    if (!liveSessionId || (gamePhase !== 'opening' && gamePhase !== 'playing')) return;
+    if (gamePhase !== 'opening' && gamePhase !== 'playing') return;
 
     const introComplete = gamePhase === 'playing';
     let stopped = false;
@@ -177,6 +162,35 @@ export default function App({
     noticeTimeout.current = window.setTimeout(() => setNotice(''), duration);
   }, []);
 
+  const animateBeanReward = useCallback(
+    (amount: number, source: DOMRect) => {
+      const target = document
+        .querySelector('[data-testid="coffee-bean-counter-target"]')
+        ?.getBoundingClientRect();
+      if (!target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return Promise.resolve();
+      }
+
+      return new Promise<void>((resolve) => {
+        beanFlightResolver.current = resolve;
+        setBeanFlight({
+          id: crypto.randomUUID(),
+          amount,
+          baseCount: liveBeanCount,
+          from: { x: source.left + source.width / 2, y: source.top + source.height / 2 },
+          to: { x: target.left + target.width / 2, y: target.top + target.height / 2 },
+        });
+      });
+    },
+    [liveBeanCount],
+  );
+
+  const finishBeanFlight = useCallback(() => {
+    setBeanFlight(null);
+    beanFlightResolver.current?.();
+    beanFlightResolver.current = null;
+  }, []);
+
   const pickObject = useCallback(
     (object: InteractiveObject, point: Point) => {
       const gameElement = embedded ? document.querySelector('.game--embedded') : null;
@@ -205,7 +219,8 @@ export default function App({
   );
   const changeDoorState = useCallback((doorId: string, shouldOpen: boolean) => {
     const door = findDoor(doorId);
-    if (!door || door.isExterior || !door.roomId) return;
+    const roomId = door?.roomId;
+    if (!door || door.isExterior || !roomId) return;
 
     setOpenedDoorIds((current) => {
       const next = new Set(current);
@@ -214,9 +229,7 @@ export default function App({
       return next;
     });
 
-    if (shouldOpen) {
-      setOpenedRooms((current) => new Set(current).add(door.roomId!));
-    }
+    if (shouldOpen) setOpenedRooms((current) => new Set(current).add(roomId));
   }, []);
   const dismissMenu = useCallback(() => {
     setSelectedObject(null);
@@ -227,23 +240,6 @@ export default function App({
   }, []);
   const markSceneReady = useCallback(() => setSceneReady(true), []);
   const revealMap = useCallback(() => setMapRevealed(true), []);
-
-  const completeQuest = useCallback(() => {
-    if (!activeQuest || !isSaveLoaded) return;
-
-    if (completedQuests.has(activeQuest.id)) {
-      setActiveQuest(null);
-      return;
-    }
-
-    const nextSave = awardQuest(save, activeQuest.id);
-
-    setSave(nextSave);
-    saveGame(nextSave, storageKey);
-    setAnswerDrafts((current) => ({ ...current, [activeQuest.id]: '' }));
-    setActiveQuest(null);
-    showNotice(ru.game.beanCollected, 2600);
-  }, [activeQuest, completedQuests, isSaveLoaded, save, showNotice, storageKey]);
 
   const inspectObject = useCallback(
     (object: InteractiveObject) => {
@@ -264,20 +260,15 @@ export default function App({
     (object: InteractiveObject) => {
       setSelectedObject(null);
 
-      if (object.action === 'quest') {
-        const quest = findQuestForObject(object.id);
-        if (quest) setActiveQuest(quest);
-        return;
-      }
-
-      if (liveSessionId && object.id === 'laptop-big-room') {
-        setActiveLiveQuestId('laptop-pinned-messages');
+      const liveQuest = liveQuests.find((quest) => quest.objectId === object.id);
+      if (liveQuest) {
+        setActiveLiveQuestId(liveQuest.id);
         return;
       }
 
       if (object.action === 'coffee') {
-        if (beanCount < beanTotal) {
-          const remainingBeans = beanTotal - beanCount;
+        if (liveBeanCount < liveBeanTotal) {
+          const remainingBeans = liveBeanTotal - liveBeanCount;
           showNotice(ru.game.coffeeNeeds(remainingBeans));
           return;
         }
@@ -288,25 +279,8 @@ export default function App({
 
       showNotice(object.message || ru.game.inspectFallback(object.label));
     },
-    [beanCount, beanTotal, brewCoffee, liveSessionId, showNotice],
+    [brewCoffee, liveBeanCount, liveBeanTotal, liveQuests, showNotice],
   );
-
-  const resetProgress = useCallback(() => {
-    if (!window.confirm(ru.game.resetConfirm)) return;
-
-    setSave(emptySave);
-    saveGame(emptySave, storageKey);
-    setAnswerDrafts({});
-    setActiveQuest(null);
-    setSettingsOpen(false);
-    setSelectedObject(null);
-    setSelectedDoor(null);
-    setOpenedDoorIds(new Set());
-    setOpenedRooms(new Set(['big-room']));
-    setMapRevealed(false);
-    setGamePhase('opening');
-    showNotice(ru.game.resetDone, 2500);
-  }, [showNotice, storageKey]);
 
   const completeDialogue = useCallback(() => {
     if (gamePhase === 'opening') {
@@ -361,32 +335,11 @@ export default function App({
 
     if (!selectedObject) return [];
 
-    if (liveSessionId && selectedObject.id === 'laptop-big-room') {
+    const liveQuest = liveQuests.find((quest) => quest.objectId === selectedObject.id);
+    if (liveQuest) {
       return [
         {
-          label: liveQuests.find((quest) => quest.id === 'laptop-pinned-messages')?.completed
-            ? ru.game.continueQuest
-            : ru.game.startQuest,
-          tone: 'mint',
-          offset: { x: -48, y: -68 },
-          onChoose: () => handleObjectAction(selectedObject),
-        },
-        {
-          label: ru.game.inspect,
-          tone: 'sky',
-          offset: { x: -145, y: 8 },
-          onChoose: () => inspectObject(selectedObject),
-        },
-      ];
-    }
-
-    if (selectedObject.action === 'quest') {
-      const quest = findQuestForObject(selectedObject.id);
-      const isCompleted = quest ? completedQuests.has(quest.id) : false;
-
-      return [
-        {
-          label: isCompleted ? ru.game.continueQuest : ru.game.startQuest,
+          label: liveQuest.completed ? ru.game.continueQuest : ru.game.startQuest,
           tone: 'mint',
           offset: { x: -48, y: -68 },
           onChoose: () => handleObjectAction(selectedObject),
@@ -402,7 +355,7 @@ export default function App({
 
     const actionLabel =
       selectedObject.action === 'coffee'
-        ? beanCount >= beanTotal
+        ? liveBeanCount >= liveBeanTotal
           ? ru.game.brewCoffee
           : ru.game.coffeeProgress
         : ru.game.inspect;
@@ -416,14 +369,12 @@ export default function App({
       },
     ];
   }, [
-    beanCount,
-    beanTotal,
     changeDoorState,
-    completedQuests,
+    liveBeanCount,
+    liveBeanTotal,
     handleObjectAction,
     inspectObject,
     liveQuests,
-    liveSessionId,
     openedDoorIds,
     selectedDoor,
     selectedObject,
@@ -462,34 +413,23 @@ export default function App({
         />
       )}
 
-      {gamePhase === 'playing' && activeQuest && (
-        <QuestDialog
-          quest={activeQuest}
-          isCompleted={completedQuests.has(activeQuest.id)}
-          draft={answerDrafts[activeQuest.id] || ''}
-          onClose={() => setActiveQuest(null)}
-          onComplete={completeQuest}
-          onDraftChange={(value) =>
-            setAnswerDrafts((current) => ({ ...current, [activeQuest.id]: value }))
-          }
-        />
-      )}
-
-      {gamePhase === 'playing' && liveSessionId && activeLiveQuest && (
+      {gamePhase === 'playing' && activeLiveQuest && (
         <LiveQuestDialog
           sessionId={liveSessionId}
           quest={activeLiveQuest}
           onClose={() => setActiveLiveQuestId(null)}
           onRefresh={refreshLiveGame}
+          onReward={animateBeanReward}
         />
       )}
+
+      <BeanRewardFlight flight={beanFlight} onComplete={finishBeanFlight} />
 
       {gamePhase === 'playing' && isSettingsOpen && (
         <SettingsDialog
           wallsCutaway={wallsCutaway}
           onWallsCutawayChange={setWallsCutaway}
           onClose={() => setSettingsOpen(false)}
-          onResetProgress={resetProgress}
           onEndGame={
             onEndGame
               ? () => {

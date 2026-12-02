@@ -37,8 +37,8 @@ The TV view and phone views serve different roles. Agent instructions should be 
 5. The helper phone has a code search. Entering a code for one of that helper's assigned quests opens its instructions; entering another assigned code switches to that task. Every registered helper can use the shared maze code. Olya never sees task text. An unknown code is harmless, while entering a valid code assigned to another helper locks that helper's search for 60 seconds. The server enforces the lock across reloads and does not affect other helpers.
 6. The agent explains the task to Olya. Olya performs it and enters an answer in the abstract answer field. For a physical code answer, `aks-####` is one possible answer format, not a separate quest-finish step.
 7. In v1, answers are checked automatically. Numeric answers use configured accepted ranges; non-numeric answers use exact matching against one or more configured accepted variants. There is no host answer-review flow in v1.
-8. A completed quest awards one coffee bean.
-9. After all 11 required beans are collected, Olya interacts with the coffee machine to learn where the gift is and trigger the ending.
+8. A completed quest awards the number of coffee beans configured for that quest.
+9. After all required beans are collected, Olya interacts with the coffee machine to learn where the gift is and trigger the ending.
 
 Quest answer inputs should be abstract: the player should not be able to infer the answer from a field label or validation message. On a wrong answer, show `Упс! Кажется был введен неверный ответ. Попробуй еще раз через N секунд.` Use the same message immediately after the wrong answer and while the field is locked, with a live countdown for `N`. Lock only that quest's field for `min(number of other open quests × 15 seconds, 180 seconds)`. Olya can move to other open quests during the lock. If there are no other open quests, do not lock the field and allow an immediate retry.
 
@@ -56,7 +56,7 @@ The maze is divided into 9 numbered/viewable parts. Assign parts in guest join o
 
 ## Progression and ending
 
-Coffee beans are the visible collectible. A quest completion awards one bean; the number of required beans comes from the quest set. The coffee machine is the final interaction and stays unavailable until the required beans are collected. Brewing coffee is the final game action and should lead into the ending and the real gift.
+Coffee beans are the visible collectible. Each quest has a configured integer reward, and the required total is the sum of rewards in the quest set. The current 11 quests each award one bean, for 11 beans total. The coffee machine is the final interaction and stays unavailable until the required beans are collected. Brewing coffee is the final game action and should lead into the ending and the real gift.
 
 Quests can be completed in any order. There are currently 11 planned quest rewards; each awards one coffee bean. Once all 11 beans are collected, the coffee machine becomes available and tells Olya where to find the real present. The coffee machine is an additional interactive object, not a twelfth quest.
 
@@ -86,7 +86,7 @@ The quest inventory may grow later through configuration. The initial agent-code
 - Keep quest instructions on the assigned agent's device and never show the task text to Olya.
 - Keep task text private to the assigned agent; automatically validate submitted answers in v1 without a host review interface.
 - Use configured four-digit codes with distinct prefixes: `agent-` for agent identity, `show-` to open a task, and `aks-` as a possible answer format.
-- Let quests run in any order and reveal the real gift location at the coffee machine after all 11 current quest rewards are collected.
+- Let quests run in any order and reveal the real gift location at the coffee machine after all current quest rewards are collected (currently 11 beans total).
 - Assign each standard quest to one helper; assign the shared maze quest to all registered helpers.
 - Use Vercel Hobby + Supabase Free as the initial hosting choice; keep `ferry` out of the deployment path unless the owner later decides to self-host.
 

@@ -23,7 +23,6 @@ export function EndGameDialog({ isBusy, error, onConfirm, onClose }: EndGameDial
         <button className="close" onClick={onClose} aria-label={ru.quest.close} disabled={isBusy}>
           <X />
         </button>
-        <div className="quest-eyebrow">{ru.quest.settingsEyebrow}</div>
         <h2 id="end-game-title">{ru.lobby.endGameTitle}</h2>
         <p>{ru.lobby.endGameDescription}</p>
         {error && (

@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { MousePointer2, Settings, Sparkles } from 'lucide-react';
 import type { InteractiveObject } from '../game/quests';
 import { ru } from '../config/locale';
+import { CoffeeBeanIcon } from './CoffeeBeanIcon';
 
 export type InteractionChoice = {
   label: string;
@@ -57,10 +58,12 @@ export function GameHud({
           </div>
         </div>
 
-        <div className="bean-card">
-          <div className="bean-icon">✿</div>
+        <div className="bean-card" data-testid="coffee-bean-counter-target">
+          <div className="bean-icon">
+            <CoffeeBeanIcon />
+          </div>
           <div>
-            <strong>
+            <strong data-testid="coffee-bean-count">
               {beanCount} <small>/ {beanTotal}</small>
             </strong>
             <span>{ru.game.beans}</span>
@@ -72,6 +75,7 @@ export function GameHud({
 
         <button
           className="icon-button settings-btn"
+          data-testid="open-settings"
           aria-label={ru.quest.settings}
           onClick={onOpenSettings}
         >
@@ -88,7 +92,7 @@ export function GameHud({
       </div>
 
       {hoveredObject && !selectedObject && (
-        <div className="hover-label">
+        <div className="hover-label" data-testid={`hover-object-${hoveredObject.id}`}>
           {hoveredObject.label}
           <span>
             {hoveredObject.id.startsWith('door-hinge-') ? ru.game.doorHint : ru.game.objectHint}
@@ -102,6 +106,11 @@ export function GameHud({
             <button
               key={`${choice.label}-${index}`}
               aria-label={`${(selectedDoor || selectedObject)?.label}: ${choice.label}`}
+              data-testid={
+                selectedDoor
+                  ? `interaction-${selectedDoor.id}-${choice.tone}`
+                  : `interaction-${selectedObject?.id}-${choice.tone}`
+              }
               disabled={choice.disabled}
               className={`interaction-choice interaction-choice--${choice.tone}${choice.disabled ? ' interaction-choice--disabled' : ''}`}
               style={
@@ -121,7 +130,7 @@ export function GameHud({
       )}
 
       {notice && (
-        <div className="toast">
+        <div className="toast" data-testid="game-notice">
           <Sparkles size={17} />
           {notice}
         </div>

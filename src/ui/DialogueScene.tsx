@@ -139,14 +139,19 @@ export function DialogueScene({
         />
         <section aria-live="polite" className="dialogue-panel">
           <p className="dialogue-speaker">{speaker?.name}</p>
-          <p aria-label={speech.text} className="dialogue-line" key={`${mode}-${entryIndex}`}>
+          <p
+            aria-label={speech.text}
+            className="dialogue-line"
+            data-testid="dialogue-line"
+            key={`${mode}-${entryIndex}`}
+          >
             {speechCharacters.slice(0, visibleCharacterCount).map((character, index) => (
               <span aria-hidden="true" key={`${index}-${character}`}>
                 {character}
               </span>
             ))}
           </p>
-          <button className="dialogue-next" onClick={advance}>
+          <button className="dialogue-next" data-testid="dialogue-next" onClick={advance}>
             {actionLabel}
             <span aria-hidden="true">→</span>
           </button>

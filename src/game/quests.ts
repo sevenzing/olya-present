@@ -1,63 +1,84 @@
-import type { ReactNode } from 'react';
 import { ru } from '../config/locale';
-export type Quest = {
-  id: string;
-  title: string;
-  description: string;
-  objectId: string;
-  kind: 'phone' | 'text' | 'answer' | 'choice' | 'custom';
-  reward: number;
-  hint: string;
-  prompt?: string;
-  acceptedAnswers?: string[];
-  choices?: string[];
-  content?: ReactNode;
-  custom?: (onComplete: () => void) => ReactNode;
-};
-export const quests: Quest[] = [
-  {
-    id: 'remember-number',
-    title: ru.quest.questTitle,
-    description: ru.quest.questDescription,
-    objectId: 'laptop-work-room',
-    kind: 'phone',
-    reward: 1,
-    hint: ru.quest.questHint,
-  },
-];
+
 export type InteractiveObject = {
   id: string;
   label: string;
   names: string[];
   action: 'quest' | 'message' | 'coffee';
   message?: string;
-  position: [number, number, number];
   hitPadding?: number;
 };
 export const objects: InteractiveObject[] = [
   {
-    id: 'guitar',
+    id: 'guitar-big-room',
     label: ru.objects.guitar,
     names: ['guitar-big-room'],
     action: 'message',
     message: ru.objects.guitarMessage,
-    position: [-2, 0.8, 1],
     hitPadding: 0.18,
   },
   {
-    id: 'laptop-work-room',
-    label: ru.objects.laptop,
-    names: ['laptop-work-room', 'laptop'],
-    action: 'quest',
-    position: [1.5, 0.8, -1],
+    id: 'quest-empty-frame-above-sofa',
+    label: ru.objects.painting,
+    names: ['quest-empty-frame-above-sofa'],
+    action: 'message',
+    message: ru.objects.paintingMessage,
   },
   {
-    id: 'laptop-big-room',
+    id: 'quest-open-notebook-big-room',
+    label: ru.objects.notebook,
+    names: ['quest-open-notebook-big-room'],
+    action: 'message',
+    message: ru.objects.notebookMessage,
+  },
+  {
+    id: 'quest-iphone-work-room',
+    label: ru.objects.phone,
+    names: ['quest-iphone-work-room'],
+    action: 'message',
+    message: ru.objects.phoneMessage,
+  },
+  {
+    id: 'quest-connect-four-big-room',
+    label: ru.objects.connectFour,
+    names: ['quest-connect-four-big-room'],
+    action: 'message',
+    message: ru.objects.connectFourMessage,
+  },
+  {
+    id: 'quest-red-book-sofa-right-arm',
+    label: ru.objects.redBook,
+    names: ['quest-red-book-sofa-right-arm'],
+    action: 'message',
+    message: ru.objects.redBookMessage,
+  },
+  {
+    id: 'quest-blister-pack-divider',
+    label: ru.objects.blister,
+    names: ['quest-blister-pack-divider'],
+    action: 'message',
+    message: ru.objects.blisterMessage,
+  },
+  {
+    id: 'quest-exercise-book-work-room',
+    label: ru.objects.exerciseBook,
+    names: ['quest-exercise-book-work-room'],
+    action: 'message',
+    message: ru.objects.exerciseBookMessage,
+  },
+  {
+    id: 'laptop-work-room-model',
     label: ru.objects.laptop,
-    names: ['laptop-big-room'],
+    names: ['laptop-work-room-model', 'laptop-work-room', 'laptop'],
+    action: 'quest',
+    message: ru.objects.workRoomLaptopMessage,
+  },
+  {
+    id: 'laptop-big-room-model',
+    label: ru.objects.laptop,
+    names: ['laptop-big-room-model', 'laptop-big-room'],
     action: 'message',
     message: ru.objects.laptopMessage,
-    position: [1.5, 0.8, -1],
   },
   {
     id: 'fridge',
@@ -65,7 +86,6 @@ export const objects: InteractiveObject[] = [
     names: ['refrigerator', 'fridge'],
     action: 'message',
     message: ru.objects.fridgeMessage,
-    position: [-3, 1, -2],
     hitPadding: 0.06,
   },
   {
@@ -73,6 +93,6 @@ export const objects: InteractiveObject[] = [
     label: ru.objects.coffeeMachine,
     names: ['coffee-maker', 'coffee machine'],
     action: 'coffee',
-    position: [2.5, 0.8, -2],
+    message: ru.objects.coffeeMachineMessage,
   },
 ];
