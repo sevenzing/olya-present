@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Users } from 'lucide-react';
 import { ru } from '@/src/config/locale';
+import { MazeBoard, type MazeHelperMap } from '@/src/ui/MazeBoard';
 
 type AgentPhoneProps = {
   displayName: string;
@@ -22,7 +23,11 @@ export function AgentPhone({
   testParticipantId,
 }: AgentPhoneProps) {
   const [code, setCode] = useState('');
-  const [instruction, setInstruction] = useState<{ title: string; text: string } | null>(null);
+  const [instruction, setInstruction] = useState<{
+    title: string;
+    text: string;
+    maze?: MazeHelperMap;
+  } | null>(null);
   const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
   const [lockedUntil, setLockedUntil] = useState(0);
   const [isSearching, setSearching] = useState(false);
@@ -97,6 +102,7 @@ export function AgentPhone({
         seconds?: number;
         title?: string;
         instruction?: string;
+        maze?: MazeHelperMap;
         completed?: boolean;
         reason?: string;
         error?: string;
@@ -112,6 +118,7 @@ export function AgentPhone({
         setInstruction({
           title: result.title || '',
           text: result.instruction || '',
+          maze: result.maze,
         });
         if (result.completed) {
           setNotice({
@@ -191,6 +198,7 @@ export function AgentPhone({
                 {ru.gameplay.taskTitle(instruction.title)}
               </strong>
               <em data-testid="helper-instruction-body">{instruction.text}</em>
+              {instruction.maze && <MazeBoard {...instruction.maze} />}
             </div>
           )}
         </div>

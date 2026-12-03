@@ -121,16 +121,19 @@ export async function POST(request: Request) {
     const existingRoom = await readTestRoom(admin);
     let session = existingRoom?.session;
     if (session) {
+      const { error: resetError } = await admin
+        .from('game_sessions')
+        .update({ phase: 'lobby', started_at: null, finished_at: null, intro_complete: false })
+        .eq('id', session.id);
+      if (resetError) throw resetError;
+
       const cleanupSteps = await Promise.all([
         admin.from('quest_assignments').delete().eq('session_id', session.id),
         admin.from('quest_completions').delete().eq('session_id', session.id),
         admin.from('quest_answer_locks').delete().eq('session_id', session.id),
         admin.from('helper_search_locks').delete().eq('session_id', session.id),
         admin.from('participants').delete().eq('session_id', session.id).eq('role', 'agent'),
-        admin
-          .from('game_sessions')
-          .update({ phase: 'lobby', started_at: null, finished_at: null })
-          .eq('id', session.id),
+        admin.from('maze_progress').delete().eq('session_id', session.id),
       ]);
       const cleanupError = cleanupSteps.find((step) => step.error)?.error;
       if (cleanupError) throw cleanupError;

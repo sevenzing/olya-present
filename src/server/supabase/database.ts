@@ -22,6 +22,14 @@ export type Participant = {
   joined_at: string;
 };
 
+type MazeProgress = {
+  session_id: string;
+  run_started_at: string;
+  x: number;
+  y: number;
+  revision: number;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -63,6 +71,12 @@ export type Database = {
         Update: { display_name?: string };
         Relationships: [];
       };
+      maze_progress: {
+        Row: MazeProgress;
+        Insert: MazeProgress;
+        Update: Partial<MazeProgress>;
+        Relationships: [];
+      };
       quest_assignments: {
         Row: {
           session_id: string;
@@ -102,6 +116,17 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      apply_maze_move: {
+        Args: {
+          p_session_id: string;
+          p_run_started_at: string;
+          p_expected_revision: number;
+          p_x: number;
+          p_y: number;
+          p_finished: boolean;
+        };
+        Returns: boolean;
+      };
       create_game_lobby: {
         Args: { p_host_user_id: string; p_host_name: string };
         Returns: GameSession;

@@ -1,14 +1,20 @@
 import { expect, test } from '@playwright/test';
+import { verifyCooperativeMaze } from './maze';
 
 test('the no-login test room runs helper lookup and quest completion against Supabase', async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: 1600, height: 1100 });
   await page.goto('/mock');
   await expect(page.getByRole('heading', { name: 'Тестовая комната' })).toBeVisible({
     timeout: 15_000,
   });
   const createButton = page.getByRole('button', { name: 'Создать тестовую игру' });
+  const existingHelperCount = await page.locator('.mock-phone').count();
+  if (existingHelperCount === 1) {
+    await page.getByRole('button', { name: 'Добавить помощника' }).click();
+  }
   const setupResponse = page.waitForResponse(
     (response) =>
       response.url().endsWith('/api/test-room') && response.request().method() === 'POST',
@@ -31,6 +37,7 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     return result.testRoom;
   });
   const helperCount = room.guests.length;
+  expect(helperCount).toBeGreaterThanOrEqual(2);
   await expect(page.locator('.mock-phone')).toHaveCount(helperCount);
 
   const assignedQuestIds = Object.values(room.assignmentsByParticipant).flat();
@@ -126,6 +133,19 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     { timeout: 7000 },
   );
 
+  const maze = gameState.quests.find((quest) => quest.id === 'washing-machine-maze');
+  if (!maze) throw new Error('The maze quest is missing from the test room.');
+  await verifyCooperativeMaze(page, {
+    sessionId: room.session.id,
+    showCode: maze.showCode,
+    zoneCounts: room.guests.map((_, index) => {
+      return Math.floor(9 / helperCount) + Number(index < 9 % helperCount);
+    }),
+    canvasBounds,
+    beanCount: laptopQuest.reward + maze.reward,
+    beanTotal: gameState.beanTotal,
+  });
+
   const resetResponse = page.waitForResponse(
     (response) =>
       response.url().endsWith('/api/test-room') && response.request().method() === 'POST',
@@ -146,4 +166,12 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     resetState.quests.reduce((total, quest) => total + quest.reward, 0),
   );
   expect(new Set(resetState.quests.map((quest) => quest.id)).size).toBe(resetState.quests.length);
+
+  const resetMaze = await page.request.get(`/api/game/${room.session.id}/maze`);
+  expect(resetMaze.ok()).toBe(true);
+  expect(await resetMaze.json()).toMatchObject({
+    completed: false,
+    revision: 0,
+    position: { x: 4, y: 4 },
+  });
 });

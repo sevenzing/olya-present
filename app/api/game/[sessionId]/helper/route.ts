@@ -7,6 +7,8 @@ import {
   normalizeQuestCode,
   serverQuests,
 } from '@/src/server/quests/catalog';
+import { MAZE_QUEST_ID } from '@/src/game/quest-assignment';
+import { getHelperMaze, getMazeZones } from '@/src/server/maze/rules';
 import { ru } from '@/src/config/locale';
 import { isTestModeAvailable } from '@/src/server/lobby/test-mode';
 
@@ -155,12 +157,30 @@ export async function POST(request: Request, context: { params: Promise<{ sessio
       .maybeSingle();
     if (completionError) return jsonError(ru.gameplay.actionError, 500);
 
+    let maze: ReturnType<typeof getHelperMaze> | undefined;
+    if (quest.id === MAZE_QUEST_ID) {
+      const { data: agents, error } = await admin
+        .from('participants')
+        .select('id')
+        .eq('session_id', sessionId)
+        .eq('role', 'agent')
+        .order('join_order')
+        .order('id');
+      if (error || !agents) return jsonError(ru.gameplay.actionError, 500);
+
+      const index = agents.findIndex((agent) => agent.id === participant.id);
+      const zones = getMazeZones(index, agents.length);
+      if (zones.length === 0) return jsonError(ru.lobby.noRoomAccess, 403);
+      maze = getHelperMaze(zones);
+    }
+
     return Response.json({
       status: 'opened',
       questId: quest.id,
       title: quest.title,
       instruction: quest.instruction,
       completed: Boolean(completion),
+      maze,
     });
   } catch {
     return jsonError(ru.lobby.updateRoomError, 503);

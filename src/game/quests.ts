@@ -89,6 +89,13 @@ export const objects: InteractiveObject[] = [
     hitPadding: 0.06,
   },
   {
+    id: 'washing-machine',
+    label: ru.objects.washingMachine,
+    names: ['washing-machine'],
+    action: 'quest',
+    message: ru.objects.washingMachineMessage,
+  },
+  {
     id: 'coffee-machine',
     label: ru.objects.coffeeMachine,
     names: ['coffee-maker', 'coffee machine'],

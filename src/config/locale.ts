@@ -131,6 +131,14 @@ export const ru = {
     questCompleted: 'Это задание уже выполнено.',
     progress: (count: number, total: number) => `${count} / ${total} кофейных зёрен`,
   },
+  maze: {
+    boardLabel: 'Лабиринт 9 на 9',
+    playerInstructions: 'Попроси каждого помощника ввести этот код и помочь тебе найти выход.',
+    direction: { up: 'Вверх', right: 'Вправо', down: 'Вниз', left: 'Влево' },
+    loading: 'Загружаем лабиринт…',
+    retry: 'Попробовать ещё раз',
+    victory: 'Ты нашла выход!',
+  },
   testRoom: {
     loading: 'Подключаем тестовую комнату...',
     title: 'Тестовая комната',
