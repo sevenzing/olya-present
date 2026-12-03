@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { objects } from './quests';
 
-describe('interactive object monologues', () => {
+describe('interactive object dialogue', () => {
   it('provides a localized description for every configured object', () => {
     expect(objects.length).toBeGreaterThan(0);
     expect(
-      objects.every(({ monologue }) => {
-        if (typeof monologue === 'string') return Boolean(monologue.trim());
-        return Boolean(monologue?.length && monologue.every(({ text }) => text.trim()));
+      objects.every(({ dialogue }) => {
+        if (typeof dialogue === 'string') return Boolean(dialogue.trim());
+        return Boolean(
+          dialogue?.length &&
+          dialogue.every(({ speaker, text }) => Boolean(speaker && text.trim())),
+        );
       }),
     ).toBe(true);
   });
@@ -23,17 +26,26 @@ describe('interactive object monologues', () => {
         'ottoman-work-room',
         'lamp-work-room',
         'wardrobe-work-room',
-        'tv',
+        'tv-big-room',
         'lamp-big-room',
         'radiator-work-room',
       ]),
     );
   });
 
-  it('keeps the TV monologue as two Olya lines with explicit portrait states', () => {
+  it('supports alternating speakers and portrait states in object dialogue', () => {
     const tv = objects.find(({ id }) => id === 'tv');
+    const lamp = objects.find(({ id }) => id === 'lamp-big-room');
 
-    expect(Array.isArray(tv?.monologue)).toBe(true);
-    expect(tv?.monologue).toMatchObject([{ state: 'talk' }, { state: 'surprise' }]);
+    expect(tv?.dialogue).toMatchObject([
+      { speaker: 'olya', state: 'talk' },
+      { speaker: 'olya', state: 'surprise' },
+      { speaker: 'villain', state: 'talk' },
+    ]);
+    expect(lamp?.dialogue).toMatchObject([
+      { speaker: 'olya', state: 'talk' },
+      { speaker: 'olya', state: 'surprise' },
+      { speaker: 'villain', state: 'surprise' },
+    ]);
   });
 });

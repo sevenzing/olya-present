@@ -90,33 +90,38 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     canvasBounds.y + canvasBounds.height / 2,
   );
   await tv.getByTestId('interaction-washing-machine-sky').click();
-  await expect(tv.getByTestId('inspect-monologue')).toBeVisible();
-  await expect(tv.getByTestId('inspect-monologue-line')).not.toBeEmpty();
+  await expect(tv.getByTestId('object-dialogue')).toBeVisible();
+  await expect(tv.getByTestId('object-dialogue-line')).not.toBeEmpty();
+  await expect(tv.locator('.dialogue-character-villain')).toHaveCount(0);
   await expect(tv.getByTestId('game-notice')).toHaveCount(0);
-  await tv.getByTestId('inspect-monologue-close').click();
-  await expect(tv.getByTestId('inspect-monologue')).toHaveCount(0);
+  await tv.getByTestId('object-dialogue-close').click();
+  await expect(tv.getByTestId('object-dialogue')).toHaveCount(0);
 
   await page.mouse.click(
     canvasBounds.x + canvasBounds.width / 4,
     canvasBounds.y + canvasBounds.height / 2,
   );
   await tv.getByTestId('interaction-tv-mint').click();
-  const monologuePortrait = tv.locator('.dialogue-character-olya');
-  await expect(monologuePortrait).toHaveAttribute('data-character-state', 'talk');
-  await tv.getByTestId('inspect-monologue-next').click();
-  await expect(tv.getByTestId('inspect-monologue-line')).not.toBeEmpty();
-  await expect(monologuePortrait).toHaveAttribute('data-character-state', 'surprise');
-  const tvMonologueLine = tv.getByTestId('inspect-monologue-line');
+  const olyaPortrait = tv.locator('.dialogue-character-olya');
+  await expect(tv.locator('.dialogue-character-villain')).toHaveCount(1);
+  await expect(olyaPortrait).toHaveAttribute('data-character-state', 'talk');
+  await tv.getByTestId('object-dialogue-next').click();
+  await expect(tv.getByTestId('object-dialogue-line')).not.toBeEmpty();
+  await expect(olyaPortrait).toHaveAttribute('data-character-state', 'surprise');
+  const tvDialogueLine = tv.getByTestId('object-dialogue-line');
   await expect
     .poll(() =>
-      tvMonologueLine.evaluate((element) => {
+      tvDialogueLine.evaluate((element) => {
         const fullText = element.getAttribute('aria-label') ?? '';
         return Array.from(element.textContent ?? '').length === Array.from(fullText).length;
       }),
     )
     .toBe(true);
-  await tv.getByTestId('inspect-monologue-close').click();
-  await expect(tv.getByTestId('inspect-monologue')).toHaveCount(0);
+  await tv.getByTestId('object-dialogue-next').click();
+  const villainPortrait = tv.locator('.dialogue-character-villain');
+  await expect(villainPortrait).toHaveAttribute('data-character-state', 'talk');
+  await tv.getByTestId('object-dialogue-close').click();
+  await expect(tv.getByTestId('object-dialogue')).toHaveCount(0);
 
   const gameState = await page.evaluate(async (sessionId) => {
     const response = await fetch(`/api/game/${sessionId}`);

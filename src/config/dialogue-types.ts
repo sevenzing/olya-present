@@ -14,8 +14,3 @@ export type DialogueEntry =
 
 export type DialogueSpeech =
   Extract<DialogueEntry, { speaker: 'olya' }> | Extract<DialogueEntry, { speaker: 'villain' }>;
-
-export type OlyaMonologueLine = Pick<
-  Extract<DialogueSpeech, { speaker: 'olya' }>,
-  'state' | 'text'
->;

@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ru } from './config/locale';
 import type { InteractiveObject } from './game/quests';
-import { DialogueScene, GameComplete, OlyaMonologue } from './ui/DialogueScene';
+import { DialogueScene, GameComplete, ObjectDialogueScene } from './ui/DialogueScene';
 import { EndGameDialog } from './ui/EndGameDialog';
 import { GameHud, type InteractionChoice } from './ui/GameHud';
 import { SettingsDialog } from './ui/SettingsDialog';
@@ -54,9 +54,9 @@ export default function App({
   const [openedRooms, setOpenedRooms] = useState<Set<RoomId>>(() => new Set(['big-room']));
   const [menuPoint, setMenuPoint] = useState<Point>({ x: 0, y: 0 });
   const [notice, setNotice] = useState('');
-  const [activeMonologue, setActiveMonologue] = useState<InteractiveObject['monologue'] | null>(
-    null,
-  );
+  const [activeObjectDialogue, setActiveObjectDialogue] = useState<
+    InteractiveObject['dialogue'] | null
+  >(null);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [isEndGameConfirmationOpen, setEndGameConfirmationOpen] = useState(false);
   const [isEndingGame, setEndingGame] = useState(false);
@@ -87,7 +87,7 @@ export default function App({
     setSettingsOpen(false);
     setEndGameConfirmationOpen(false);
     setSelectedObject(null);
-    setActiveMonologue(null);
+    setActiveObjectDialogue(null);
     setSelectedDoor(null);
     setOpenedDoorIds(new Set());
     setOpenedRooms(new Set(['big-room']));
@@ -281,10 +281,10 @@ export default function App({
   }, [focusOttoman, isSceneReady, serverEnding?.endingSeen]);
 
   const inspectObject = useCallback((object: InteractiveObject) => {
-    if (!object.monologue) return;
+    if (!object.dialogue) return;
 
     setSelectedObject(null);
-    setActiveMonologue(object.monologue);
+    setActiveObjectDialogue(object.dialogue);
   }, []);
 
   const brewCoffee = useCallback(async () => {
@@ -492,7 +492,7 @@ export default function App({
           notice={notice}
           onOpenSettings={() => setSettingsOpen(true)}
           embedded={embedded}
-          hideHints={activeMonologue !== null}
+          hideHints={activeObjectDialogue !== null}
         />
       )}
 
@@ -509,8 +509,11 @@ export default function App({
 
       <BeanRewardFlight flight={beanFlight} onComplete={finishBeanFlight} />
 
-      {gamePhase === 'playing' && activeMonologue && (
-        <OlyaMonologue monologue={activeMonologue} onClose={() => setActiveMonologue(null)} />
+      {gamePhase === 'playing' && activeObjectDialogue && (
+        <ObjectDialogueScene
+          dialogue={activeObjectDialogue}
+          onClose={() => setActiveObjectDialogue(null)}
+        />
       )}
 
       {gamePhase === 'playing' && isSettingsOpen && (
