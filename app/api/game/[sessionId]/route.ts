@@ -14,7 +14,7 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
     const admin = createAdminSupabaseClient();
     const { data: session } = await admin
       .from('game_sessions')
-      .select('id, host_user_id, phase, is_test')
+      .select('id, host_user_id, phase, is_test, coffee_brewed_at, ending_seen_at')
       .eq('id', sessionId)
       .maybeSingle();
     if (!session) return jsonError(ru.lobby.updateRoomError, 404);
@@ -87,6 +87,10 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
       quests,
       beanCount: countBeansForQuests(completed),
       beanTotal: getTotalBeanReward(),
+      ending: {
+        coffeeBrewed: Boolean(session.coffee_brewed_at),
+        endingSeen: Boolean(session.ending_seen_at),
+      },
     });
   } catch {
     return jsonError(ru.lobby.updateRoomError, 503);

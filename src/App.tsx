@@ -4,7 +4,6 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ru } from './config/locale';
 import type { InteractiveObject } from './game/quests';
-import { loadSave, saveGame, type Save } from './game/storage';
 import { DialogueScene, GameComplete } from './ui/DialogueScene';
 import { EndGameDialog } from './ui/EndGameDialog';
 import { GameHud, type InteractionChoice } from './ui/GameHud';
@@ -37,8 +36,6 @@ type AppProps = {
   liveSessionId: string;
 };
 
-const emptySave: Save = { brewed: false, endingSeen: false };
-
 export default function App({
   onEndGame,
   embedded = false,
@@ -46,8 +43,10 @@ export default function App({
   skipOpeningSignal = 0,
   liveSessionId,
 }: AppProps) {
-  const storageKey = `olya-sims-quest:${liveSessionId}`;
-  const [save, setSave] = useState<Save>(emptySave);
+  const [serverEnding, setServerEnding] = useState<{
+    coffeeBrewed: boolean;
+    endingSeen: boolean;
+  } | null>(null);
   const [hoveredObject, setHoveredObject] = useState<InteractiveObject | null>(null);
   const [selectedObject, setSelectedObject] = useState<InteractiveObject | null>(null);
   const [selectedDoor, setSelectedDoor] = useState<DoorSelection | null>(null);
@@ -71,19 +70,17 @@ export default function App({
   const beanFlightResolver = useRef<(() => void) | null>(null);
   const [activeLiveQuestId, setActiveLiveQuestId] = useState<string | null>(null);
   const noticeTimeout = useRef<number | null>(null);
-
-  useEffect(() => {
-    const loadedSave = loadSave(storageKey);
-    setSave(loadedSave);
-    setGamePhase(loadedSave.brewed ? (loadedSave.endingSeen ? 'complete' : 'ending') : 'opening');
-    setMapRevealed(loadedSave.brewed);
-  }, [storageKey]);
+  const sessionStateLoaded = useRef(false);
+  const endingSeenRequest = useRef(false);
+  const giftFocusRestored = useRef(false);
 
   useEffect(() => {
     if (!embedded || restartSignal === 0) return;
 
-    setSave(emptySave);
-    saveGame(emptySave, storageKey);
+    setServerEnding({ coffeeBrewed: false, endingSeen: false });
+    sessionStateLoaded.current = true;
+    endingSeenRequest.current = false;
+    giftFocusRestored.current = false;
     setSettingsOpen(false);
     setEndGameConfirmationOpen(false);
     setSelectedObject(null);
@@ -93,7 +90,7 @@ export default function App({
     setNotice('');
     setMapRevealed(false);
     setGamePhase('opening');
-  }, [embedded, restartSignal, storageKey]);
+  }, [embedded, restartSignal]);
 
   useEffect(() => {
     if (!embedded || skipOpeningSignal === 0 || gamePhase === 'loading') return;
@@ -120,12 +117,36 @@ export default function App({
       quests: LiveQuest[];
       beanCount: number;
       beanTotal: number;
+      ending: { coffeeBrewed: boolean; endingSeen: boolean };
     };
     setLiveQuests(snapshot.quests);
     setLiveBeanCount(snapshot.beanCount);
     setLiveBeanTotal(snapshot.beanTotal);
+    setServerEnding(snapshot.ending);
     return snapshot;
   }, [liveSessionId]);
+
+  useEffect(() => {
+    if (!serverEnding) return;
+
+    if (!sessionStateLoaded.current) {
+      sessionStateLoaded.current = true;
+      setMapRevealed(serverEnding.coffeeBrewed);
+      setGamePhase(
+        serverEnding.coffeeBrewed ? (serverEnding.endingSeen ? 'complete' : 'ending') : 'opening',
+      );
+      return;
+    }
+
+    if (serverEnding.coffeeBrewed) {
+      setMapRevealed(true);
+      setGamePhase((current) => {
+        if (current === 'playing') return serverEnding.endingSeen ? 'complete' : 'ending';
+        if (current === 'ending' && serverEnding.endingSeen) return 'complete';
+        return current;
+      });
+    }
+  }, [serverEnding]);
 
   useEffect(() => {
     void refreshLiveGame();
@@ -249,6 +270,12 @@ export default function App({
   const markSceneReady = useCallback(() => setSceneReady(true), []);
   const revealMap = useCallback(() => setMapRevealed(true), []);
 
+  useEffect(() => {
+    if (!isSceneReady || !serverEnding?.endingSeen || giftFocusRestored.current) return;
+    giftFocusRestored.current = true;
+    focusOttoman();
+  }, [focusOttoman, isSceneReady, serverEnding?.endingSeen]);
+
   const inspectObject = useCallback(
     (object: InteractiveObject) => {
       setSelectedObject(null);
@@ -257,12 +284,28 @@ export default function App({
     [showNotice],
   );
 
-  const brewCoffee = useCallback(() => {
-    const nextSave = { ...save, brewed: true, endingSeen: false };
-    setSave(nextSave);
-    saveGame(nextSave, storageKey);
-    setGamePhase('ending');
-  }, [save, storageKey]);
+  const brewCoffee = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/game/${liveSessionId}/ending`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'brew' }),
+      });
+      const result = (await response.json()) as {
+        ending?: { coffeeBrewed: boolean; endingSeen: boolean };
+        error?: string;
+      };
+      if (!response.ok || !result.ending) {
+        showNotice(result.error ?? ru.game.coffeeError);
+        if (response.status === 409) await refreshLiveGame();
+        return;
+      }
+
+      setServerEnding(result.ending);
+    } catch {
+      showNotice(ru.game.coffeeError);
+    }
+  }, [liveSessionId, refreshLiveGame, showNotice]);
 
   const handleObjectAction = useCallback(
     (object: InteractiveObject) => {
@@ -281,7 +324,7 @@ export default function App({
           return;
         }
 
-        brewCoffee();
+        void brewCoffee();
         return;
       }
 
@@ -296,13 +339,28 @@ export default function App({
       return;
     }
 
-    if (gamePhase === 'ending') {
-      const nextSave = { ...save, endingSeen: true };
-      setSave(nextSave);
-      saveGame(nextSave, storageKey);
-      setGamePhase('complete');
+    if (gamePhase === 'ending' && !endingSeenRequest.current) {
+      endingSeenRequest.current = true;
+      const persistEndingSeen = async () => {
+        try {
+          const response = await fetch(`/api/game/${liveSessionId}/ending`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ action: 'seen' }),
+          });
+          const result = (await response.json()) as {
+            ending?: { coffeeBrewed: boolean; endingSeen: boolean };
+          };
+          if (!response.ok || !result.ending) throw new Error('Could not save the ending state.');
+          setServerEnding(result.ending);
+        } catch {
+          window.setTimeout(() => void persistEndingSeen(), 2000);
+        }
+      };
+
+      void persistEndingSeen();
     }
-  }, [gamePhase, save, storageKey]);
+  }, [gamePhase, liveSessionId]);
 
   const confirmEndGame = useCallback(async () => {
     if (!onEndGame) return;
