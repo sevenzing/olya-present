@@ -175,6 +175,7 @@ export const ru = {
     inspectFallback: (name: string) =>
       `Ты внимательнее рассматриваешь предмет «${name}». Кажется... кажется ничего не обычного.`,
     coffeeNeeds: (count: number) => `Для кофе нужно ещё ${coffeeBeanCount(count)}.`,
+    coffeeError: 'Не получилось сварить кофе. Попробуй ещё раз.',
     sceneLoading: 'Загружаем квест',
     brandStamp: 'for jopsen with love',
   },

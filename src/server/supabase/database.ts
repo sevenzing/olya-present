@@ -9,6 +9,8 @@ export type GameSession = {
   created_at: string;
   started_at: string | null;
   finished_at: string | null;
+  coffee_brewed_at: string | null;
+  ending_seen_at: string | null;
 };
 
 export type Participant = {
@@ -54,6 +56,8 @@ export type Database = {
           intro_complete?: boolean;
           started_at?: string | null;
           finished_at?: string | null;
+          coffee_brewed_at?: string | null;
+          ending_seen_at?: string | null;
         };
         Relationships: [];
       };
@@ -125,6 +129,14 @@ export type Database = {
           p_y: number;
           p_finished: boolean;
         };
+        Returns: boolean;
+      };
+      brew_session_coffee: {
+        Args: { p_session_id: string; p_quest_ids: string[] };
+        Returns: boolean;
+      };
+      mark_session_ending_seen: {
+        Args: { p_session_id: string };
         Returns: boolean;
       };
       create_game_lobby: {

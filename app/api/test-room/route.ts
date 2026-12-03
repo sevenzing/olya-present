@@ -123,7 +123,14 @@ export async function POST(request: Request) {
     if (session) {
       const { error: resetError } = await admin
         .from('game_sessions')
-        .update({ phase: 'lobby', started_at: null, finished_at: null, intro_complete: false })
+        .update({
+          phase: 'lobby',
+          started_at: null,
+          finished_at: null,
+          coffee_brewed_at: null,
+          ending_seen_at: null,
+          intro_complete: false,
+        })
         .eq('id', session.id);
       if (resetError) throw resetError;
 

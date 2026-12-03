@@ -10,13 +10,13 @@ The virtual apartment is a familiar map of the real home. Guests help Olya solve
 
 ## Intended experience
 
-The game is shown on a computer connected to the TV. Friends join the shared session from their phones through a QR code. They become “agents” who help Olya, the main player, solve quests. The host has a separate admin view on a phone to manage the session. Human answer review is out of scope for v1.
+The game is shown on a computer connected to the TV. Friends join the shared session from their phones through a QR code. They become “agents” who help Olya, the main player, solve quests. The host has a separate admin view on a phone to monitor the live session, adjust quest progress, clear locks, send hints and custom dialogue, and replay opening or ending scenes. Answers remain automatically checked; a human answer-review queue is out of scope.
 
 After the guests join, Olya starts the game. A short, playful introduction frames her husband as the villain who has stolen her present. Present it as a character dialogue: a warm text panel sits at the bottom center, with static illustrated portraits of Olya on the left and the villain on the right. The same dialogue presentation returns after brewing coffee for the villain's ending lines. Dialogue is advanced using a mouse control. Keep the introduction light and brief.
 
 The player-facing interface and all quest text should be in Russian.
 
-Olya explores a 3D recreation of the apartment. Interactive objects have a familiar, Sims-inspired menu with an incidental “Inspect” action and a primary action to start or continue a quest. “Inspect” displays a short flavor message; it is not itself a quest.
+Olya explores a 3D recreation of the apartment. Interactive objects have a familiar, Sims-inspired menu with an incidental “Inspect” action and a primary action to start or continue a quest. Inspecting movable household objects plays a short flavor monologue in Olya's voice through the character dialogue presentation; it is not itself a quest.
 
 Room access uses closed doors and fog of war. The main big-room is visible and interactive from the start. Other rooms are initially hidden and their objects cannot be clicked. Opening an interior door reveals that room and enables its objects. The apartment exit door is permanently closed.
 
@@ -24,7 +24,7 @@ Room access uses closed doors and fog of war. The main big-room is visible and i
 
 - **Olya / player:** plays on the large TV display and performs the real-world tasks.
 - **Friends / agents:** join on their phones and reveal or provide information that helps Olya.
-- **Host / admin:** manages the session from a phone. In v1, answers are checked automatically and there is no answer-review workflow.
+- **Host / admin:** manages the session from a phone, monitors quest and helper states, adjusts quest progress, clears locks, sends hints or custom dialogue to the TV, and replays opening or ending scenes. Answers are still checked automatically; there is no answer-review queue.
 
 The TV view and phone views serve different roles. Agent instructions should be private to the agent's phone and communicated to Olya verbally; agents should be told not to show Olya their phone screen unless a task explicitly calls for it.
 
@@ -44,15 +44,15 @@ Quest answer inputs should be abstract: the player should not be able to infer t
 
 Use two code families: `show-####` opens a task for an assigned helper, and `aks-####` is a code-format answer. Their four-digit values are randomly selected in advance and then predefined in configuration. Keep answers and opening codes out of browser-delivered bundles when the multiplayer backend is introduced. Guests enter their own names; the game assigns each a free emoji identity from the pool. In an answer field expecting an `aks-####` value, lowercase the input and prepend `aks-` when the player enters exactly four digits. Keep all player-facing copy in `src/config/locale.ts` so the owner can edit text in one place.
 
-Quest themes include personal memory questions, looking for or counting something in the apartment, and tasks that involve a friend. The current 11 task ideas are listed in `docs/quests/quest-inventory.md`.
+Quest themes include personal memory questions, looking for or counting something in the apartment, and tasks that involve a friend. The current 11 task ideas are listed in `docs/quests/quest-inventory.md`. Two additional quests are planned in `docs/plans/first-multiplayer-stage.md`: a cooperative toaster wire puzzle and a physical code hidden in a LEGO chicken.
 
 ## Cooperative puzzle example: hidden-wall maze
 
 Olya sees a square maze without its walls and navigates by choosing up, down, left, or right. Agents use the same task code to open a view that reveals part of the maze walls. They guide Olya verbally without showing her their screens. If Olya moves into a wall, show a brief collision animation and return her to the start.
 
-The maze is a shared quest assigned to every registered helper, separate from normal quest assignment. The helper's maze instructions and map view are future implementation work; TASK-004 only persists the assignment for everyone.
+The maze is a shared quest assigned to every registered helper, separate from normal quest assignment. Each helper sees only their assigned regions on a static map; Olya moves through the hidden-wall maze on the TV.
 
-The maze is divided into 9 numbered/viewable parts. Assign parts in guest join order as evenly as possible: each agent gets `floor(9 / guest count)` parts, with the remainder given one by one to the earliest joiners. At the target of 7 guests, the first 2 get 2 parts each and the other 5 get 1. At the maximum of 9 guests, each gets 1. The actual maze layout and safe start/finish positions still need to be designed.
+The maze is divided into 9 numbered/viewable parts. Assign parts in guest join order as evenly as possible: each agent gets `floor(9 / guest count)` parts, with the remainder given one by one to the earliest joiners. At the target of 7 guests, the first 2 get 2 parts each and the other 5 get 1. At the maximum of 9 guests, each gets 1. The wall layout is editable in `src/server/maze/map.ts`; the approved route crosses 8 of 9 regions.
 
 ## Progression and ending
 
@@ -84,19 +84,23 @@ The quest inventory may grow later through configuration. The initial agent-code
 - Use quests, coffee-bean progression, and coffee brewing as the final action.
 - Use one reusable, mouse-driven character dialogue presentation for the opening and coffee-machine ending; static illustrated portraits flank a bottom-centered dialogue panel.
 - Keep quest instructions on the assigned agent's device and never show the task text to Olya.
-- Keep task text private to the assigned agent; automatically validate submitted answers in v1 without a host review interface.
+- Keep task text private to the assigned agent; automatically validate submitted answers without a host answer-review queue.
 - Use configured four-digit codes with distinct prefixes: `agent-` for agent identity, `show-` to open a task, and `aks-` as a possible answer format.
-- Let quests run in any order and reveal the real gift location at the coffee machine after all current quest rewards are collected (currently 11 beans total).
+- Let quests run in any order and reveal the real gift location at the coffee machine after all configured quest rewards are collected (currently 11 beans total).
 - Assign each standard quest to one helper; assign the shared maze quest to all registered helpers.
 - Use Vercel Hobby + Supabase Free as the initial hosting choice; keep `ferry` out of the deployment path unless the owner later decides to self-host.
+- Give the host phone-based live controls for quest progress and locks, hints and custom dialogue, and replaying opening or ending scenes; keep answers automatically validated.
+- Use the character dialogue presentation for Olya's inspect monologues on movable objects.
+- Add the planned toaster wire puzzle and LEGO chicken code quest after the current 11-quest set; owner-supplied photos, years, mappings, and physical code remain prerequisites.
 
 ## Provisional details
 
 - The villain introduction and exact joke/dialogue.
-- The exact 3D maze layout and finish/start positions.
+- Owner-provided toaster photos, years, and the correct letter/year mapping for the wire puzzle.
+- The physical `aks-####` code and a named `chicken` object in the Blender scene.
 
 ## Open questions
 
 - Owner-only details still needed for final quest content are listed in `docs/owner-inputs.md`.
 
-Backend selection, identity/reconnect behavior, generated code values, and maze implementation are assigned to the agent tasks in `docs/plans/first-multiplayer-stage.md`, not left as questions for the owner.
+Backend selection, identity/reconnect behavior, generated code values, and implemented maze behavior are assigned to the agent tasks in `docs/plans/first-multiplayer-stage.md`, not left as questions for the owner.

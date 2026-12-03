@@ -1,10 +1,10 @@
 # Current project state
 
-Last updated: 2026-12-02
+Last updated: 2026-12-03
 
 ## Product stage
 
-The product direction has expanded from a solo apartment quest into a live birthday experience for Olya and 7 expected guests, with a maximum of 9. The initial quest inventory has 11 entries. See `docs/product-brief.md`, `docs/quests/quest-inventory.md`, and `docs/plans/first-multiplayer-stage.md` for the confirmed direction and implementation tasks.
+The product direction has expanded from a solo apartment quest into a live birthday experience for Olya and 7 expected guests, with a maximum of 9. The current quest inventory has 11 entries; two additional quests and host admin tools are planned in `docs/plans/first-multiplayer-stage.md`. See `docs/product-brief.md` and `docs/owner-inputs.md` for confirmed direction and owner-supplied prerequisites.
 
 ## Implemented prototype
 
@@ -12,7 +12,7 @@ The product direction has expanded from a solo apartment quest into a live birth
 - A client-rendered Three.js / React Three Fiber apartment loaded from `public/apartment.glb`.
 - Mouse camera controls, object selection, contextual interactions, hover highlighting, and wall visibility mode.
 - Object hover style is selected in `src/scene/highlight-config.ts`: the default is a white silhouette outline based on the object's meshes; the previous bounding-box outline remains available as `bounds`.
-- Multiplayer coffee-bean progression and a coffee-machine ending. Quest completion and rewards are stored in Supabase; the ending presentation state is scoped to the active session in localStorage.
+- Multiplayer coffee-bean progression and a coffee-machine ending. Quest completion, rewards, coffee brewing, and final-dialogue completion are stored in Supabase and restored after TV reload.
 - Settings include wall visibility and the host's finish-game action.
 - The scene and quest flow were visually checked in a desktop browser after the Next.js migration. The production build and formatting check passed.
 - Camera reset controls were removed from the HUD and settings; the scene still frames itself automatically on load.
@@ -26,7 +26,8 @@ The product direction has expanded from a solo apartment quest into a live birth
 - TASK-005 starts the server-backed quest loop for the big-room laptop: the TV shows the assigned helper emoji and `show-4242`, helpers can look up the shared code, and the server validates answers from 25 to 27. Completion is stored once per session and reflected in the coffee-bean counter. Search locks for a valid code belonging to another helper and answer cooldowns are stored in Supabase.
 - TASK-006 defines all quests and their server-only codes, Russian draft instructions, configurable integer rewards, and answer validators. The bean total and completed bean count are derived from those rewards; the current 11 quests still yield 11 beans total. Ten standard quests open from their apartment objects; the washing-machine maze has a separate screen. Tests check IDs, codes, mappings, reward rules, and validator behavior without matching owner-editable copy.
 - TASK-007 adds door menus and room access, reads room fog polygons from `FogBounds_*` nodes exported from the Blender scene, and shows each room's `RoomContent_*` group only while its door is open. Door pivots are set to explicit closed poses on load; door leaves stay visible while frames hide in short-wall mode. Laptop quest targets match the current GLB names `olya-laptop` and `lev-laptop` separately. Bathroom-one uses a runtime pivot correction based on its GLB geometry. The current iteration-023 export is included in `public/apartment.glb`; browser checks confirmed the bedroom hides when closed, reveals when opened, and hides again when closed.
-- TASK-011 adds a reusable TV dialogue scene for the opening and post-coffee ending. Russian lines, character expressions, and special map/gift reveal events are configured in `src/config/locale.ts`; sprite-sheet frame coordinates are described by JSON alongside the Olya and villain sheets in `public/dialogue/`. The portraits sit above a wide dialogue panel that covers their cropped lower edges. The apartment preloads unseen on a white opening screen, appears for the configured map reveal, and the ending camera focuses the work-room ottoman by its Blender object name. Brewing and the final dialogue state persist in localStorage.
+- TASK-011 adds a reusable TV dialogue scene for the opening and post-coffee ending. Russian lines, character expressions, and special map/gift reveal events are configured in `src/config/locale.ts`; sprite-sheet frame coordinates are described by JSON alongside the Olya and villain sheets in `public/dialogue/`. The portraits sit above a wide dialogue panel that covers their cropped lower edges. The apartment preloads unseen on a white opening screen, appears for the configured map reveal, and the ending camera focuses the work-room ottoman by its Blender object name.
+- TASK-009 persists coffee brewing and completion of the final dialogue in Supabase. The server checks that all configured quests are complete before brewing; a repeat brew request preserves the final-dialogue state. The test-room restart clears both fields.
 - Lobby database tests cover the agent-code pool, host registration, idempotent reconnect, nine-agent cap, and closed registration after start. Playwright covers the TV and helper lobby flow through the shared test room.
 - Dialogue E2E checks sprite states, hides the message-count indicator, confirms the apartment stays concealed before `mapReveal`, and waits through the five-second reveal and final camera event.
 - Helper quest errors and already-completed notices use a modal; opened instructions appear in a single title-and-italic-text box. The answer-format hint is sent separately from the private instruction text.
@@ -56,12 +57,12 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Guests register with their name and receive a free agent identity automatically; they do not choose or enter an agent code.
 - Each standard quest is assigned to one helper; the maze quest is assigned to all registered helpers. The screen behavior is recorded under `OWNER-INPUT-006`.
 - The expected guest count is 7 and the maximum is 9.
-- Quests are available in any order; after all 11 current beans, the coffee machine reveals the real gift location.
-- Hosting choice is Vercel Hobby for the Next.js app and Supabase Free for Postgres/Auth/Realtime. The owner has created both hosted projects and the custom domain `https://olya-gift-2026.llev.me/` exists; preview works. Apply pending migrations, including the new multi-helper assignment migration, to hosted Supabase before deploying this update. Production GLB still needs verification in Vercel. The `ferry` server is not part of the initial deployment plan.
+- Quests are available in any order; after all configured beans (currently 11), the coffee machine reveals the real gift location.
+- Hosting choice is Vercel Hobby for the Next.js app and Supabase Free for Postgres/Auth/Realtime. The owner has created both hosted projects and the custom domain `https://olya-gift-2026.llev.me/` exists; preview works. Apply outstanding database migrations before deploying. Production GLB still needs verification in Vercel. The `ferry` server is not part of the initial deployment plan.
 
 ## Current technical shape
 
-Player-facing text is centralized in `src/config/locale.ts`. Quest definitions and answer rules are in the server-only `src/server/quests/catalog.ts`; interactive object mappings are in `src/game/quests.ts`. Game orchestration is in `src/App.tsx`; scene loading and interactions are in `src/scene/Apartment.tsx`. Quest progress is stored in Supabase; localStorage only remembers the ending presentation for the active session.
+Player-facing text is centralized in `src/config/locale.ts`. Quest definitions and answer rules are in the server-only `src/server/quests/catalog.ts`; interactive object mappings are in `src/game/quests.ts`. Game orchestration is in `src/App.tsx`; scene loading and interactions are in `src/scene/Apartment.tsx`. Quest and ending progress are stored in Supabase; game completion no longer depends on browser localStorage.
 
 The lobby and quest loop use Supabase sessions. `/mock` shares the current environment's Supabase project and keeps its test session marked with `is_test`; it does not ask for a password. The hosting architecture is documented in `docs/decisions/001-multiplayer-session-backend.md`; setup steps are in `docs/lobby-setup.md`. Supabase Free may pause after a week of low activity, so check its status close to the event.
 
@@ -75,4 +76,4 @@ The lobby and quest loop use Supabase sessions. `/mock` shares the current envir
 
 ## Next useful step
 
-Apply `202612020001_maze_progress.sql` to hosted Supabase before deploying TASK-008. Apply migrations `202612010003_quest_gameplay.sql` and `202612010004_gameplay_intro_state.sql` to hosted Supabase before deploying updates that need them. Local Supabase is running; its CLI needed the ignored `supabase/.temp/rest-version` override to use PostgREST `v16.3` because the requested `v17.1` image is not published yet. Local migrations through `202612010004` are applied. See `docs/testing.md` for the startup workaround.
+Apply any outstanding migrations to hosted Supabase before deploying. TASK-009 adds `202612030001_coffee_ending_state.sql`; it is applied to local Supabase and must be applied to the hosted project. Local E2E passed against the local database after this migration. The CLI needed the ignored `supabase/.temp/rest-version` override to use PostgREST `v16.3` because the requested `v17.1` image is not published yet. See `docs/testing.md` for the startup workaround.

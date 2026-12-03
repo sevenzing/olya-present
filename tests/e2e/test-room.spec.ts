@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { createClient } from '@supabase/supabase-js';
 import { verifyCooperativeMaze } from './maze';
 
 test('the no-login test room runs helper lookup and quest completion against Supabase', async ({
@@ -146,6 +147,51 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     beanTotal: gameState.beanTotal,
   });
 
+  const blockedBrew = await page.request.post(`/api/game/${room.session.id}/ending`, {
+    data: { action: 'brew' },
+  });
+  expect(blockedBrew.status()).toBe(409);
+  expect(await blockedBrew.json()).toMatchObject({ beanCount: laptopQuest.reward + maze.reward });
+
+  const admin = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SECRET_KEY!,
+    { auth: { autoRefreshToken: false, persistSession: false } },
+  );
+  const { error: completionSeedError } = await admin.from('quest_completions').upsert(
+    gameState.quests.map(({ id }) => ({ session_id: room.session.id, quest_id: id })),
+    { onConflict: 'session_id,quest_id', ignoreDuplicates: true },
+  );
+  if (completionSeedError) throw completionSeedError;
+
+  const brewResponse = await page.request.post(`/api/game/${room.session.id}/ending`, {
+    data: { action: 'brew' },
+  });
+  expect(brewResponse.ok()).toBe(true);
+  expect(await brewResponse.json()).toMatchObject({
+    ending: { coffeeBrewed: true, endingSeen: false },
+  });
+
+  const tv = page.locator('.mock-player-pane');
+  await expect(tv.locator('[data-dialogue-scene="ending"]')).toBeVisible({ timeout: 7000 });
+  const nextLine = tv.getByTestId('dialogue-next');
+  for (let index = 0; index < 5; index += 1) await nextLine.click();
+  await expect(tv.locator('[data-dialogue-event="giftReveal"]')).toBeVisible();
+  await expect(tv.locator('[data-dialogue-scene="complete"]')).toBeVisible({ timeout: 5000 });
+
+  const repeatedBrew = await page.request.post(`/api/game/${room.session.id}/ending`, {
+    data: { action: 'brew' },
+  });
+  expect(repeatedBrew.ok()).toBe(true);
+  expect(await repeatedBrew.json()).toMatchObject({
+    ending: { coffeeBrewed: true, endingSeen: true },
+  });
+
+  await page.reload();
+  await expect(page.locator('.mock-player-pane [data-dialogue-scene="complete"]')).toBeVisible({
+    timeout: 15_000,
+  });
+
   const resetResponse = page.waitForResponse(
     (response) =>
       response.url().endsWith('/api/test-room') && response.request().method() === 'POST',
@@ -159,12 +205,14 @@ test('the no-login test room runs helper lookup and quest completion against Sup
       quests: { id: string; reward: number }[];
       beanCount: number;
       beanTotal: number;
+      ending: { coffeeBrewed: boolean; endingSeen: boolean };
     };
   }, room.session.id);
   expect(resetState.beanCount).toBe(0);
   expect(resetState.beanTotal).toBe(
     resetState.quests.reduce((total, quest) => total + quest.reward, 0),
   );
+  expect(resetState.ending).toEqual({ coffeeBrewed: false, endingSeen: false });
   expect(new Set(resetState.quests.map((quest) => quest.id)).size).toBe(resetState.quests.length);
 
   const resetMaze = await page.request.get(`/api/game/${room.session.id}/maze`);
