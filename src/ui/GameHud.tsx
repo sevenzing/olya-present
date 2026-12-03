@@ -23,6 +23,7 @@ type GameHudProps = {
   notice: string;
   onOpenSettings: () => void;
   embedded?: boolean;
+  hideHints?: boolean;
 };
 
 export function GameHud({
@@ -36,6 +37,7 @@ export function GameHud({
   notice,
   onOpenSettings,
   embedded = false,
+  hideHints = false,
 }: GameHudProps) {
   const gameElement =
     embedded && typeof document !== 'undefined' ? document.querySelector('.game--embedded') : null;
@@ -83,13 +85,17 @@ export function GameHud({
         </button>
       </header>
 
-      <div className="hint-pill">
-        <MousePointer2 size={14} /> {ru.game.clickHint}
-      </div>
+      {!hideHints && (
+        <div className="hint-pill">
+          <MousePointer2 size={14} /> {ru.game.clickHint}
+        </div>
+      )}
 
-      <div className="camera-dock">
-        <span>{ru.game.cameraControls}</span>
-      </div>
+      {!hideHints && (
+        <div className="camera-dock">
+          <span>{ru.game.cameraControls}</span>
+        </div>
+      )}
 
       {hoveredObject && !selectedObject && (
         <div className="hover-label" data-testid={`hover-object-${hoveredObject.id}`}>

@@ -310,7 +310,7 @@ function ApartmentModel({
     });
     const size = bounds.getSize(new THREE.Vector3());
     publishHover({
-      object: { id: door.id, label: door.label, names: [door.id], action: 'message' },
+      object: { id: door.id, label: door.label, names: [door.id], action: 'inspect' },
       position: bounds.getCenter(new THREE.Vector3()),
       size,
       outlineSize: size,

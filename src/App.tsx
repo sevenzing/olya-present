@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ru } from './config/locale';
 import type { InteractiveObject } from './game/quests';
-import { DialogueScene, GameComplete } from './ui/DialogueScene';
+import { DialogueScene, GameComplete, OlyaMonologue } from './ui/DialogueScene';
 import { EndGameDialog } from './ui/EndGameDialog';
 import { GameHud, type InteractionChoice } from './ui/GameHud';
 import { SettingsDialog } from './ui/SettingsDialog';
@@ -54,6 +54,7 @@ export default function App({
   const [openedRooms, setOpenedRooms] = useState<Set<RoomId>>(() => new Set(['big-room']));
   const [menuPoint, setMenuPoint] = useState<Point>({ x: 0, y: 0 });
   const [notice, setNotice] = useState('');
+  const [activeMonologue, setActiveMonologue] = useState<string | null>(null);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [isEndGameConfirmationOpen, setEndGameConfirmationOpen] = useState(false);
   const [isEndingGame, setEndingGame] = useState(false);
@@ -84,6 +85,7 @@ export default function App({
     setSettingsOpen(false);
     setEndGameConfirmationOpen(false);
     setSelectedObject(null);
+    setActiveMonologue(null);
     setSelectedDoor(null);
     setOpenedDoorIds(new Set());
     setOpenedRooms(new Set(['big-room']));
@@ -276,13 +278,12 @@ export default function App({
     focusOttoman();
   }, [focusOttoman, isSceneReady, serverEnding?.endingSeen]);
 
-  const inspectObject = useCallback(
-    (object: InteractiveObject) => {
-      setSelectedObject(null);
-      showNotice(object.message || ru.game.inspectFallback(object.label), 2600);
-    },
-    [showNotice],
-  );
+  const inspectObject = useCallback((object: InteractiveObject) => {
+    if (!object.monologue) return;
+
+    setSelectedObject(null);
+    setActiveMonologue(object.monologue);
+  }, []);
 
   const brewCoffee = useCallback(async () => {
     try {
@@ -327,8 +328,6 @@ export default function App({
         void brewCoffee();
         return;
       }
-
-      showNotice(object.message || ru.game.inspectFallback(object.label));
     },
     [brewCoffee, liveBeanCount, liveBeanTotal, liveQuests, showNotice],
   );
@@ -420,18 +419,31 @@ export default function App({
     }
 
     const actionLabel =
-      selectedObject.action === 'coffee'
-        ? liveBeanCount >= liveBeanTotal
-          ? ru.game.brewCoffee
-          : ru.game.coffeeProgress
-        : ru.game.inspect;
+      liveBeanCount >= liveBeanTotal ? ru.game.brewCoffee : ru.game.coffeeProgress;
+
+    if (selectedObject.action === 'coffee') {
+      return [
+        {
+          label: actionLabel,
+          tone: 'mint',
+          offset: { x: -51, y: -68 },
+          onChoose: () => handleObjectAction(selectedObject),
+        },
+        {
+          label: ru.game.inspect,
+          tone: 'sky',
+          offset: { x: -145, y: 8 },
+          onChoose: () => inspectObject(selectedObject),
+        },
+      ];
+    }
 
     return [
       {
-        label: actionLabel,
+        label: ru.game.inspect,
         tone: 'mint',
         offset: { x: -51, y: -68 },
-        onChoose: () => handleObjectAction(selectedObject),
+        onChoose: () => inspectObject(selectedObject),
       },
     ];
   }, [
@@ -478,6 +490,7 @@ export default function App({
           notice={notice}
           onOpenSettings={() => setSettingsOpen(true)}
           embedded={embedded}
+          hideHints={activeMonologue !== null}
         />
       )}
 
@@ -493,6 +506,10 @@ export default function App({
       )}
 
       <BeanRewardFlight flight={beanFlight} onComplete={finishBeanFlight} />
+
+      {gamePhase === 'playing' && activeMonologue && (
+        <OlyaMonologue text={activeMonologue} onClose={() => setActiveMonologue(null)} />
+      )}
 
       {gamePhase === 'playing' && isSettingsOpen && (
         <SettingsDialog

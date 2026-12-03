@@ -182,6 +182,61 @@ export function GameComplete() {
   );
 }
 
+export function OlyaMonologue({ text, onClose }: { text: string; onClose: () => void }) {
+  const [visibleCharacterCount, setVisibleCharacterCount] = useState(0);
+  const characters = Array.from(text);
+
+  useEffect(() => {
+    let visibleCount = 0;
+    const timeout = window.setInterval(() => {
+      visibleCount = Math.min(visibleCount + 2, characters.length);
+      setVisibleCharacterCount(visibleCount);
+      if (visibleCount === characters.length) window.clearInterval(timeout);
+    }, 20);
+
+    return () => window.clearInterval(timeout);
+  }, [text, characters.length]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      aria-labelledby="inspect-monologue-speaker"
+      aria-modal="true"
+      className="dialogue-scene dialogue-scene-inspect"
+      data-testid="inspect-monologue"
+      role="dialog"
+    >
+      <div className="dialogue-layout dialogue-layout--monologue">
+        <CharacterPortrait character="olya" state="talk" active />
+        <section aria-live="polite" className="dialogue-panel">
+          <p className="dialogue-speaker" id="inspect-monologue-speaker">
+            {ru.dialogue.characters.olya.name}
+          </p>
+          <p aria-label={text} className="dialogue-line" data-testid="inspect-monologue-line">
+            {characters.slice(0, visibleCharacterCount).map((character, index) => (
+              <span aria-hidden="true" key={`${index}-${character}`}>
+                {character}
+              </span>
+            ))}
+          </p>
+          <button className="dialogue-next" data-testid="inspect-monologue-close" onClick={onClose}>
+            {ru.dialogue.closeMonologue}
+            <span aria-hidden="true">→</span>
+          </button>
+        </section>
+      </div>
+    </div>
+  );
+}
+
 type CharacterPortraitProps = {
   [CharacterName in Character]: {
     character: CharacterName;

@@ -59,7 +59,8 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   await expect(page.getByTestId('skip-dialogue')).toBeDisabled();
   await expect(page.getByTestId('helper-search-title').first()).toBeVisible();
 
-  const gameCanvas = page.locator('.mock-player-pane canvas');
+  const tv = page.locator('.mock-player-pane');
+  const gameCanvas = tv.locator('canvas');
   await expect(gameCanvas).toBeVisible();
   const canvasBounds = await gameCanvas.boundingBox();
   if (!canvasBounds) throw new Error('The mock game canvas is not measurable.');
@@ -83,6 +84,17 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   await expect(closeDoor).toBeEnabled();
   await closeDoor.click();
   await expect(closeDoor).toHaveCount(0);
+
+  await page.mouse.click(
+    canvasBounds.x + (canvasBounds.width * 3) / 4,
+    canvasBounds.y + canvasBounds.height / 2,
+  );
+  await tv.getByTestId('interaction-washing-machine-sky').click();
+  await expect(tv.getByTestId('inspect-monologue')).toBeVisible();
+  await expect(tv.getByTestId('inspect-monologue-line')).not.toBeEmpty();
+  await expect(tv.getByTestId('game-notice')).toHaveCount(0);
+  await tv.getByTestId('inspect-monologue-close').click();
+  await expect(tv.getByTestId('inspect-monologue')).toHaveCount(0);
 
   const gameState = await page.evaluate(async (sessionId) => {
     const response = await fetch(`/api/game/${sessionId}`);
@@ -172,7 +184,6 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     ending: { coffeeBrewed: true, endingSeen: false },
   });
 
-  const tv = page.locator('.mock-player-pane');
   await expect(tv.locator('[data-dialogue-scene="ending"]')).toBeVisible({ timeout: 7000 });
   const nextLine = tv.getByTestId('dialogue-next');
   for (let index = 0; index < 5; index += 1) await nextLine.click();

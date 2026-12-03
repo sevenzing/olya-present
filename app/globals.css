@@ -742,6 +742,12 @@ body {
   width: min(1120px, 100%);
   padding-top: clamp(180px, 24vw, 300px);
 }
+.dialogue-layout--monologue {
+  width: min(1120px, 100%);
+}
+.dialogue-layout--monologue .dialogue-character-olya {
+  left: 4%;
+}
 .dialogue-panel {
   position: relative;
   z-index: 1;
