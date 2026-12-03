@@ -3,7 +3,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import levSpriteSheet from '../../public/dialogue/lev-sims.json';
 import olyaSpriteSheet from '../../public/dialogue/olya-sims.json';
-import type { DialogueEntry, DialogueSpeech } from '../config/dialogue-types';
+import type { DialogueEntry, DialogueSpeech, OlyaMonologueLine } from '../config/dialogue-types';
 import { ru } from '../config/locale';
 
 type DialogueMode = 'opening' | 'ending';
@@ -182,9 +182,20 @@ export function GameComplete() {
   );
 }
 
-export function OlyaMonologue({ text, onClose }: { text: string; onClose: () => void }) {
+export function OlyaMonologue({
+  monologue,
+  onClose,
+}: {
+  monologue: string | readonly OlyaMonologueLine[];
+  onClose: () => void;
+}) {
+  const lines =
+    typeof monologue === 'string' ? [{ state: 'talk' as const, text: monologue }] : monologue;
+  const [lineIndex, setLineIndex] = useState(0);
   const [visibleCharacterCount, setVisibleCharacterCount] = useState(0);
-  const characters = Array.from(text);
+  const currentLine = lines[lineIndex];
+  const characters = Array.from(currentLine.text);
+  const isLastLine = lineIndex === lines.length - 1;
 
   useEffect(() => {
     let visibleCount = 0;
@@ -195,7 +206,7 @@ export function OlyaMonologue({ text, onClose }: { text: string; onClose: () => 
     }, 20);
 
     return () => window.clearInterval(timeout);
-  }, [text, characters.length]);
+  }, [lineIndex, currentLine.text, characters.length]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -215,20 +226,36 @@ export function OlyaMonologue({ text, onClose }: { text: string; onClose: () => 
       role="dialog"
     >
       <div className="dialogue-layout dialogue-layout--monologue">
-        <CharacterPortrait character="olya" state="talk" active />
+        <CharacterPortrait character="olya" state={currentLine.state} active />
         <section aria-live="polite" className="dialogue-panel">
           <p className="dialogue-speaker" id="inspect-monologue-speaker">
             {ru.dialogue.characters.olya.name}
           </p>
-          <p aria-label={text} className="dialogue-line" data-testid="inspect-monologue-line">
+          <p
+            aria-label={currentLine.text}
+            className="dialogue-line"
+            data-testid="inspect-monologue-line"
+            key={`${lineIndex}-${currentLine.text}`}
+          >
             {characters.slice(0, visibleCharacterCount).map((character, index) => (
               <span aria-hidden="true" key={`${index}-${character}`}>
                 {character}
               </span>
             ))}
           </p>
-          <button className="dialogue-next" data-testid="inspect-monologue-close" onClick={onClose}>
-            {ru.dialogue.closeMonologue}
+          <button
+            className="dialogue-next"
+            data-testid={isLastLine ? 'inspect-monologue-close' : 'inspect-monologue-next'}
+            onClick={() => {
+              if (isLastLine) {
+                onClose();
+                return;
+              }
+
+              setLineIndex((current) => current + 1);
+            }}
+          >
+            {isLastLine ? ru.dialogue.closeMonologue : ru.dialogue.continue}
             <span aria-hidden="true">→</span>
           </button>
         </section>
@@ -257,6 +284,7 @@ function CharacterPortrait(props: CharacterPortraitProps) {
     <div
       aria-label={portrait.name}
       className={`dialogue-character dialogue-character-${character} ${active ? 'is-speaking' : ''}`}
+      data-character-state={props.state}
       role="img"
       style={style}
     />

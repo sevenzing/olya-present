@@ -35,7 +35,7 @@ function createApartmentFixture() {
     scene: 0,
     scenes: [{ name: 'Test apartment', nodes: [0, 1, 2] }],
     nodes: [
-      { name: 'fixture-left', mesh: 0, translation: [-0.82, 0, 0.57] },
+      { name: 'tv', mesh: 0, translation: [-0.82, 0, 0.57] },
       { name: 'washing-machine', mesh: 0, translation: [0.82, 0, -0.57] },
       { name: 'Doors_FullOnly', children: [3] },
       { name: 'door-hinge-interior-01', mesh: 0, translation: [0, 0, 0] },

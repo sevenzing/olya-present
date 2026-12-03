@@ -54,7 +54,9 @@ export default function App({
   const [openedRooms, setOpenedRooms] = useState<Set<RoomId>>(() => new Set(['big-room']));
   const [menuPoint, setMenuPoint] = useState<Point>({ x: 0, y: 0 });
   const [notice, setNotice] = useState('');
-  const [activeMonologue, setActiveMonologue] = useState<string | null>(null);
+  const [activeMonologue, setActiveMonologue] = useState<InteractiveObject['monologue'] | null>(
+    null,
+  );
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [isEndGameConfirmationOpen, setEndGameConfirmationOpen] = useState(false);
   const [isEndingGame, setEndingGame] = useState(false);
@@ -508,7 +510,7 @@ export default function App({
       <BeanRewardFlight flight={beanFlight} onComplete={finishBeanFlight} />
 
       {gamePhase === 'playing' && activeMonologue && (
-        <OlyaMonologue text={activeMonologue} onClose={() => setActiveMonologue(null)} />
+        <OlyaMonologue monologue={activeMonologue} onClose={() => setActiveMonologue(null)} />
       )}
 
       {gamePhase === 'playing' && isSettingsOpen && (

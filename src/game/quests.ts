@@ -1,11 +1,14 @@
 import { ru } from '../config/locale';
+import type { OlyaMonologueLine } from '../config/dialogue-types';
+
+export type ObjectMonologue = string | readonly OlyaMonologueLine[];
 
 export type InteractiveObject = {
   id: string;
   label: string;
   names: string[];
   action: 'quest' | 'inspect' | 'coffee';
-  monologue?: string;
+  monologue?: ObjectMonologue;
   hitPadding?: number;
 };
 export const objects: InteractiveObject[] = [
@@ -122,5 +125,47 @@ export const objects: InteractiveObject[] = [
     names: ['toaster'],
     action: 'inspect',
     monologue: ru.objects.toasterDescription,
+  },
+  {
+    id: 'ottoman-work-room',
+    label: ru.objects.ottomanWorkRoom,
+    names: ['ottoman-work-room'],
+    action: 'inspect',
+    monologue: ru.objects.ottomanWorkRoomDescription,
+  },
+  {
+    id: 'lamp-work-room',
+    label: ru.objects.lampWorkRoom,
+    names: ['lamp-work-room'],
+    action: 'inspect',
+    monologue: ru.objects.lampWorkRoomDescription,
+  },
+  {
+    id: 'wardrobe-work-room',
+    label: ru.objects.wardrobeWorkRoom,
+    names: ['wardrobe-work-room'],
+    action: 'inspect',
+    monologue: ru.objects.wardrobeWorkRoomDescription,
+  },
+  {
+    id: 'tv',
+    label: ru.objects.tv,
+    names: ['tv'],
+    action: 'inspect',
+    monologue: ru.objects.tvDescription,
+  },
+  {
+    id: 'lamp-big-room',
+    label: ru.objects.lampBigRoom,
+    names: ['lamp-big-room'],
+    action: 'inspect',
+    monologue: ru.objects.lampBigRoomDescription,
+  },
+  {
+    id: 'radiator-work-room',
+    label: ru.objects.radiatorWorkRoom,
+    names: ['radiator-work-room'],
+    action: 'inspect',
+    monologue: ru.objects.radiatorWorkRoomDescription,
   },
 ];

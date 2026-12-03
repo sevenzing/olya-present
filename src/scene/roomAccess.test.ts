@@ -86,6 +86,16 @@ describe('room access', () => {
       getRoomForObject(objects.find((object) => object.id === 'quest-red-book-sofa-right-arm')!),
     ).toBe('bedroom');
     expect(getRoomForObject(objects.find((object) => object.id === 'fridge')!)).toBe('big-room');
+    expect(getRoomForObject(objects.find((object) => object.id === 'ottoman-work-room')!)).toBe(
+      'work-room',
+    );
+    expect(getRoomForObject(objects.find((object) => object.id === 'tv')!)).toBe('big-room');
+    expect(getRoomForObject(objects.find((object) => object.id === 'lamp-big-room')!)).toBe(
+      'big-room',
+    );
+    expect(getRoomForObject(objects.find((object) => object.id === 'radiator-work-room')!)).toBe(
+      'work-room',
+    );
   });
 
   it('matches each laptop only by its unique current GLB object name', () => {

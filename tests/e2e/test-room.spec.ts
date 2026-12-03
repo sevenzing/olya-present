@@ -96,6 +96,28 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   await tv.getByTestId('inspect-monologue-close').click();
   await expect(tv.getByTestId('inspect-monologue')).toHaveCount(0);
 
+  await page.mouse.click(
+    canvasBounds.x + canvasBounds.width / 4,
+    canvasBounds.y + canvasBounds.height / 2,
+  );
+  await tv.getByTestId('interaction-tv-mint').click();
+  const monologuePortrait = tv.locator('.dialogue-character-olya');
+  await expect(monologuePortrait).toHaveAttribute('data-character-state', 'talk');
+  await tv.getByTestId('inspect-monologue-next').click();
+  await expect(tv.getByTestId('inspect-monologue-line')).not.toBeEmpty();
+  await expect(monologuePortrait).toHaveAttribute('data-character-state', 'surprise');
+  const tvMonologueLine = tv.getByTestId('inspect-monologue-line');
+  await expect
+    .poll(() =>
+      tvMonologueLine.evaluate((element) => {
+        const fullText = element.getAttribute('aria-label') ?? '';
+        return Array.from(element.textContent ?? '').length === Array.from(fullText).length;
+      }),
+    )
+    .toBe(true);
+  await tv.getByTestId('inspect-monologue-close').click();
+  await expect(tv.getByTestId('inspect-monologue')).toHaveCount(0);
+
   const gameState = await page.evaluate(async (sessionId) => {
     const response = await fetch(`/api/game/${sessionId}`);
     return (await response.json()) as {

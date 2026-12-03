@@ -366,5 +366,24 @@ export const ru = {
     microwaveDescription: 'Здесь можно быстро разогреть что-нибудь вкусное.',
     toaster: 'Тостер',
     toasterDescription: 'Иногда мне хочется тёплого хрустящего хлеба.',
+    ottomanWorkRoom: 'Пуфик',
+    ottomanWorkRoomDescription: 'Я кстати сама собрала эту штуку!',
+    lampWorkRoom: 'Лампа',
+    lampWorkRoomDescription: 'Какая красивая лампааа',
+    wardrobeWorkRoom: 'Шкаф',
+    wardrobeWorkRoomDescription: 'Эту штуку нам дали в икеи БУКВАЛЬНО просто так, видимо по ошибке',
+    tv: 'Телевизор',
+    tvDescription: [
+      { state: 'talk', text: 'О, кажется сейчас он включен, что же там показывают' },
+      {
+        state: 'surprise',
+        text: 'Игра про нашу квартиру, чтооо? И почему там сломана четвертая стена?',
+      },
+    ],
+    lampBigRoom: 'Напольная лампа',
+    lampBigRoomDescription:
+      'Как-то она светит, ну, некрасиво что-ли... Лев, можешь поменять лампочку на другую?',
+    radiatorWorkRoom: 'Радиатор',
+    radiatorWorkRoomDescription: 'Вот бы он работал по ночам...',
   },
 } as const;
