@@ -42,13 +42,13 @@ export const serverQuests: ServerQuest[] = [
   {
     id: 'notebook-code',
     title: 'Лев, а можно посмотреть?',
-    answerType: 'Ответ в формате кода aks-####',
+    answerType: 'Ответ в формате даты, например 07.12.1999',
     objectId: 'quest-open-notebook-big-room',
     showCode: 'show-8154',
     instruction:
-      'На одной из страниц в красной тетради был написан код... что стало с его судьбой потом - загадка',
+      'Ходят слухи, что дата, когда был пожертвован первый листок из красной тетради Льва, выглядит особенно зловеще...',
     reward: 1,
-    accepts: aksCodeAnswer('aks-5256'),
+    accepts: exactVariants('07.11.26', '7.11.26', '17:59', '17:59 07.11.26', '07.11.26 17:59'),
   },
   {
     id: 'phone-telegram-bio',

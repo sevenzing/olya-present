@@ -5,6 +5,7 @@ import levSpriteSheet from '../../public/dialogue/lev-sims.json';
 import olyaSpriteSheet from '../../public/dialogue/olya-sims.json';
 import type { DialogueEntry, DialogueSpeech } from '../config/dialogue-types';
 import { ru } from '../config/locale';
+import type { ObjectDialogue } from '../game/quests';
 
 type DialogueMode = 'opening' | 'ending';
 type Character = keyof typeof ru.dialogue.characters;
@@ -56,38 +57,15 @@ export function DialogueScene({
   onComplete,
 }: DialogueSceneProps) {
   const [entryIndex, setEntryIndex] = useState(0);
-  const [visibleCharacterCount, setVisibleCharacterCount] = useState(0);
   const entry = lines[entryIndex];
   const speech = isSpeech(entry) ? entry : null;
-  const speaker = speech ? ru.dialogue.characters[speech.speaker] : null;
-  const speechCharacters = speech ? Array.from(speech.text) : [];
+  const speakers = new Set(lines.filter(isSpeech).map(({ speaker }) => speaker));
   const hasMoreSpeech = lines.slice(entryIndex + 1).some(isSpeech);
   const actionLabel = hasMoreSpeech
     ? ru.dialogue.continue
     : mode === 'opening'
       ? ru.dialogue.begin
       : ru.dialogue.finish;
-
-  useEffect(() => {
-    for (const character of Object.values(ru.dialogue.characters)) {
-      const portrait = new window.Image();
-      portrait.src = character.portrait;
-    }
-  }, []);
-
-  useEffect(() => {
-    setVisibleCharacterCount(0);
-    if (!speech) return;
-
-    let visibleCount = 0;
-    const timeout = window.setInterval(() => {
-      visibleCount = Math.min(visibleCount + 2, speechCharacters.length);
-      setVisibleCharacterCount(visibleCount);
-      if (visibleCount === speechCharacters.length) window.clearInterval(timeout);
-    }, 20);
-
-    return () => window.clearInterval(timeout);
-  }, [entryIndex, speech?.text, speechCharacters.length]);
 
   useEffect(() => {
     if (!entry || isSpeech(entry) || !isSceneReady) return;
@@ -131,37 +109,15 @@ export function DialogueScene({
 
   return (
     <div className={`dialogue-scene dialogue-scene-${mode}`} data-dialogue-scene={mode}>
-      <div className="dialogue-layout">
-        <CharacterPortrait
-          character="olya"
-          state={speech.speaker === 'olya' ? speech.state : 'idle'}
-          active={speech.speaker === 'olya'}
-        />
-        <section aria-live="polite" className="dialogue-panel">
-          <p className="dialogue-speaker">{speaker?.name}</p>
-          <p
-            aria-label={speech.text}
-            className="dialogue-line"
-            data-testid="dialogue-line"
-            key={`${mode}-${entryIndex}`}
-          >
-            {speechCharacters.slice(0, visibleCharacterCount).map((character, index) => (
-              <span aria-hidden="true" key={`${index}-${character}`}>
-                {character}
-              </span>
-            ))}
-          </p>
-          <button className="dialogue-next" data-testid="dialogue-next" onClick={advance}>
-            {actionLabel}
-            <span aria-hidden="true">→</span>
-          </button>
-        </section>
-        <CharacterPortrait
-          character="villain"
-          state={speech.speaker === 'villain' ? speech.state : 'idle'}
-          active={speech.speaker === 'villain'}
-        />
-      </div>
+      <DialoguePresentation
+        actionLabel={actionLabel}
+        buttonTestId="dialogue-next"
+        lineKey={`${mode}-${entryIndex}`}
+        lineTestId="dialogue-line"
+        onAdvance={advance}
+        speakers={speakers}
+        speech={speech}
+      />
     </div>
   );
 }
@@ -178,6 +134,140 @@ export function GameComplete() {
         <h1>{ru.dialogue.completeTitle}</h1>
         <p className="dialogue-complete-copy">{ru.dialogue.completeDescription}</p>
       </section>
+    </div>
+  );
+}
+
+export function ObjectDialogueScene({
+  dialogue,
+  onClose,
+}: {
+  dialogue: ObjectDialogue;
+  onClose: () => void;
+}) {
+  const lines: readonly DialogueSpeech[] =
+    typeof dialogue === 'string' ? [{ speaker: 'olya', state: 'talk', text: dialogue }] : dialogue;
+  const [lineIndex, setLineIndex] = useState(0);
+  const currentLine = lines[lineIndex];
+  const speakers = new Set(lines.map(({ speaker }) => speaker));
+  const isLastLine = lineIndex === lines.length - 1;
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      aria-labelledby="inspect-dialogue-speaker"
+      aria-modal="true"
+      className="dialogue-scene dialogue-scene-inspect"
+      data-testid="object-dialogue"
+      role="dialog"
+    >
+      <DialoguePresentation
+        actionLabel={isLastLine ? ru.dialogue.closeDialogue : ru.dialogue.continue}
+        buttonTestId={isLastLine ? 'object-dialogue-close' : 'object-dialogue-next'}
+        labelledBy="inspect-dialogue-speaker"
+        lineKey={`inspect-${lineIndex}`}
+        lineTestId="object-dialogue-line"
+        onAdvance={() => {
+          if (isLastLine) {
+            onClose();
+            return;
+          }
+
+          setLineIndex((current) => current + 1);
+        }}
+        speakers={speakers}
+        speech={currentLine}
+      />
+    </div>
+  );
+}
+
+function DialoguePresentation({
+  speech,
+  lineKey,
+  actionLabel,
+  onAdvance,
+  buttonTestId,
+  lineTestId,
+  labelledBy,
+  speakers,
+}: {
+  speech: DialogueSpeech;
+  lineKey: string;
+  actionLabel: string;
+  onAdvance: () => void;
+  buttonTestId: string;
+  lineTestId: string;
+  labelledBy?: string;
+  speakers: ReadonlySet<DialogueSpeech['speaker']>;
+}) {
+  const characters = Array.from(speech.text);
+  const [visibleCharacterCount, setVisibleCharacterCount] = useState(0);
+
+  useEffect(() => {
+    for (const character of Object.values(ru.dialogue.characters)) {
+      const portrait = new window.Image();
+      portrait.src = character.portrait;
+    }
+  }, []);
+
+  useEffect(() => {
+    setVisibleCharacterCount(0);
+    let visibleCount = 0;
+    const timeout = window.setInterval(() => {
+      visibleCount = Math.min(visibleCount + 2, characters.length);
+      setVisibleCharacterCount(visibleCount);
+      if (visibleCount === characters.length) window.clearInterval(timeout);
+    }, 20);
+
+    return () => window.clearInterval(timeout);
+  }, [lineKey, characters.length]);
+
+  return (
+    <div className="dialogue-layout">
+      {speakers.has('olya') && (
+        <CharacterPortrait
+          character="olya"
+          state={speech.speaker === 'olya' ? speech.state : 'idle'}
+          active={speech.speaker === 'olya'}
+        />
+      )}
+      <section aria-live="polite" aria-labelledby={labelledBy} className="dialogue-panel">
+        <p className="dialogue-speaker" id={labelledBy}>
+          {ru.dialogue.characters[speech.speaker].name}
+        </p>
+        <p
+          aria-label={speech.text}
+          className="dialogue-line"
+          data-testid={lineTestId}
+          key={lineKey}
+        >
+          {characters.slice(0, visibleCharacterCount).map((character, index) => (
+            <span aria-hidden="true" key={`${index}-${character}`}>
+              {character}
+            </span>
+          ))}
+        </p>
+        <button className="dialogue-next" data-testid={buttonTestId} onClick={onAdvance}>
+          {actionLabel}
+          <span aria-hidden="true">→</span>
+        </button>
+      </section>
+      {speakers.has('villain') && (
+        <CharacterPortrait
+          character="villain"
+          state={speech.speaker === 'villain' ? speech.state : 'idle'}
+          active={speech.speaker === 'villain'}
+        />
+      )}
     </div>
   );
 }
@@ -202,6 +292,7 @@ function CharacterPortrait(props: CharacterPortraitProps) {
     <div
       aria-label={portrait.name}
       className={`dialogue-character dialogue-character-${character} ${active ? 'is-speaking' : ''}`}
+      data-character-state={props.state}
       role="img"
       style={style}
     />

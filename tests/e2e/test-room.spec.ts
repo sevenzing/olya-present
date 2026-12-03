@@ -59,7 +59,8 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   await expect(page.getByTestId('skip-dialogue')).toBeDisabled();
   await expect(page.getByTestId('helper-search-title').first()).toBeVisible();
 
-  const gameCanvas = page.locator('.mock-player-pane canvas');
+  const tv = page.locator('.mock-player-pane');
+  const gameCanvas = tv.locator('canvas');
   await expect(gameCanvas).toBeVisible();
   const canvasBounds = await gameCanvas.boundingBox();
   if (!canvasBounds) throw new Error('The mock game canvas is not measurable.');
@@ -83,6 +84,44 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   await expect(closeDoor).toBeEnabled();
   await closeDoor.click();
   await expect(closeDoor).toHaveCount(0);
+
+  await page.mouse.click(
+    canvasBounds.x + (canvasBounds.width * 3) / 4,
+    canvasBounds.y + canvasBounds.height / 2,
+  );
+  await tv.getByTestId('interaction-washing-machine-sky').click();
+  await expect(tv.getByTestId('object-dialogue')).toBeVisible();
+  await expect(tv.getByTestId('object-dialogue-line')).not.toBeEmpty();
+  await expect(tv.locator('.dialogue-character-villain')).toHaveCount(0);
+  await expect(tv.getByTestId('game-notice')).toHaveCount(0);
+  await tv.getByTestId('object-dialogue-close').click();
+  await expect(tv.getByTestId('object-dialogue')).toHaveCount(0);
+
+  await page.mouse.click(
+    canvasBounds.x + canvasBounds.width / 4,
+    canvasBounds.y + canvasBounds.height / 2,
+  );
+  await tv.getByTestId('interaction-tv-mint').click();
+  const olyaPortrait = tv.locator('.dialogue-character-olya');
+  await expect(tv.locator('.dialogue-character-villain')).toHaveCount(1);
+  await expect(olyaPortrait).toHaveAttribute('data-character-state', 'talk');
+  await tv.getByTestId('object-dialogue-next').click();
+  await expect(tv.getByTestId('object-dialogue-line')).not.toBeEmpty();
+  await expect(olyaPortrait).toHaveAttribute('data-character-state', 'surprise');
+  const tvDialogueLine = tv.getByTestId('object-dialogue-line');
+  await expect
+    .poll(() =>
+      tvDialogueLine.evaluate((element) => {
+        const fullText = element.getAttribute('aria-label') ?? '';
+        return Array.from(element.textContent ?? '').length === Array.from(fullText).length;
+      }),
+    )
+    .toBe(true);
+  await tv.getByTestId('object-dialogue-next').click();
+  const villainPortrait = tv.locator('.dialogue-character-villain');
+  await expect(villainPortrait).toHaveAttribute('data-character-state', 'talk');
+  await tv.getByTestId('object-dialogue-close').click();
+  await expect(tv.getByTestId('object-dialogue')).toHaveCount(0);
 
   const gameState = await page.evaluate(async (sessionId) => {
     const response = await fetch(`/api/game/${sessionId}`);
@@ -172,7 +211,6 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     ending: { coffeeBrewed: true, endingSeen: false },
   });
 
-  const tv = page.locator('.mock-player-pane');
   await expect(tv.locator('[data-dialogue-scene="ending"]')).toBeVisible({ timeout: 7000 });
   const nextLine = tv.getByTestId('dialogue-next');
   for (let index = 0; index < 5; index += 1) await nextLine.click();
