@@ -102,4 +102,25 @@ export const objects: InteractiveObject[] = [
     action: 'coffee',
     monologue: ru.objects.coffeeMachineDescription,
   },
+  {
+    id: 'chicken',
+    label: ru.objects.chicken,
+    names: ['chicken'],
+    action: 'inspect',
+    monologue: ru.objects.chickenDescription,
+  },
+  {
+    id: 'microwave',
+    label: ru.objects.microwave,
+    names: ['microwave'],
+    action: 'inspect',
+    monologue: ru.objects.microwaveDescription,
+  },
+  {
+    id: 'toaster',
+    label: ru.objects.toaster,
+    names: ['toaster'],
+    action: 'inspect',
+    monologue: ru.objects.toasterDescription,
+  },
 ];
