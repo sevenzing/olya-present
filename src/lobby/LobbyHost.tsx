@@ -177,8 +177,6 @@ export function LobbyHost() {
           </div>
           <p className="eyebrow">{ru.lobby.birthday}</p>
           <h1>{ru.lobby.createTitle}</h1>
-          <p className="lobby-copy">{ru.lobby.createText}</p>
-          <p className="lobby-copy">{ru.lobby.createWithoutPassword}</p>
           {error && (
             <p className="lobby-error" role="alert">
               {error}
