@@ -68,6 +68,8 @@ The product direction has expanded from a solo apartment quest into a live birth
 
 Player-facing text is centralized in `src/config/locale.ts`. Quest definitions and answer rules are in the server-only `src/server/quests/catalog.ts`; interactive object mappings are in `src/game/quests.ts`. Game orchestration is in `src/App.tsx`; scene loading and interactions are in `src/scene/Apartment.tsx`. Quest and ending progress are stored in Supabase; game completion no longer depends on browser localStorage.
 
+Quest windows share the `src/ui/QuestModal.tsx` shell. `SimpleAnswerQuestModal`, `ToasterQuestModal`, and `MazeQuestModal` provide quest-specific content and behavior.
+
 The lobby and quest loop use Supabase sessions. `/mock` shares the current environment's Supabase project and keeps its test session marked with `is_test`; it does not ask for a password. The hosting architecture is documented in `docs/decisions/001-multiplayer-session-backend.md`; setup steps are in `docs/lobby-setup.md`. Supabase Free may pause after a week of low activity, so check its status close to the event.
 
 ## Scene issues and requirements
