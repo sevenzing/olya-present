@@ -138,6 +138,7 @@ export function MazeQuestDialog({
           <span>{ru.gameplay.taskCode}</span>
           <strong>{quest.showCode}</strong>
         </div>
+        <p className="live-quest-reward">{ru.quest.reward(quest.reward)}</p>
 
         {state && (
           <div className="maze-controls">
