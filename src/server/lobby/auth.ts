@@ -9,7 +9,7 @@ export async function getRequestUser() {
   return { client, user: data.user };
 }
 
-export function isConfiguredHost(email?: string | null) {
-  const hostEmail = process.env.HOST_EMAIL?.trim().toLowerCase();
-  return Boolean(hostEmail && email && email.trim().toLowerCase() === hostEmail);
+export function isConfiguredHost(email: string | null | undefined) {
+  const configuredEmail = process.env.HOST_EMAIL?.trim().toLowerCase();
+  return Boolean(configuredEmail && email?.trim().toLowerCase() === configuredEmail);
 }

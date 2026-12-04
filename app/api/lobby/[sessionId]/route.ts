@@ -1,5 +1,5 @@
 import { createAdminSupabaseClient } from '@/src/server/supabase/server';
-import { getRequestUser, isConfiguredHost } from '@/src/server/lobby/auth';
+import { getRequestUser } from '@/src/server/lobby/auth';
 import { isUuid, jsonError } from '@/src/server/lobby/http';
 import { addHelperIdentities, addParticipantHelperIdentity } from '@/src/server/lobby/helpers';
 import { getParticipantQuestAssignments } from '@/src/server/lobby/quest-assignments';
@@ -8,7 +8,6 @@ import { ru } from '@/src/config/locale';
 export async function GET(_request: Request, context: { params: Promise<{ sessionId: string }> }) {
   try {
     const { user } = await getRequestUser();
-    if (!user) return jsonError(ru.lobby.hostSignInRequired, 401);
 
     const { sessionId } = await context.params;
     if (!isUuid(sessionId)) return jsonError(ru.lobby.roomNotFound, 404);
@@ -23,16 +22,21 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
     if (sessionError) return jsonError(ru.lobby.updateRoomError, 500);
     if (!session) return jsonError(ru.lobby.roomNotFound, 404);
 
-    const isHost = session.host_user_id === user.id && isConfiguredHost(user.email);
-    const { data: membership, error: membershipError } = await admin
-      .from('participants')
-      .select('id, auth_user_id, role, display_name, agent_code, join_order')
-      .eq('session_id', sessionId)
-      .eq('auth_user_id', user.id)
-      .maybeSingle();
+    const isHost = user?.id === session.host_user_id;
+    const membershipResult = user
+      ? await admin
+          .from('participants')
+          .select('id, auth_user_id, role, display_name, agent_code, join_order')
+          .eq('session_id', sessionId)
+          .eq('auth_user_id', user.id)
+          .maybeSingle()
+      : { data: null, error: null };
+    const { data: membership, error: membershipError } = membershipResult;
 
     if (membershipError) return jsonError(ru.lobby.accessCheckError, 500);
-    if (!isHost && !membership) return jsonError(ru.lobby.noRoomAccess, 403);
+    if (session.phase !== 'lobby' && !isHost && !membership) {
+      return jsonError(ru.lobby.gameStarted, 409);
+    }
 
     const { data: guests, error: guestsError } = await admin
       .from('participants')

@@ -746,6 +746,9 @@ body {
   padding: 30px clamp(16px, 4vw, 64px) clamp(24px, 5vh, 58px);
   background: linear-gradient(180deg, transparent 48%, rgba(46, 35, 27, 0.25));
 }
+.dialogue-scene-admin {
+  z-index: 1100;
+}
 .dialogue-layout {
   position: relative;
   width: min(1120px, 100%);
@@ -1359,6 +1362,28 @@ body {
 .agent-entry-card {
   width: min(100%, 430px);
 }
+.agent-card {
+  position: relative;
+}
+.agent-exit-button {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #ead8c4;
+  border-radius: 13px;
+  background: #fffaf4;
+  color: #816c59;
+  cursor: pointer;
+}
+.agent-exit-button:hover {
+  background: #f8efe4;
+  color: #694a32;
+}
 .agent-code-card {
   display: flex;
   align-items: center;
@@ -1587,6 +1612,348 @@ body {
   color: #a38f7c;
   font-size: 12px;
 }
+.admin-screen {
+  min-height: 100dvh;
+  padding: 24px 16px 56px;
+  background: #eee8df;
+  color: #49382d;
+}
+.admin-login-card,
+.admin-empty-card {
+  width: min(100%, 440px);
+  margin: 9vh auto 0;
+  text-align: center;
+}
+.admin-card {
+  padding: 20px;
+  border: 1px solid rgba(120, 88, 65, 0.12);
+  border-radius: 22px;
+  background: #fffdf9;
+  box-shadow: 0 8px 28px #604a3514;
+}
+.admin-login-card > svg,
+.admin-empty-card > svg {
+  color: #b17b4a;
+}
+.admin-login-card h1,
+.admin-header h1 {
+  margin: 8px 0 18px;
+  color: #49382d;
+  font-size: 25px;
+}
+.admin-login-card p,
+.admin-empty-card p {
+  color: #8c7866;
+  line-height: 1.5;
+}
+.admin-login-card form,
+.admin-custom-form {
+  display: grid;
+  gap: 14px;
+  text-align: left;
+}
+.admin-login-card label,
+.admin-custom-form label {
+  display: grid;
+  gap: 7px;
+  color: #8a7563;
+  font-size: 13px;
+}
+.admin-login-card input,
+.admin-custom-form textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid #e8d8c7;
+  border-radius: 14px;
+  background: #fffaf4;
+  color: #49382d;
+  font: inherit;
+}
+.admin-custom-form textarea {
+  min-height: 94px;
+  resize: vertical;
+}
+.admin-login-card .lobby-primary-button,
+.admin-custom-form .lobby-primary-button {
+  width: 100%;
+}
+.admin-dashboard {
+  width: min(100%, 900px);
+  margin: 0 auto;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+.admin-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 3px;
+}
+.admin-header .eyebrow {
+  margin: 0;
+  color: #a1876e;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.admin-header h1 {
+  margin: 5px 0 0;
+}
+.admin-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.admin-back-link {
+  color: #745a43;
+  font-size: 13px;
+  font-weight: 700;
+}
+.admin-logout,
+.admin-small-button,
+.admin-secondary-button,
+.admin-preset-button,
+.admin-hint-actions button,
+.admin-quest-toggle {
+  border: 1px solid #eadbca;
+  border-radius: 12px;
+  background: #fffaf4;
+  color: #745a43;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-logout {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 12px;
+}
+.admin-room-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.admin-room-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.admin-secondary-button.danger {
+  border-color: #e7c7ba;
+  color: #9a5140;
+}
+.admin-room-list {
+  display: grid;
+  gap: 12px;
+}
+.admin-room-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.admin-room-list-item h2 {
+  margin: 8px 0 4px;
+  font-size: 17px;
+}
+.admin-room-list-item p:last-child {
+  margin: 0;
+  color: #a18c78;
+  font-size: 11px;
+  word-break: break-all;
+}
+.admin-room-summary h2,
+.admin-card h2,
+.admin-section > h2 {
+  margin: 5px 0 0;
+  font-size: 18px;
+}
+.admin-room-status {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border-radius: 99px;
+  background: #f4ebdf;
+  color: #96734f;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.admin-room-status.started {
+  background: #e8f2e9;
+  color: #4d8059;
+}
+.admin-helper-list,
+.admin-quest-list,
+.admin-preset-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.admin-helper-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px;
+  border: 1px solid #f0e7dc;
+  border-radius: 15px;
+  background: #fffefa;
+}
+.admin-helper-avatar {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 12px;
+  background: #f8efe4;
+  font-size: 23px;
+}
+.admin-helper-details {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+.admin-helper-details strong {
+  font-size: 13px;
+}
+.admin-helper-details span,
+.admin-quest-helpers {
+  overflow: hidden;
+  color: #927b66;
+  font-size: 11px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+}
+.admin-helper-details .admin-lock-state {
+  color: #a55b46;
+}
+.admin-small-button {
+  flex: 0 0 auto;
+  padding: 8px 9px;
+  font-size: 11px;
+}
+.admin-section > h2 {
+  margin: 0 0 10px 3px;
+}
+.admin-quest-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 0;
+}
+.admin-quest-card {
+  display: grid;
+  align-content: start;
+  gap: 11px;
+  padding: 16px;
+}
+.admin-quest-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 9px;
+}
+.admin-quest-heading .eyebrow {
+  margin: 0;
+  color: #a1876e;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.admin-quest-heading h3 {
+  margin: 5px 0 0;
+  color: #49382d;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.admin-quest-reward {
+  flex: 0 0 auto;
+  color: #a17146;
+  font-size: 13px;
+  font-weight: 800;
+}
+.admin-quest-helpers {
+  margin: 0;
+  min-height: 16px;
+}
+.admin-lock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #a55b46;
+  font-size: 11px;
+}
+.admin-hint-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.admin-hint-actions button {
+  min-height: 42px;
+  padding: 8px;
+  font-size: 11px;
+  line-height: 1.25;
+}
+.admin-quest-toggle {
+  min-height: 44px;
+  background: #f5e8d7;
+  color: #815a35;
+  font-size: 12px;
+}
+.admin-message-card > h2,
+.admin-replay-card > h2 {
+  margin-bottom: 12px;
+}
+.admin-preset-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 50px;
+  padding: 0 14px;
+  text-align: left;
+}
+.admin-custom-form {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #f0e7dc;
+}
+.admin-custom-form .lobby-primary-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.admin-replay-card > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.admin-secondary-button {
+  min-height: 44px;
+  padding: 0 13px;
+}
+.admin-replay-card > p,
+.admin-error {
+  margin: 8px 0 0;
+  color: #a55b46;
+  font-size: 12px;
+}
+.admin-error {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: #fff1ec;
+}
+.admin-screen button:disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+}
 @keyframes lobby-guest-enter {
   from {
     opacity: 0;
@@ -1613,6 +1980,42 @@ body {
   .lobby-signout {
     top: 0;
     right: 0;
+  }
+  .admin-screen {
+    padding: 18px 12px 38px;
+  }
+  .admin-dashboard {
+    gap: 12px;
+  }
+  .admin-card {
+    padding: 16px;
+    border-radius: 18px;
+  }
+  .admin-quest-list {
+    grid-template-columns: 1fr;
+  }
+  .admin-helper-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .admin-helper-details {
+    min-width: calc(100% - 60px);
+  }
+  .admin-helper-row .admin-small-button {
+    margin-left: 49px;
+  }
+  .admin-room-summary h2 {
+    font-size: 16px;
+  }
+  .admin-logout span {
+    display: none;
+  }
+  .admin-room-list-item {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .admin-room-list-item .lobby-primary-button {
+    width: 100%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

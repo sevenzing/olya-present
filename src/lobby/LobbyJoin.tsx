@@ -123,6 +123,31 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
     }
   };
 
+  const leaveLobby = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/lobby/leave', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sessionId }),
+      });
+      const body = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(body.error || ru.lobby.updateRoomError);
+
+      await getSupabaseBrowserClient().auth.signOut();
+      window.localStorage.removeItem(storageKey(sessionId));
+      setAgent(null);
+      setAssignments(null);
+      setName('');
+      setGuests((current) => current.filter((guest) => guest.id !== agent?.id));
+    } catch (leaveError) {
+      setError(leaveError instanceof Error ? leaveError.message : ru.lobby.updateRoomError);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (!isReady) {
     return (
       <main className="lobby-screen">
@@ -147,6 +172,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
           }
           guestCount={guests.length}
           sessionId={session?.phase === 'started' ? sessionId : undefined}
+          onExit={session?.phase === 'lobby' && !isBusy ? () => void leaveLobby() : undefined}
         />
       </main>
     );

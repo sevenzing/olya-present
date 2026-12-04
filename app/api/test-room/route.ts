@@ -139,6 +139,7 @@ export async function POST(request: Request) {
         admin.from('quest_completions').delete().eq('session_id', session.id),
         admin.from('quest_answer_locks').delete().eq('session_id', session.id),
         admin.from('helper_search_locks').delete().eq('session_id', session.id),
+        admin.from('session_tv_commands').delete().eq('session_id', session.id),
         admin.from('participants').delete().eq('session_id', session.id).eq('role', 'agent'),
         admin.from('maze_progress').delete().eq('session_id', session.id),
         admin.from('toaster_puzzle_progress').delete().eq('session_id', session.id),

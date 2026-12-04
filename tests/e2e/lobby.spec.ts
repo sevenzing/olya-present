@@ -28,9 +28,6 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
 
   try {
     await tv.goto('/');
-    await tv.getByLabel('Почта').fill('host@example.test');
-    await tv.getByLabel('Пароль').fill('host-test-password');
-    await tv.getByRole('button', { name: 'Войти' }).click();
     await tv.getByRole('button', { name: 'Создать комнату' }).click();
 
     const joinUrl = await tv.locator('.lobby-link-row input').inputValue();
@@ -226,7 +223,7 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
       const response = await fetch(`/api/lobby/${id}`);
       return response.status;
     }, sessionId);
-    expect(privateSnapshotStatus).toBe(403);
+    expect(privateSnapshotStatus).toBe(409);
 
     const forbiddenFinish = await lateGuest.evaluate(async (id) => {
       const response = await fetch('/api/lobby/finish', {
@@ -236,7 +233,7 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
       });
       return response.status;
     }, sessionId);
-    expect(forbiddenFinish).toBe(401);
+    expect(forbiddenFinish).toBe(404);
 
     await tv.getByRole('button', { name: 'Настройки' }).click();
     await tv.getByRole('button', { name: 'Закончить игру' }).click();

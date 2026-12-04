@@ -13,7 +13,7 @@ npm run dev
 
 Open the local URL printed by Next.js, usually `http://localhost:3000`.
 
-To work on the lobby, start local Supabase in another terminal with `npx supabase start`, copy the local URL and keys from `npx supabase status` into an ignored `.env.local` using [.env.example](.env.example), and create a host account in Supabase Studio at `http://localhost:55323`. Details are in [docs/lobby-setup.md](docs/lobby-setup.md). Keep Supabase running for `npx supabase test db` and `npm run test:e2e`.
+To work on the lobby, start local Supabase in another terminal with `npx supabase start`, copy the local URL and keys from `npx supabase status` into an ignored `.env.local` using [.env.example](.env.example), and set `HOST_EMAIL` to the Supabase account that may access `/admin`. Room creation and helper access use anonymous Supabase sessions. Details are in [docs/lobby-setup.md](docs/lobby-setup.md). Keep Supabase running for database and browser checks.
 
 Create a production build with `npm run build` and run it with `npm start`.
 

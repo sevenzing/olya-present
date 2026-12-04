@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { createAdminSupabaseClient } from '@/src/server/supabase/server';
-import { getRequestUser, isConfiguredHost } from '@/src/server/lobby/auth';
+import { getRequestUser } from '@/src/server/lobby/auth';
 import { isUuid, jsonError } from '@/src/server/lobby/http';
 import {
   HELPERS_PER_STANDARD_QUEST,
@@ -12,9 +12,7 @@ import { ru } from '@/src/config/locale';
 export async function POST(request: Request) {
   try {
     const { user } = await getRequestUser();
-    if (!user || !isConfiguredHost(user.email)) {
-      return jsonError(ru.lobby.hostSignInRequired, 401);
-    }
+    if (!user) return jsonError(ru.lobby.guestAuthRequired, 401);
 
     let sessionId = '';
     try {
@@ -27,6 +25,16 @@ export async function POST(request: Request) {
     if (!isUuid(sessionId)) return jsonError(ru.lobby.roomNotFound, 404);
 
     const admin = createAdminSupabaseClient();
+    const { data: room, error: roomError } = await admin
+      .from('game_sessions')
+      .select('host_user_id, phase, is_test')
+      .eq('id', sessionId)
+      .maybeSingle();
+    if (roomError) return jsonError(ru.lobby.startError, 500);
+    if (!room || room.is_test || room.host_user_id !== user.id) {
+      return jsonError(ru.lobby.noRoomAccess, 403);
+    }
+
     const { data: session, error } = await admin.rpc('start_game_session', {
       p_session_id: sessionId,
       p_host_user_id: user.id,
@@ -40,6 +48,7 @@ export async function POST(request: Request) {
     if (error?.message.includes('SESSION_FINISHED')) {
       return jsonError(ru.lobby.finishedJoinError, 409);
     }
+    if (error?.message.includes('HOST_MISMATCH')) return jsonError(ru.lobby.noRoomAccess, 403);
     if (error || !session) return jsonError(ru.lobby.startError, 500);
     return Response.json({ session });
   } catch {

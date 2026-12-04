@@ -90,6 +90,10 @@ The quest inventory may grow later through configuration. The initial agent-code
 - Assign each standard quest to one helper; assign the shared maze quest to all registered helpers.
 - Use Vercel Hobby + Supabase Free as the initial hosting choice; keep `ferry` out of the deployment path unless the owner later decides to self-host.
 - Give the host phone-based live controls for quest progress and locks, hints and custom dialogue, and replaying opening or ending scenes; keep answers automatically validated.
+- Let Olya create a room from `/` using an anonymous Supabase session; no login is shown to Olya or helpers. The screen that created a room is its host and starts the game. Helpers join by QR/link at `/join/<id>` and can leave before play starts.
+- Allow multiple unfinished rooms. `/admin/` authenticates through the existing Supabase account restricted by `HOST_EMAIL`, lists every room with its creation time, and links to `/admin/room/<id>`. Admins can finish any room and permanently delete finished rooms.
+- Give `/admin` controls to complete a quest for its configured bean reward, reopen it and withdraw that reward, clear helper-search and answer locks, send quest hints and dialogue, and replay the opening or post-coffee ending.
+- Keep host hints server-only until selected. Provide named editable draft dialogue presets and a one-line custom villain message.
 - Use the character dialogue presentation for Olya's inspect monologues on movable objects.
 - Include a toaster wire puzzle and LEGO chicken code quest after the original 11-quest set. The photos and chicken code are supplied; the letter-to-year mapping remains editable in server configuration.
 

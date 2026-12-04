@@ -13,6 +13,7 @@ import { SimpleAnswerQuestModal } from './ui/SimpleAnswerQuestModal';
 import { ToasterQuestModal } from './ui/ToasterQuestModal';
 import type { LiveQuest } from './ui/quest-types';
 import { MAZE_QUEST_ID } from './game/quest-assignment';
+import type { DialogueSpeech } from './config/dialogue-types';
 import { BeanRewardFlight, type BeanFlight } from './ui/BeanRewardFlight';
 import {
   findDoor,
@@ -29,6 +30,10 @@ const Apartment = dynamic(() => import('./scene/Apartment').then((module) => mod
 type Point = { x: number; y: number };
 type DoorSelection = { id: string; label: string };
 type GamePhase = 'loading' | 'opening' | 'playing' | 'ending' | 'complete';
+type TVCommand = {
+  id: number;
+  command: { type: string; lines?: DialogueSpeech[] };
+};
 
 type AppProps = {
   onEndGame?: () => Promise<void>;
@@ -71,6 +76,11 @@ export default function App({
   const [liveQuests, setLiveQuests] = useState<LiveQuest[]>([]);
   const [liveBeanCount, setLiveBeanCount] = useState(0);
   const [liveBeanTotal, setLiveBeanTotal] = useState(0);
+  const [tvCommands, setTVCommands] = useState<TVCommand[]>([]);
+  const [activeTVDialogue, setActiveTVDialogue] = useState<{
+    id: number;
+    lines: DialogueSpeech[];
+  } | null>(null);
   const [beanFlight, setBeanFlight] = useState<BeanFlight | null>(null);
   const beanFlightResolver = useRef<(() => void) | null>(null);
   const [activeLiveQuestId, setActiveLiveQuestId] = useState<string | null>(null);
@@ -78,11 +88,18 @@ export default function App({
   const sessionStateLoaded = useRef(false);
   const endingSeenRequest = useRef(false);
   const giftFocusRestored = useRef(false);
+  const seenTVCommandIds = useRef(new Set<number>());
+  const activeSceneCommandId = useRef<number | null>(null);
+  const [dialogueReplaySignal, setDialogueReplaySignal] = useState(0);
 
   useEffect(() => {
     if (!embedded || restartSignal === 0) return;
 
     setServerEnding({ coffeeBrewed: false, endingSeen: false });
+    setTVCommands([]);
+    setActiveTVDialogue(null);
+    seenTVCommandIds.current.clear();
+    activeSceneCommandId.current = null;
     sessionStateLoaded.current = true;
     endingSeenRequest.current = false;
     giftFocusRestored.current = false;
@@ -124,13 +141,38 @@ export default function App({
       beanCount: number;
       beanTotal: number;
       ending: { coffeeBrewed: boolean; endingSeen: boolean };
+      commands: TVCommand[];
     };
     setLiveQuests(snapshot.quests);
     setLiveBeanCount(snapshot.beanCount);
     setLiveBeanTotal(snapshot.beanTotal);
     setServerEnding(snapshot.ending);
+    const newCommands = snapshot.commands.filter(({ id }) => {
+      if (seenTVCommandIds.current.has(id)) return false;
+      seenTVCommandIds.current.add(id);
+      return true;
+    });
+    if (newCommands.length) setTVCommands((current) => [...current, ...newCommands]);
     return snapshot;
   }, [liveSessionId]);
+
+  const acknowledgeTVCommand = useCallback(
+    (commandId: number) => {
+      setTVCommands((current) => current.filter(({ id }) => id !== commandId));
+      const sendAck = async () => {
+        try {
+          const response = await fetch(`/api/game/${liveSessionId}/commands/${commandId}`, {
+            method: 'POST',
+          });
+          if (!response.ok) throw new Error('Could not acknowledge the TV command.');
+        } catch {
+          window.setTimeout(() => void sendAck(), 2000);
+        }
+      };
+      void sendAck();
+    },
+    [liveSessionId],
+  );
 
   useEffect(() => {
     if (!serverEnding) return;
@@ -144,6 +186,14 @@ export default function App({
       return;
     }
 
+    if (!serverEnding.coffeeBrewed) {
+      endingSeenRequest.current = false;
+      setGamePhase((current) =>
+        current === 'ending' || current === 'complete' ? 'playing' : current,
+      );
+      return;
+    }
+
     if (serverEnding.coffeeBrewed) {
       setMapRevealed(true);
       setGamePhase((current) => {
@@ -153,6 +203,41 @@ export default function App({
       });
     }
   }, [serverEnding]);
+
+  useEffect(() => {
+    if (
+      gamePhase === 'loading' ||
+      activeTVDialogue ||
+      activeSceneCommandId.current !== null ||
+      tvCommands.length === 0
+    ) {
+      return;
+    }
+
+    const [nextCommand] = tvCommands;
+    if (nextCommand.command.type === 'dialogue' && nextCommand.command.lines?.length) {
+      setActiveTVDialogue({ id: nextCommand.id, lines: nextCommand.command.lines });
+      return;
+    }
+
+    if (nextCommand.command.type === 'replayOpening') {
+      activeSceneCommandId.current = nextCommand.id;
+      setMapRevealed(false);
+      setDialogueReplaySignal((signal) => signal + 1);
+      setGamePhase('opening');
+      return;
+    }
+
+    if (nextCommand.command.type === 'replayEnding' && serverEnding?.coffeeBrewed) {
+      activeSceneCommandId.current = nextCommand.id;
+      endingSeenRequest.current = false;
+      setDialogueReplaySignal((signal) => signal + 1);
+      setGamePhase('ending');
+      return;
+    }
+
+    acknowledgeTVCommand(nextCommand.id);
+  }, [acknowledgeTVCommand, activeTVDialogue, gamePhase, serverEnding?.coffeeBrewed, tvCommands]);
 
   useEffect(() => {
     void refreshLiveGame();
@@ -337,6 +422,12 @@ export default function App({
   );
 
   const completeDialogue = useCallback(() => {
+    const sceneCommandId = activeSceneCommandId.current;
+    if (sceneCommandId !== null) {
+      activeSceneCommandId.current = null;
+      acknowledgeTVCommand(sceneCommandId);
+    }
+
     if (gamePhase === 'opening') {
       setGamePhase('playing');
       return;
@@ -363,7 +454,7 @@ export default function App({
 
       void persistEndingSeen();
     }
-  }, [gamePhase, liveSessionId]);
+  }, [acknowledgeTVCommand, gamePhase, liveSessionId]);
 
   const confirmEndGame = useCallback(async () => {
     if (!onEndGame) return;
@@ -540,6 +631,17 @@ export default function App({
         />
       )}
 
+      {activeTVDialogue && (
+        <ObjectDialogueScene
+          dialogue={activeTVDialogue.lines}
+          className="dialogue-scene-admin"
+          onClose={() => {
+            acknowledgeTVCommand(activeTVDialogue.id);
+            setActiveTVDialogue(null);
+          }}
+        />
+      )}
+
       {isEndGameConfirmationOpen && (
         <EndGameDialog
           isBusy={isEndingGame}
@@ -551,7 +653,7 @@ export default function App({
 
       {(gamePhase === 'opening' || gamePhase === 'ending') && (
         <DialogueScene
-          key={gamePhase}
+          key={`${gamePhase}-${dialogueReplaySignal}`}
           lines={ru.dialogue[gamePhase]}
           mode={gamePhase}
           isSceneReady={isSceneReady}

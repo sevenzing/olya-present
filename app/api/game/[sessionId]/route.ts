@@ -1,5 +1,5 @@
 import { createAdminSupabaseClient } from '@/src/server/supabase/server';
-import { getRequestUser, isConfiguredHost } from '@/src/server/lobby/auth';
+import { getRequestUser } from '@/src/server/lobby/auth';
 import { isUuid, jsonError } from '@/src/server/lobby/http';
 import { addHelperIdentities } from '@/src/server/lobby/helpers';
 import { countBeansForQuests, getTotalBeanReward, serverQuests } from '@/src/server/quests/catalog';
@@ -21,8 +21,7 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
 
     if (!(session.is_test && isTestModeAvailable())) {
       const { user } = await getRequestUser();
-      if (!user || !isConfiguredHost(user.email))
-        return jsonError(ru.lobby.hostSignInRequired, 401);
+      if (!user) return jsonError(ru.lobby.guestAuthRequired, 401);
       if (session.host_user_id !== user.id) return jsonError(ru.lobby.updateRoomError, 404);
     }
 
@@ -31,6 +30,7 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
       { data: assignments },
       { data: completions },
       { data: answerLocks },
+      { data: commands },
     ] = await Promise.all([
       admin
         .from('participants')
@@ -44,6 +44,13 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
         .eq('session_id', sessionId),
       admin.from('quest_completions').select('quest_id').eq('session_id', sessionId),
       admin.from('quest_answer_locks').select('quest_id, locked_until').eq('session_id', sessionId),
+      admin
+        .from('session_tv_commands')
+        .select('id, command')
+        .eq('session_id', sessionId)
+        .is('acknowledged_at', null)
+        .order('id', { ascending: true })
+        .limit(20),
     ]);
 
     if (
@@ -51,7 +58,8 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
       !participants ||
       !assignments ||
       !completions ||
-      !answerLocks
+      !answerLocks ||
+      !commands
     ) {
       return jsonError(ru.lobby.updateRoomError, 404);
     }
@@ -91,6 +99,7 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
         coffeeBrewed: Boolean(session.coffee_brewed_at),
         endingSeen: Boolean(session.ending_seen_at),
       },
+      commands,
     });
   } catch {
     return jsonError(ru.lobby.updateRoomError, 503);
