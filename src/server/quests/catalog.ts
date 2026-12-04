@@ -88,7 +88,8 @@ export const serverQuests: ServerQuest[] = [
     answerType: 'Ответ в формате числа',
     objectId: 'laptop-big-room-model',
     showCode: 'show-4242',
-    instruction: 'Сколько же важных запиненных сообщений в нашем с Олей диалоге... А и правда, сколько?',
+    instruction:
+      'Сколько же важных запиненных сообщений в нашем с Олей диалоге... А и правда, сколько?',
     reward: 3,
     accepts: integerRange(25, 27),
   },
