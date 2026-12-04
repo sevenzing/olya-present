@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { ru } from '../config/locale';
+import { ToasterQuestPanel } from './ToasterQuestPanel';
 
 export type LiveQuest = {
   id: string;
@@ -128,12 +129,21 @@ export function LiveQuestDialog({
       className="scrim"
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
-      <section className="quest-card live-quest-card" aria-label={quest.title}>
+      <section
+        className={`quest-card live-quest-card ${quest.id === 'toaster-time-machine' ? 'live-quest-card--toaster' : ''}`}
+        aria-label={quest.title}
+      >
         <button className="close" onClick={onClose} aria-label={ru.quest.close}>
           <X />
         </button>
         <div className="quest-eyebrow">{ru.quest.defaultEyebrow}</div>
-        <div className="quest-art">💻</div>
+        <div className="quest-art">
+          {quest.id === 'toaster-time-machine'
+            ? '🍞'
+            : quest.id === 'chicken-betrayal'
+              ? '🐔'
+              : '💻'}
+        </div>
         <h1>{quest.title}</h1>
         <p>{ru.gameplay.questInstructions}</p>
         <div className="live-quest-helpers">
@@ -150,32 +160,46 @@ export function LiveQuestDialog({
           <span>{ru.gameplay.taskCode}</span>
           <strong>{quest.showCode}</strong>
         </div>
-        <form className="live-quest-answer" onSubmit={submit}>
-          <p className="live-quest-reward">{ru.quest.reward(quest.reward)}</p>
-          <p className="live-quest-answer-type">{quest.answerType}</p>
-          <label>
-            {ru.gameplay.answerPrompt}
-            <input
-              data-testid="live-quest-answer-input"
-              value={answer}
-              onChange={(event) => setAnswer(event.target.value)}
-              placeholder={ru.gameplay.answerPlaceholder}
-              disabled={quest.completed || secondsLeft > 0 || isSubmitting || isCheckingLock}
-              inputMode="numeric"
+        {quest.id === 'toaster-time-machine' ? (
+          <>
+            <p className="live-quest-reward">{ru.quest.reward(quest.reward)}</p>
+            <ToasterQuestPanel
+              sessionId={sessionId}
+              reward={quest.reward}
+              completed={quest.completed}
+              lockSeconds={secondsLeft}
+              onRefresh={onRefresh}
+              onReward={onReward}
             />
-          </label>
-          <button
-            data-testid="live-quest-answer-submit"
-            className="lobby-primary-button"
-            disabled={quest.completed || secondsLeft > 0 || isSubmitting || isCheckingLock}
-          >
-            {secondsLeft > 0
-              ? ru.gameplay.searchBlocked(secondsLeft)
-              : isSubmitting || isCheckingLock
-                ? ru.gameplay.checkingAnswer
-                : ru.gameplay.submitAnswer}
-          </button>
-        </form>
+          </>
+        ) : (
+          <form className="live-quest-answer" onSubmit={submit}>
+            <p className="live-quest-reward">{ru.quest.reward(quest.reward)}</p>
+            <p className="live-quest-answer-type">{quest.answerType}</p>
+            <label>
+              {ru.gameplay.answerPrompt}
+              <input
+                data-testid="live-quest-answer-input"
+                value={answer}
+                onChange={(event) => setAnswer(event.target.value)}
+                placeholder={ru.gameplay.answerPlaceholder}
+                disabled={quest.completed || secondsLeft > 0 || isSubmitting || isCheckingLock}
+                inputMode="numeric"
+              />
+            </label>
+            <button
+              data-testid="live-quest-answer-submit"
+              className="lobby-primary-button"
+              disabled={quest.completed || secondsLeft > 0 || isSubmitting || isCheckingLock}
+            >
+              {secondsLeft > 0
+                ? ru.gameplay.searchBlocked(secondsLeft)
+                : isSubmitting || isCheckingLock
+                  ? ru.gameplay.checkingAnswer
+                  : ru.gameplay.submitAnswer}
+            </button>
+          </form>
+        )}
         {quest.completed && <p role="status">{ru.gameplay.questCompleted}</p>}
         {message && <p role="status">{message}</p>}
       </section>

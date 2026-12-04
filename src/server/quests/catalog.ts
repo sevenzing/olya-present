@@ -135,6 +135,28 @@ export const serverQuests: ServerQuest[] = [
     reward: 1,
     accepts: exactVariants('9'),
   },
+  {
+    id: 'chicken-betrayal',
+    title: 'Куриное предательство',
+    answerType: 'Ответ в формате кода aks-####',
+    objectId: 'chicken',
+    showCode: 'show-1050',
+    instruction:
+      'Говорят, что курица без головы может жить еще несколько минут! Интересно, сколько может прожить Лего курица без головы?',
+    reward: 1,
+    accepts: aksCodeAnswer('aks-1050'),
+  },
+  {
+    id: 'toaster-time-machine',
+    title: 'Сломанная машина времени',
+    answerType: 'Соедини провода от фотографий к буквенным клеммам',
+    objectId: 'toaster',
+    showCode: 'show-0160',
+    instruction:
+      'Помоги Оле починить тостер: подсказывай, как соединить фотографии разных лет с буквами на клеммах. Не показывай ей экран телефона.',
+    reward: 1,
+    accepts: () => false,
+  },
 ];
 
 export function countBeansForQuests(completedQuestIds: Iterable<string>) {

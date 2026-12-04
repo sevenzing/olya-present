@@ -130,6 +130,21 @@ export const ru = {
     answerAccepted: (count: number) => `Верно! Получено ${coffeeBeanCount(count)} ☕`,
     questCompleted: 'Это задание уже выполнено.',
     progress: (count: number, total: number) => `${count} / ${total} кофейных зёрен`,
+    toaster: {
+      loading: 'Подготавливаем провода…',
+      boardLabel: 'Провода тостера',
+      photo: (index: number) => `Фотография ${index}`,
+      terminal: (letter: string) => `Клемма ${letter}`,
+      connectPrompt: 'Перетащи провод от фотографии к букве или выбери оба конца по очереди.',
+      check: 'Проверить провода',
+      checking: 'Проверяем…',
+      completed: 'Тостер починен!',
+      locked: (seconds: number) => `Блок на ${seconds} сек`,
+      wrongConnections:
+        'Что-то пошло не так… Кажется, какие-то провода были соединены неправильно. Мы убрали их для безопасности. Попробуй ещё раз.',
+      helperMappingTitle: 'Буквы и годы',
+      helperMapping: (letter: string, year: number) => `${letter} — ${year}`,
+    },
   },
   maze: {
     boardLabel: 'Лабиринт 9 на 9',
@@ -275,7 +290,7 @@ export const ru = {
       {
         speaker: 'villain',
         state: 'talk',
-        text: 'Каждое из них откроет тебе одно задание, которое тебе нужно выполнить. Всего будет 11 заданий.',
+        text: 'Каждое из них откроет тебе одно задание, которое тебе нужно выполнить. Всего будет 13 заданий.',
       },
       {
         speaker: 'villain',

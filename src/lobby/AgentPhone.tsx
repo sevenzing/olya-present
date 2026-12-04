@@ -27,6 +27,7 @@ export function AgentPhone({
     title: string;
     text: string;
     maze?: MazeHelperMap;
+    toasterMapping?: { letter: string; year: number }[];
   } | null>(null);
   const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
   const [lockedUntil, setLockedUntil] = useState(0);
@@ -103,6 +104,7 @@ export function AgentPhone({
         title?: string;
         instruction?: string;
         maze?: MazeHelperMap;
+        toasterMapping?: { letter: string; year: number }[];
         completed?: boolean;
         reason?: string;
         error?: string;
@@ -119,6 +121,7 @@ export function AgentPhone({
           title: result.title || '',
           text: result.instruction || '',
           maze: result.maze,
+          toasterMapping: result.toasterMapping,
         });
         if (result.completed) {
           setNotice({
@@ -199,6 +202,16 @@ export function AgentPhone({
               </strong>
               <em data-testid="helper-instruction-body">{instruction.text}</em>
               {instruction.maze && <MazeBoard {...instruction.maze} />}
+              {instruction.toasterMapping && (
+                <div className="helper-toaster-mapping" data-testid="toaster-helper-mapping">
+                  <strong>{ru.gameplay.toaster.helperMappingTitle}</strong>
+                  <ul>
+                    {instruction.toasterMapping.map(({ letter, year }) => (
+                      <li key={letter}>{ru.gameplay.toaster.helperMapping(letter, year)}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
         </div>

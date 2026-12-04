@@ -10,6 +10,8 @@ export const QUEST_IDS = [
   'pill-time',
   'washing-machine-maze',
   'exercise-book-question',
+  'chicken-betrayal',
+  'toaster-time-machine',
 ] as const;
 
 export const MAZE_QUEST_ID = 'washing-machine-maze' satisfies QuestId;

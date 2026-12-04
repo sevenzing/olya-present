@@ -32,6 +32,8 @@ const questTitles: Record<(typeof QUEST_IDS)[number], string> = {
   'pill-time': 'Время приёма таблеток',
   'washing-machine-maze': 'Лабиринт',
   'exercise-book-question': 'Вопрос из тетради',
+  'chicken-betrayal': 'Куриное предательство',
+  'toaster-time-machine': 'Сломанная машина времени',
 };
 
 export function MockPage() {
