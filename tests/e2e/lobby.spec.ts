@@ -31,8 +31,18 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
     await tv.getByRole('button', { name: 'Создать комнату' }).click();
 
     const joinUrl = await tv.locator('.lobby-link-row input').inputValue();
-    expect(joinUrl).toMatch(/\/join\/[0-9a-f-]+$/);
+    expect(tv.url()).toMatch(/\/play\/[A-Z0-9]{6}$/);
+    expect(joinUrl).toMatch(/\/join\/[A-Z0-9]{6}$/);
     if (!joinUrl) throw new Error('The lobby did not show a guest link.');
+    const publicId = new URL(joinUrl).pathname.split('/').at(-1);
+    if (!publicId) throw new Error('The guest URL did not contain a public room ID.');
+    await tv.goto('/');
+    const resumeRoomLink = tv.getByRole('link', { name: new RegExp(publicId) });
+    await expect(resumeRoomLink).toBeVisible();
+    await resumeRoomLink.click();
+    await expect(tv).toHaveURL(new RegExp(`/play/${publicId}$`));
+    const resumedJoinUrl = await tv.locator('.lobby-link-row input').inputValue();
+    expect(resumedJoinUrl).toBe(joinUrl);
     const startButton = tv.getByRole('button', { name: 'Начать игру' });
     await expect(startButton).toBeDisabled();
 
@@ -145,8 +155,11 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
     await unassignedGuest!.reload();
     await expect(unassignedGuest!.getByTestId('helper-code-submit')).toBeDisabled();
 
-    const sessionId = new URL(joinUrl).pathname.split('/').at(-1);
-    if (!sessionId) throw new Error('The joined URL did not contain a session ID.');
+    const sessionId = await tv.evaluate(async (id) => {
+      const response = await fetch(`/api/lobby/${id}?host=1`);
+      const body = (await response.json()) as { session: { id: string } };
+      return body.session.id;
+    }, publicId);
     const admin = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.SUPABASE_SECRET_KEY!,

@@ -2,6 +2,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type GameSession = {
   id: string;
+  public_id: string;
   host_user_id: string;
   phase: 'lobby' | 'started' | 'finished';
   is_test: boolean;

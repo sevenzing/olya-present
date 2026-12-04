@@ -28,6 +28,7 @@ type AdminHelper = {
 
 type AdminRoom = {
   id: string;
+  public_id: string;
   phase: 'lobby' | 'started' | 'finished';
   created_at: string;
   started_at: string | null;
@@ -41,7 +42,10 @@ type AdminRoom = {
 };
 
 type Preset = { id: string; title: string; lines: DialogueSpeech[] };
-type RoomListItem = Pick<AdminRoom, 'id' | 'phase' | 'created_at' | 'started_at' | 'finished_at'>;
+type RoomListItem = Pick<
+  AdminRoom,
+  'id' | 'public_id' | 'phase' | 'created_at' | 'started_at' | 'finished_at'
+>;
 
 const genericError = 'Unexpected admin error.';
 
@@ -53,7 +57,7 @@ async function readJson(response: Response) {
   return body ?? {};
 }
 
-export function AdminDashboard({ roomId }: { roomId?: string }) {
+export function AdminDashboard({ publicId }: { publicId?: string }) {
   const [isChecking, setChecking] = useState(true);
   const [isConfigured, setConfigured] = useState(false);
   const [isAuthenticated, setAuthenticated] = useState(false);
@@ -74,8 +78,8 @@ export function AdminDashboard({ roomId }: { roomId?: string }) {
   }, []);
 
   const refreshRoom = useCallback(async () => {
-    if (!roomId) return;
-    const response = await fetch(`/api/admin/current?sessionId=${encodeURIComponent(roomId)}`, {
+    if (!publicId) return;
+    const response = await fetch(`/api/admin/current?publicId=${encodeURIComponent(publicId)}`, {
       cache: 'no-store',
     });
     if (response.status === 401) {
@@ -85,7 +89,7 @@ export function AdminDashboard({ roomId }: { roomId?: string }) {
     const body = (await readJson(response)) as { room: AdminRoom | null; messages: Preset[] };
     setRoom(body.room);
     setMessages(body.messages);
-  }, [roomId]);
+  }, [publicId]);
 
   const refreshRooms = useCallback(async () => {
     const response = await fetch('/api/admin/rooms', { cache: 'no-store' });
@@ -109,7 +113,7 @@ export function AdminDashboard({ roomId }: { roomId?: string }) {
     let active = true;
     const refresh = async () => {
       try {
-        if (roomId) await refreshRoom();
+        if (publicId) await refreshRoom();
         else await refreshRooms();
       } catch (loadError) {
         if (active) setError(loadError instanceof Error ? loadError.message : genericError);
@@ -117,12 +121,12 @@ export function AdminDashboard({ roomId }: { roomId?: string }) {
     };
 
     void refresh();
-    const timer = window.setInterval(() => void refresh(), roomId ? 2500 : 5000);
+    const timer = window.setInterval(() => void refresh(), publicId ? 2500 : 5000);
     return () => {
       active = false;
       window.clearInterval(timer);
     };
-  }, [isAuthenticated, refreshRoom, refreshRooms, roomId]);
+  }, [isAuthenticated, refreshRoom, refreshRooms, publicId]);
 
   const login = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -175,7 +179,7 @@ export function AdminDashboard({ roomId }: { roomId?: string }) {
       );
       if (action === 'deleteRoom') {
         window.location.assign('/admin');
-      } else if (roomId) {
+      } else if (publicId) {
         await refreshRoom();
       } else {
         await refreshRooms();
@@ -265,10 +269,10 @@ export function AdminDashboard({ roomId }: { roomId?: string }) {
       <header className="admin-header">
         <div>
           <p className="eyebrow">{ru.lobby.birthday}</p>
-          <h1>{roomId ? ru.admin.roomDetails : ru.admin.title}</h1>
+          <h1>{publicId ? ru.admin.roomDetails : ru.admin.title}</h1>
         </div>
         <div className="admin-header-actions">
-          {roomId && (
+          {publicId && (
             <Link className="admin-back-link" href="/admin">
               {ru.admin.allRooms}
             </Link>
@@ -288,7 +292,7 @@ export function AdminDashboard({ roomId }: { roomId?: string }) {
           {error}
         </p>
       )}
-      {!roomId ? (
+      {!publicId ? (
         rooms.length === 0 ? (
           <section className="admin-card admin-empty-card">
             <Sparkles size={25} />
@@ -308,9 +312,9 @@ export function AdminDashboard({ roomId }: { roomId?: string }) {
                         : ru.admin.roomLobby}
                   </p>
                   <h2>{ru.admin.createdAt(new Date(item.created_at).toLocaleString('ru-RU'))}</h2>
-                  <p>{item.id}</p>
+                  <p>{item.public_id}</p>
                 </div>
-                <Link className="lobby-primary-button" href={`/admin/room/${item.id}`}>
+                <Link className="lobby-primary-button" href={`/admin/${item.public_id}`}>
                   {ru.admin.openRoom}
                 </Link>
               </article>

@@ -1,15 +1,15 @@
 import { createAdminSupabaseClient } from '@/src/server/supabase/server';
 import { isAdminSessionValid } from '@/src/server/lobby/admin-auth';
 import { addHelperIdentities } from '@/src/server/lobby/helpers';
-import { isUuid, jsonError } from '@/src/server/lobby/http';
+import { isPublicRoomId, jsonError } from '@/src/server/lobby/http';
 import { getAdminQuestHints } from '@/src/server/quests/admin-hints';
 import { countBeansForQuests, getTotalBeanReward, serverQuests } from '@/src/server/quests/catalog';
 import { adminMessages } from '@/src/server/lobby/admin-messages';
 
 export async function GET(request: Request) {
-  const sessionId = new URL(request.url).searchParams.get('sessionId');
-  if (!sessionId || !isUuid(sessionId)) {
-    return jsonError('A valid sessionId query parameter is required.', 400);
+  const publicId = new URL(request.url).searchParams.get('publicId');
+  if (!publicId || !isPublicRoomId(publicId)) {
+    return jsonError('A valid publicId query parameter is required.', 400);
   }
 
   try {
@@ -23,9 +23,11 @@ export async function GET(request: Request) {
     const admin = createAdminSupabaseClient();
     const { data: session, error } = await admin
       .from('game_sessions')
-      .select('id, phase, created_at, started_at, finished_at, coffee_brewed_at, ending_seen_at')
+      .select(
+        'id, public_id, phase, created_at, started_at, finished_at, coffee_brewed_at, ending_seen_at',
+      )
       .eq('is_test', false)
-      .eq('id', sessionId)
+      .eq('public_id', publicId)
       .maybeSingle();
 
     if (error) throw error;
@@ -112,6 +114,7 @@ export async function GET(request: Request) {
 
     const room = {
       id: session.id,
+      public_id: session.public_id,
       phase: session.phase,
       created_at: session.created_at,
       started_at: session.started_at,

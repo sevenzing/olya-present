@@ -7,7 +7,7 @@ import type { Guest, JoinedAgent, LobbySession, QuestAssignment } from './types'
 import { FinishedRoom } from './FinishedRoom';
 import { AgentPhone } from './AgentPhone';
 
-type LobbyJoinProps = { sessionId: string };
+type LobbyJoinProps = { publicId: string };
 type JoinResult = {
   session: LobbySession;
   participant: JoinedAgent;
@@ -15,9 +15,9 @@ type JoinResult = {
   assignments?: QuestAssignment[];
 };
 
-const storageKey = (sessionId: string) => `olya-agent:${sessionId}`;
+const storageKey = (publicId: string) => `olya-agent:${publicId}`;
 
-export function LobbyJoin({ sessionId }: LobbyJoinProps) {
+export function LobbyJoin({ publicId }: LobbyJoinProps) {
   const [name, setName] = useState('');
   const [agent, setAgent] = useState<JoinedAgent | null>(null);
   const [session, setSession] = useState<LobbySession | null>(null);
@@ -28,7 +28,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
   const [error, setError] = useState('');
 
   const readSnapshot = useCallback(async () => {
-    const response = await fetch(`/api/lobby/${sessionId}`, { cache: 'no-store' });
+    const response = await fetch(`/api/lobby/${publicId}`, { cache: 'no-store' });
     const body = (await response.json()) as Partial<JoinResult> & { error?: string };
     if (!response.ok) throw new Error(body.error || ru.lobby.updateRoomError);
     if (body.session) setSession(body.session);
@@ -36,7 +36,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
     if (body.guests) setGuests(body.guests);
     if (Array.isArray(body.assignments)) setAssignments(body.assignments);
     return body;
-  }, [sessionId]);
+  }, [publicId]);
 
   const joinLobby = useCallback(
     async (displayName: string) => {
@@ -50,7 +50,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
       const response = await fetch('/api/lobby/join', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ sessionId, displayName }),
+        body: JSON.stringify({ publicId, displayName }),
       });
       const body = (await response.json()) as Partial<JoinResult> & { error?: string };
       if (!response.ok) throw new Error(body.error || ru.lobby.joinError);
@@ -64,13 +64,13 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
       setGuests(result.guests);
       if (Array.isArray(result.assignments)) setAssignments(result.assignments);
       setName(result.participant.display_name);
-      window.localStorage.setItem(storageKey(sessionId), result.participant.display_name);
+      window.localStorage.setItem(storageKey(publicId), result.participant.display_name);
     },
-    [sessionId],
+    [publicId],
   );
 
   useEffect(() => {
-    const savedName = window.localStorage.getItem(storageKey(sessionId));
+    const savedName = window.localStorage.getItem(storageKey(publicId));
     if (savedName) setName(savedName);
     setReady(true);
     if (savedName) {
@@ -90,7 +90,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
         setError(snapshotError instanceof Error ? snapshotError.message : ru.lobby.roomNotFound);
       });
     }
-  }, [joinLobby, readSnapshot, sessionId]);
+  }, [joinLobby, readSnapshot, publicId]);
 
   useEffect(() => {
     if (!agent || !session || session.phase === 'finished') return;
@@ -130,13 +130,13 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
       const response = await fetch('/api/lobby/leave', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ sessionId }),
+        body: JSON.stringify({ sessionId: session?.id }),
       });
       const body = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(body.error || ru.lobby.updateRoomError);
 
       await getSupabaseBrowserClient().auth.signOut();
-      window.localStorage.removeItem(storageKey(sessionId));
+      window.localStorage.removeItem(storageKey(publicId));
       setAgent(null);
       setAssignments(null);
       setName('');
@@ -171,7 +171,7 @@ export function LobbyJoin({ sessionId }: LobbyJoinProps) {
             session?.phase !== 'started' ? 'lobby' : session.intro_complete ? 'started' : 'opening'
           }
           guestCount={guests.length}
-          sessionId={session?.phase === 'started' ? sessionId : undefined}
+          sessionId={session?.phase === 'started' ? session.id : undefined}
           onExit={session?.phase === 'lobby' && !isBusy ? () => void leaveLobby() : undefined}
         />
       </main>

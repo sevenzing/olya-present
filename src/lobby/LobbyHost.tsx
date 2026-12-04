@@ -32,7 +32,7 @@ async function ensureUser() {
   if (error || !anonymous.user) throw new Error(ru.lobby.sessionSetupError);
 }
 
-export function LobbyHost() {
+export function LobbyHost({ publicId }: { publicId?: string }) {
   const [lobby, setLobby] = useState<PublicLobbySnapshot>(emptyLobby);
   const [isChecking, setChecking] = useState(true);
   const [isBusy, setBusy] = useState(false);
@@ -40,15 +40,24 @@ export function LobbyHost() {
   const [origin, setOrigin] = useState('');
   const [isConfigured, setConfigured] = useState(true);
   const [isLinkCopied, setLinkCopied] = useState(false);
+  const [rooms, setRooms] = useState<LobbySession[]>([]);
 
   const refreshLobby = useCallback(async () => {
     await ensureUser();
-    const response = await fetch('/api/lobby', { cache: 'no-store' });
+    const response = await fetch(publicId ? `/api/lobby/${publicId}?host=1` : '/api/lobby', {
+      cache: 'no-store',
+    });
+    if (!publicId) {
+      const body = (await response.json()) as { rooms?: LobbySession[]; error?: string };
+      if (!response.ok) throw new Error(body.error || ru.lobby.genericActionError);
+      setRooms(body.rooms ?? []);
+      return;
+    }
     const nextLobby = await readResponse(response);
     setLobby((current) =>
       current.session?.phase === 'finished' && !nextLobby.session ? current : nextLobby,
     );
-  }, []);
+  }, [publicId]);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -65,6 +74,10 @@ export function LobbyHost() {
   }, [refreshLobby]);
 
   useEffect(() => {
+    if (!publicId) {
+      const refreshInterval = window.setInterval(() => void refreshLobby(), 5000);
+      return () => window.clearInterval(refreshInterval);
+    }
     if (!lobby.session || !lobby.isOwner || lobby.session.phase === 'finished') return;
 
     const supabase = getSupabaseBrowserClient();
@@ -78,7 +91,7 @@ export function LobbyHost() {
       window.clearInterval(refreshInterval);
       void supabase.removeChannel(channel);
     };
-  }, [lobby.isOwner, lobby.session, refreshLobby]);
+  }, [lobby.isOwner, lobby.session, publicId, refreshLobby]);
 
   const createLobby = async () => {
     setBusy(true);
@@ -89,7 +102,9 @@ export function LobbyHost() {
       const nextLobby = await readResponse(
         await fetch('/api/lobby', { method: 'POST', cache: 'no-store' }),
       );
-      setLobby(nextLobby);
+      if (nextLobby.session?.public_id) {
+        window.location.assign(`/play/${nextLobby.session.public_id}`);
+      }
     } catch (createError) {
       setError(createError instanceof Error ? createError.message : ru.lobby.createError);
     } finally {
@@ -135,11 +150,11 @@ export function LobbyHost() {
     window.setTimeout(() => setLinkCopied(false), 1600);
   };
 
-  if (lobby.session?.phase === 'started' && lobby.isOwner) {
+  if (publicId && lobby.session?.phase === 'started' && lobby.isOwner) {
     return <PrototypeGame onEndGame={finishGame} liveSessionId={lobby.session.id} />;
   }
 
-  if (lobby.session?.phase === 'finished' && lobby.isOwner) {
+  if (publicId && lobby.session?.phase === 'finished' && lobby.isOwner) {
     return (
       <FinishedRoom isHost isBusy={isBusy} error={error} onCreateRoom={() => void createLobby()} />
     );
@@ -168,7 +183,7 @@ export function LobbyHost() {
     );
   }
 
-  if (!lobby.session || lobby.session.phase === 'finished') {
+  if (!publicId) {
     return (
       <main className="lobby-screen">
         <section className="lobby-card host-entry-card">
@@ -177,6 +192,18 @@ export function LobbyHost() {
           </div>
           <p className="eyebrow">{ru.lobby.birthday}</p>
           <h1>{ru.lobby.createTitle}</h1>
+          {rooms.length > 0 && (
+            <div className="lobby-guest-list" aria-label="Активные комнаты">
+              {rooms.map((room) => (
+                <a className="lobby-guest-row" key={room.id} href={`/play/${room.public_id}`}>
+                  <span>
+                    {ru.admin.createdAt(new Date(room.created_at).toLocaleString('ru-RU'))}
+                  </span>
+                  <span>{room.public_id}</span>
+                </a>
+              ))}
+            </div>
+          )}
           {error && (
             <p className="lobby-error" role="alert">
               {error}
@@ -190,7 +217,15 @@ export function LobbyHost() {
     );
   }
 
-  const joinUrl = `${origin}/join/${lobby.session.id}`;
+  if (!lobby.session || lobby.session.phase === 'finished') {
+    return (
+      <main className="lobby-screen">
+        <div className="lobby-loading">{ru.lobby.roomNotFound}</div>
+      </main>
+    );
+  }
+
+  const joinUrl = `${origin}/join/${lobby.session.public_id}`;
 
   return (
     <main className="lobby-screen lobby-screen-room">

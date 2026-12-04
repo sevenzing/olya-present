@@ -14,7 +14,7 @@ export async function GET() {
     const admin = createAdminSupabaseClient();
     const { data: rooms, error } = await admin
       .from('game_sessions')
-      .select('id, phase, created_at, started_at, finished_at')
+      .select('id, public_id, phase, created_at, started_at, finished_at')
       .eq('is_test', false)
       .order('created_at', { ascending: false });
 
