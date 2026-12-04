@@ -227,7 +227,7 @@ export function ToasterPuzzle({
               >
                 <button
                   type="button"
-                  className={styles.photoButton}
+                  className={`${styles.photoButton} ${previewIndex === photo.index ? styles.photoButtonPreview : ''}`}
                   aria-label={labels.photo(photo.index)}
                   aria-pressed={selectedPhoto === photo.index}
                   disabled={interactionDisabled}

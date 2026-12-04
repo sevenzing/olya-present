@@ -64,6 +64,10 @@
   box-shadow: 0 0 0 2px #b77d4d33;
 }
 
+.photoButtonPreview {
+  z-index: 3;
+}
+
 .thumbnail {
   width: 40px;
   aspect-ratio: 1;
