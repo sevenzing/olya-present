@@ -151,6 +151,46 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   await expect(helperPhone.getByTestId('helper-instruction-title')).not.toBeEmpty();
   await expect(helperPhone.getByTestId('helper-instruction-body')).not.toBeEmpty();
 
+  const toasterQuest = gameState.quests.find((quest) => quest.id === 'toaster-time-machine');
+  if (!toasterQuest) throw new Error('The toaster quest is missing from the test room.');
+  const toasterHelperIndex = room.guests.findIndex((helper) =>
+    room.assignmentsByParticipant[helper.id]?.includes(toasterQuest.id),
+  );
+  expect(toasterHelperIndex).toBeGreaterThanOrEqual(0);
+  const toasterHelper = page.locator('.mock-phone').nth(toasterHelperIndex);
+  await toasterHelper.getByTestId('helper-code-input').fill(toasterQuest.showCode);
+  await toasterHelper.getByTestId('helper-code-submit').click();
+  const helperMapping = toasterHelper.getByTestId('toaster-helper-mapping');
+  await expect(helperMapping).toBeVisible();
+
+  const toasterStateResponse = await page.request.get(`/api/game/${room.session.id}/toaster`);
+  expect(toasterStateResponse.ok()).toBe(true);
+  const toasterState = (await toasterStateResponse.json()) as {
+    photos: { index: number; src: string }[];
+    terminals: string[];
+    connections: Record<string, string>;
+    helperMapping?: unknown;
+    correctConnections?: unknown;
+  };
+  expect(toasterState.photos.map(({ index }) => index)).toEqual(
+    Array.from({ length: toasterState.photos.length }, (_, index) => index),
+  );
+  expect(toasterState.terminals).toHaveLength(toasterState.photos.length);
+  expect(toasterState).not.toHaveProperty('helperMapping');
+  expect(toasterState).not.toHaveProperty('correctConnections');
+
+  const savedToasterState = await page.request.post(`/api/game/${room.session.id}/toaster`, {
+    data: { action: 'save', connections: { 0: toasterState.terminals[0] } },
+  });
+  expect(await savedToasterState.json()).toMatchObject({
+    status: 'saved',
+    connections: { 0: toasterState.terminals[0] },
+  });
+  const restoredToasterState = await page.request.get(`/api/game/${room.session.id}/toaster`);
+  expect(await restoredToasterState.json()).toMatchObject({
+    connections: { 0: toasterState.terminals[0] },
+  });
+
   const completion = await page.evaluate(async (sessionId) => {
     const response = await fetch(`/api/game/${sessionId}/answer`, {
       method: 'POST',
@@ -191,6 +231,34 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   });
   expect(blockedBrew.status()).toBe(409);
   expect(await blockedBrew.json()).toMatchObject({ beanCount: laptopQuest.reward + maze.reward });
+
+  const chickenQuest = gameState.quests.find((quest) => quest.id === 'chicken-betrayal');
+  if (!chickenQuest) throw new Error('The chicken quest is missing from the test room.');
+  const chickenHelperIndex = room.guests.findIndex((helper) =>
+    room.assignmentsByParticipant[helper.id]?.includes(chickenQuest.id),
+  );
+  expect(chickenHelperIndex).toBeGreaterThanOrEqual(0);
+  const chickenHelper = page.locator('.mock-phone').nth(chickenHelperIndex);
+  await chickenHelper.getByTestId('helper-code-input').fill(chickenQuest.showCode);
+  await chickenHelper.getByTestId('helper-code-submit').click();
+  await expect(chickenHelper.getByTestId('helper-instruction')).toBeVisible();
+
+  const chickenCompletion = await page.request.post(`/api/game/${room.session.id}/answer`, {
+    data: { questId: chickenQuest.id, answer: 'aks-1050' },
+  });
+  expect(await chickenCompletion.json()).toMatchObject({
+    status: 'completed',
+    newlyCompleted: true,
+    beanCount: laptopQuest.reward + maze.reward + chickenQuest.reward,
+  });
+  const repeatedChickenCompletion = await page.request.post(`/api/game/${room.session.id}/answer`, {
+    data: { questId: chickenQuest.id, answer: '1050' },
+  });
+  expect(await repeatedChickenCompletion.json()).toMatchObject({
+    status: 'completed',
+    newlyCompleted: false,
+    beanCount: laptopQuest.reward + maze.reward + chickenQuest.reward,
+  });
 
   const admin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

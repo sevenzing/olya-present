@@ -109,7 +109,7 @@ export const objects: InteractiveObject[] = [
     id: 'chicken',
     label: ru.objects.chicken,
     names: ['chicken'],
-    action: 'inspect',
+    action: 'quest',
     dialogue: ru.objects.chickenDescription,
   },
   {
@@ -123,7 +123,7 @@ export const objects: InteractiveObject[] = [
     id: 'toaster',
     label: ru.objects.toaster,
     names: ['toaster'],
-    action: 'inspect',
+    action: 'quest',
     dialogue: ru.objects.toasterDescription,
   },
   {

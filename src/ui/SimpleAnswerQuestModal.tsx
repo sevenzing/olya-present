@@ -1,28 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { X } from 'lucide-react';
 import { ru } from '../config/locale';
+import { QuestModal } from './QuestModal';
+import type { LiveGameSnapshot, LiveQuest } from './quest-types';
 
-export type LiveQuest = {
-  id: string;
-  objectId: string;
-  title: string;
-  answerType: string;
-  reward: number;
-  showCode: string;
-  completed: boolean;
-  answerLockSeconds: number;
-  helpers: { helper_slug: string; helper_emoji: string }[];
-};
-
-type LiveGameSnapshot = {
-  quests: LiveQuest[];
-  beanCount: number;
-  beanTotal: number;
-};
-
-type LiveQuestDialogProps = {
+type SimpleAnswerQuestModalProps = {
   sessionId: string;
   quest: LiveQuest;
   onClose: () => void;
@@ -30,13 +13,13 @@ type LiveQuestDialogProps = {
   onReward: (amount: number, source: DOMRect) => Promise<void>;
 };
 
-export function LiveQuestDialog({
+export function SimpleAnswerQuestModal({
   sessionId,
   quest,
   onClose,
   onRefresh,
   onReward,
-}: LiveQuestDialogProps) {
+}: SimpleAnswerQuestModalProps) {
   const [answer, setAnswer] = useState('');
   const [message, setMessage] = useState('');
   const [lockedUntil, setLockedUntil] = useState(0);
@@ -123,62 +106,63 @@ export function LiveQuestDialog({
     }
   };
 
-  return (
-    <div
-      className="scrim"
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
-    >
-      <section className="quest-card live-quest-card" aria-label={quest.title}>
-        <button className="close" onClick={onClose} aria-label={ru.quest.close}>
-          <X />
-        </button>
-        <div className="quest-eyebrow">{ru.quest.defaultEyebrow}</div>
-        <div className="quest-art">💻</div>
-        <h1>{quest.title}</h1>
-        <p>{ru.gameplay.questInstructions}</p>
-        <div className="live-quest-helpers">
-          <span>{ru.gameplay.taskFor}</span>
-          <div>
-            {quest.helpers.map((helper) => (
-              <span key={helper.helper_slug} role="img" aria-label={helper.helper_slug}>
-                {helper.helper_emoji}
-              </span>
-            ))}
-          </div>
+  const content = (
+    <>
+      <div className="quest-eyebrow">{ru.quest.defaultEyebrow}</div>
+      <div className="quest-art">{quest.id === 'chicken-betrayal' ? '🐔' : '💻'}</div>
+      <h1>{quest.title}</h1>
+      <p>{ru.gameplay.questInstructions}</p>
+      <div className="live-quest-helpers">
+        <span>{ru.gameplay.taskFor}</span>
+        <div>
+          {quest.helpers.map((helper) => (
+            <span key={helper.helper_slug} role="img" aria-label={helper.helper_slug}>
+              {helper.helper_emoji}
+            </span>
+          ))}
         </div>
-        <div className="live-quest-code">
-          <span>{ru.gameplay.taskCode}</span>
-          <strong>{quest.showCode}</strong>
-        </div>
-        <form className="live-quest-answer" onSubmit={submit}>
-          <p className="live-quest-reward">{ru.quest.reward(quest.reward)}</p>
-          <p className="live-quest-answer-type">{quest.answerType}</p>
-          <label>
-            {ru.gameplay.answerPrompt}
-            <input
-              data-testid="live-quest-answer-input"
-              value={answer}
-              onChange={(event) => setAnswer(event.target.value)}
-              placeholder={ru.gameplay.answerPlaceholder}
-              disabled={quest.completed || secondsLeft > 0 || isSubmitting || isCheckingLock}
-              inputMode="numeric"
-            />
-          </label>
-          <button
-            data-testid="live-quest-answer-submit"
-            className="lobby-primary-button"
+      </div>
+      <div className="live-quest-code">
+        <span>{ru.gameplay.taskCode}</span>
+        <strong>{quest.showCode}</strong>
+      </div>
+      <form className="live-quest-answer" onSubmit={submit}>
+        <p className="live-quest-reward">{ru.quest.reward(quest.reward)}</p>
+        <p className="live-quest-answer-type">{quest.answerType}</p>
+        <label>
+          {ru.gameplay.answerPrompt}
+          <input
+            data-testid="live-quest-answer-input"
+            value={answer}
+            onChange={(event) => setAnswer(event.target.value)}
+            placeholder={ru.gameplay.answerPlaceholder}
             disabled={quest.completed || secondsLeft > 0 || isSubmitting || isCheckingLock}
-          >
-            {secondsLeft > 0
-              ? ru.gameplay.searchBlocked(secondsLeft)
-              : isSubmitting || isCheckingLock
-                ? ru.gameplay.checkingAnswer
-                : ru.gameplay.submitAnswer}
-          </button>
-        </form>
-        {quest.completed && <p role="status">{ru.gameplay.questCompleted}</p>}
-        {message && <p role="status">{message}</p>}
-      </section>
-    </div>
+            inputMode="numeric"
+          />
+        </label>
+        <button
+          data-testid="live-quest-answer-submit"
+          className="lobby-primary-button"
+          disabled={quest.completed || secondsLeft > 0 || isSubmitting || isCheckingLock}
+        >
+          {secondsLeft > 0
+            ? ru.gameplay.searchBlocked(secondsLeft)
+            : isSubmitting || isCheckingLock
+              ? ru.gameplay.checkingAnswer
+              : ru.gameplay.submitAnswer}
+        </button>
+      </form>
+      {quest.completed && <p role="status">{ru.gameplay.questCompleted}</p>}
+      {message && <p role="status">{message}</p>}
+    </>
+  );
+
+  return (
+    <QuestModal
+      title={quest.title}
+      content={content}
+      className="live-quest-card"
+      onClose={onClose}
+    />
   );
 }

@@ -44,7 +44,7 @@ Quest answer inputs should be abstract: the player should not be able to infer t
 
 Use two code families: `show-####` opens a task for an assigned helper, and `aks-####` is a code-format answer. Their four-digit values are randomly selected in advance and then predefined in configuration. Keep answers and opening codes out of browser-delivered bundles when the multiplayer backend is introduced. Guests enter their own names; the game assigns each a free emoji identity from the pool. In an answer field expecting an `aks-####` value, lowercase the input and prepend `aks-` when the player enters exactly four digits. Keep all player-facing copy in `src/config/locale.ts` so the owner can edit text in one place.
 
-Quest themes include personal memory questions, looking for or counting something in the apartment, and tasks that involve a friend. The current 11 task ideas are listed in `docs/quests/quest-inventory.md`. Two additional quests are planned in `docs/plans/first-multiplayer-stage.md`: a cooperative toaster wire puzzle and a physical code hidden in a LEGO chicken.
+Quest themes include personal memory questions, looking for or counting something in the apartment, and tasks that involve a friend. The original 11 task ideas are listed in `docs/quests/quest-inventory.md`. Two more quests are implemented: a cooperative toaster wire puzzle and a physical code hidden in a LEGO chicken.
 
 ## Cooperative puzzle example: hidden-wall maze
 
@@ -56,13 +56,13 @@ The maze is divided into 9 numbered/viewable parts. Assign parts in guest join o
 
 ## Progression and ending
 
-Coffee beans are the visible collectible. Each quest has a configured integer reward, and the required total is the sum of rewards in the quest set. The current 11 quests each award one bean, for 11 beans total. The coffee machine is the final interaction and stays unavailable until the required beans are collected. Brewing coffee is the final game action and should lead into the ending and the real gift.
+Coffee beans are the visible collectible. Each quest has a configured integer reward, and the required total is the sum of rewards in the quest set. The current 13 quests each award one bean, for 13 beans total. The coffee machine is the final interaction and stays unavailable until the required beans are collected. Brewing coffee is the final game action and should lead into the ending and the real gift.
 
-Quests can be completed in any order. There are currently 11 planned quest rewards; each awards one coffee bean. Once all 11 beans are collected, the coffee machine becomes available and tells Olya where to find the real present. The coffee machine is an additional interactive object, not a twelfth quest.
+Quests can be completed in any order. There are currently 13 quest rewards; each awards one coffee bean. Once all 13 beans are collected, the coffee machine becomes available and tells Olya where to find the real present. The coffee machine is an additional interactive object, not a quest.
 
 ## Scale and attendance
 
-The current plan is 11 quests, a target of 7 guests, and a maximum of 9. The roster is known at game start because guests register before Olya starts. Each of the 10 standard quests is assigned to one helper, with the assignments balanced across the roster. The maze quest is assigned to every registered helper. With 7 guests, three helpers receive two standard quests and the other four receive one; with 9 guests, one helper receives two and the other eight receive one.
+The current set is 13 quests, a target of 7 guests, and a maximum of 9. The roster is known at game start because guests register before Olya starts. Each of the 12 standard quests is assigned to one helper, with the assignments balanced across the roster. The maze quest is assigned to every registered helper. With 7 guests, five helpers receive two standard quests and the other two receive one; with 9 guests, three helpers receive two and the other six receive one.
 
 The quest inventory may grow later through configuration. The initial agent-code pool may contain reserve codes, but the session admits no more than 9 guests.
 
@@ -86,18 +86,17 @@ The quest inventory may grow later through configuration. The initial agent-code
 - Keep quest instructions on the assigned agent's device and never show the task text to Olya.
 - Keep task text private to the assigned agent; automatically validate submitted answers without a host answer-review queue.
 - Use configured four-digit codes with distinct prefixes: `agent-` for agent identity, `show-` to open a task, and `aks-` as a possible answer format.
-- Let quests run in any order and reveal the real gift location at the coffee machine after all configured quest rewards are collected (currently 11 beans total).
+- Let quests run in any order and reveal the real gift location at the coffee machine after all configured quest rewards are collected (currently 13 beans total).
 - Assign each standard quest to one helper; assign the shared maze quest to all registered helpers.
 - Use Vercel Hobby + Supabase Free as the initial hosting choice; keep `ferry` out of the deployment path unless the owner later decides to self-host.
 - Give the host phone-based live controls for quest progress and locks, hints and custom dialogue, and replaying opening or ending scenes; keep answers automatically validated.
 - Use the character dialogue presentation for Olya's inspect monologues on movable objects.
-- Add the planned toaster wire puzzle and LEGO chicken code quest after the current 11-quest set; owner-supplied photos, years, mappings, and physical code remain prerequisites.
+- Include a toaster wire puzzle and LEGO chicken code quest after the original 11-quest set. The photos and chicken code are supplied; the letter-to-year mapping remains editable in server configuration.
 
 ## Provisional details
 
 - The villain introduction and exact joke/dialogue.
-- Owner-provided toaster photos, years, and the correct letter/year mapping for the wire puzzle.
-- The physical `aks-####` code and a named `chicken` object in the Blender scene.
+- Owner may revise the toaster photo/year list and shuffled letter-to-year mapping in server configuration.
 
 ## Open questions
 

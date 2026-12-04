@@ -11,6 +11,7 @@ import { MAZE_QUEST_ID } from '@/src/game/quest-assignment';
 import { getHelperMaze, getMazeZones } from '@/src/server/maze/rules';
 import { ru } from '@/src/config/locale';
 import { isTestModeAvailable } from '@/src/server/lobby/test-mode';
+import { getToasterPuzzleConfig } from '@/src/server/quests/toaster-puzzle';
 
 async function findAgentParticipant(
   admin: ReturnType<typeof createAdminSupabaseClient>,
@@ -181,6 +182,9 @@ export async function POST(request: Request, context: { params: Promise<{ sessio
       instruction: quest.instruction,
       completed: Boolean(completion),
       maze,
+      ...(quest.id === 'toaster-time-machine'
+        ? { toasterMapping: getToasterPuzzleConfig().helperMapping }
+        : {}),
     });
   } catch {
     return jsonError(ru.lobby.updateRoomError, 503);

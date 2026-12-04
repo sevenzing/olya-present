@@ -379,6 +379,15 @@ body {
   text-align: center;
   animation: pop 0.22s ease-out;
 }
+.live-quest-card--toaster {
+  width: min(96vw, 860px);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+}
+.mock-player-pane .live-quest-card--toaster {
+  width: min(96%, 860px);
+  max-height: calc(100% - 40px);
+}
 .end-game-button {
   margin-top: 10px;
 }
@@ -1459,6 +1468,27 @@ body {
 .helper-instruction em {
   font-style: italic;
   white-space: pre-line;
+}
+
+.helper-toaster-mapping {
+  padding-top: 8px;
+  border-top: 1px solid #e7d9c9;
+}
+
+.helper-toaster-mapping ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.helper-toaster-mapping li {
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: #fffaf4;
+  text-align: center;
 }
 
 .agent-opening-note {

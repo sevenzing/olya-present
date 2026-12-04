@@ -32,6 +32,12 @@ type MazeProgress = {
   revision: number;
 };
 
+type ToasterPuzzleProgress = {
+  session_id: string;
+  connections: Json;
+  updated_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -79,6 +85,16 @@ export type Database = {
         Row: MazeProgress;
         Insert: MazeProgress;
         Update: Partial<MazeProgress>;
+        Relationships: [];
+      };
+      toaster_puzzle_progress: {
+        Row: ToasterPuzzleProgress;
+        Insert: {
+          session_id: string;
+          connections?: Json;
+          updated_at?: string;
+        };
+        Update: { connections?: Json; updated_at?: string };
         Relationships: [];
       };
       quest_assignments: {

@@ -8,8 +8,10 @@ import { DialogueScene, GameComplete, ObjectDialogueScene } from './ui/DialogueS
 import { EndGameDialog } from './ui/EndGameDialog';
 import { GameHud, type InteractionChoice } from './ui/GameHud';
 import { SettingsDialog } from './ui/SettingsDialog';
-import { LiveQuestDialog, type LiveQuest } from './ui/LiveQuestDialog';
-import { MazeQuestDialog } from './ui/MazeQuestDialog';
+import { MazeQuestModal } from './ui/MazeQuestModal';
+import { SimpleAnswerQuestModal } from './ui/SimpleAnswerQuestModal';
+import { ToasterQuestModal } from './ui/ToasterQuestModal';
+import type { LiveQuest } from './ui/quest-types';
 import { MAZE_QUEST_ID } from './game/quest-assignment';
 import { BeanRewardFlight, type BeanFlight } from './ui/BeanRewardFlight';
 import {
@@ -460,7 +462,12 @@ export default function App({
     selectedObject,
   ]);
 
-  const QuestDialog = activeLiveQuest?.id === MAZE_QUEST_ID ? MazeQuestDialog : LiveQuestDialog;
+  const QuestModalComponent =
+    activeLiveQuest?.id === MAZE_QUEST_ID
+      ? MazeQuestModal
+      : activeLiveQuest?.id === 'toaster-time-machine'
+        ? ToasterQuestModal
+        : SimpleAnswerQuestModal;
 
   return (
     <main
@@ -497,7 +504,7 @@ export default function App({
       )}
 
       {gamePhase === 'playing' && activeLiveQuest && (
-        <QuestDialog
+        <QuestModalComponent
           key={activeLiveQuest.id}
           sessionId={liveSessionId}
           quest={activeLiveQuest}

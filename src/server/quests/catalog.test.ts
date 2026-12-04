@@ -26,4 +26,18 @@ describe('server quest catalog', () => {
       expect(quest.instruction.trim().length).toBeGreaterThan(0);
     }
   });
+
+  it('configures the chicken physical code as a standard assigned quest', () => {
+    const quest = serverQuests.find((item) => item.id === 'chicken-betrayal');
+    const chicken = objects.find((object) => object.id === 'chicken');
+
+    expect(quest).toBeDefined();
+    expect(quest?.objectId).toBe('chicken');
+    expect(quest?.showCode).toMatch(/^show-\d{4}$/);
+    expect(quest?.accepts('1050')).toBe(true);
+    expect(quest?.accepts('aks-1050')).toBe(true);
+    expect(quest?.accepts('aks-1051')).toBe(false);
+    expect(chicken?.action).toBe('quest');
+    expect(chicken?.dialogue).toBeDefined();
+  });
 });

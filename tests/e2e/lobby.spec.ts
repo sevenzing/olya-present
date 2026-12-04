@@ -163,7 +163,7 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
       });
       return (await response.json()) as { status: string; seconds: number };
     }, sessionId);
-    expect(wrongAnswer).toEqual({ status: 'incorrect', seconds: 150 });
+    expect(wrongAnswer).toEqual({ status: 'incorrect', seconds: 180 });
     const lockedAnswer = await tv.evaluate(async (id) => {
       const response = await fetch(`/api/game/${id}/answer`, {
         method: 'POST',
