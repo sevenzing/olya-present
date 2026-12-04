@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import styles from './ToasterPuzzle.module.css';
 import { connectPhotoToTerminal, type ToasterConnections } from './toasterPuzzleModel';
 
@@ -34,9 +34,8 @@ export type ToasterPuzzleProps = {
 
 const wireColors = ['#c66d57', '#4f8a74', '#587ea0', '#c39a3e', '#986a9e', '#4f9aa1'];
 
-function rowCenter(index: number, count: number) {
-  return ((index + 0.5) / count) * 1000;
-}
+type WirePoint = { x: number; y: number };
+type WireAnchors = { source: WirePoint; terminal?: WirePoint };
 
 export function ToasterPuzzle({
   photos,
@@ -56,12 +55,59 @@ export function ToasterPuzzle({
   const [dragPoint, setDragPoint] = useState<{ x: number; y: number } | null>(null);
   const [activeDrag, setActiveDrag] = useState<number | null>(null);
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+  const [wireAnchors, setWireAnchors] = useState<Record<number, WireAnchors>>({});
+  const pointerStart = useRef<{ x: number; y: number } | null>(null);
+  const pointerMoved = useRef(false);
 
   const interactionDisabled = checking || completed || lockSeconds > 0;
   const canShowPreview = canPreview && !message;
   const count = Math.max(photos.length, terminals.length);
   const boardStyle = { '--item-count': count } as CSSProperties;
   const canCheck = photos.every((photo) => Boolean(connections[photo.index]));
+
+  useEffect(() => {
+    const board = boardRef.current;
+    if (!board) return;
+
+    const measureAnchors = () => {
+      const bounds = board.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return;
+
+      const toBoardPoint = (element: Element): WirePoint => {
+        const rect = element.getBoundingClientRect();
+        return {
+          x: ((rect.left + rect.width / 2 - bounds.left) / bounds.width) * 100,
+          y: ((rect.top + rect.height / 2 - bounds.top) / bounds.height) * 1000,
+        };
+      };
+
+      const nextAnchors = Object.fromEntries(
+        photos.flatMap((photo) => {
+          const source = board.querySelector(`[data-wire-source="${photo.index}"]`);
+          const letter = connections[photo.index];
+          const terminal = letter ? board.querySelector(`[data-wire-terminal="${letter}"]`) : null;
+          if (!source) return [];
+
+          return [
+            [
+              photo.index,
+              {
+                source: toBoardPoint(source),
+                terminal: terminal ? toBoardPoint(terminal) : undefined,
+              },
+            ],
+          ];
+        }),
+      );
+
+      setWireAnchors(nextAnchors);
+    };
+
+    measureAnchors();
+    const observer = new ResizeObserver(measureAnchors);
+    observer.observe(board);
+    return () => observer.disconnect();
+  }, [connections, photos]);
 
   const connect = (photoIndex: number, terminal: string) => {
     if (interactionDisabled) return;
@@ -74,6 +120,10 @@ export function ToasterPuzzle({
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (activeDrag === null || !boardRef.current) return;
+    const start = pointerStart.current;
+    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) {
+      pointerMoved.current = true;
+    }
     const bounds = boardRef.current.getBoundingClientRect();
     setDragPoint({
       x: ((event.clientX - bounds.left) / bounds.width) * 100,
@@ -88,8 +138,13 @@ export function ToasterPuzzle({
       ?.closest<HTMLElement>('[data-wire-terminal]');
     const terminal = target?.dataset.wireTerminal;
     if (terminal) connect(activeDrag, terminal);
+    else if (pointerMoved.current && connections[activeDrag]) {
+      onConnectionsChange(connectPhotoToTerminal(connections, activeDrag, null));
+    }
     setActiveDrag(null);
     setDragPoint(null);
+    pointerStart.current = null;
+    pointerMoved.current = false;
     event.preventDefault();
   };
 
@@ -98,6 +153,8 @@ export function ToasterPuzzle({
     event.preventDefault();
     setSelectedPhoto(photoIndex);
     setActiveDrag(photoIndex);
+    pointerStart.current = { x: event.clientX, y: event.clientY };
+    pointerMoved.current = false;
     const bounds = boardRef.current.getBoundingClientRect();
     setDragPoint({
       x: ((event.clientX - bounds.left) / bounds.width) * 100,
@@ -119,8 +176,13 @@ export function ToasterPuzzle({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={() => {
+          if (activeDrag !== null && pointerMoved.current && connections[activeDrag]) {
+            onConnectionsChange(connectPhotoToTerminal(connections, activeDrag, null));
+          }
           setActiveDrag(null);
           setDragPoint(null);
+          pointerStart.current = null;
+          pointerMoved.current = false;
         }}
         data-testid="toaster-puzzle-board"
       >
@@ -132,22 +194,21 @@ export function ToasterPuzzle({
         >
           {Object.entries(connections).map(([photoIndex, terminal]) => {
             const from = Number(photoIndex);
-            const to = terminals.indexOf(terminal);
-            if (from < 0 || from >= photos.length || to < 0) return null;
-            const startY = rowCenter(from, count);
-            const endY = rowCenter(to, count);
+            const anchors = wireAnchors[from];
+            if (from < 0 || from >= photos.length || !anchors?.terminal) return null;
+            const middleX = (anchors.source.x + anchors.terminal.x) / 2;
             return (
               <path
                 key={from}
-                d={`M 51 ${startY} C 53 ${startY}, 56 ${endY}, 58 ${endY}`}
+                d={`M ${anchors.source.x} ${anchors.source.y} C ${middleX} ${anchors.source.y}, ${middleX} ${anchors.terminal.y}, ${anchors.terminal.x} ${anchors.terminal.y}`}
                 className={styles.wire}
                 style={{ '--wire-color': wireColors[from % wireColors.length] } as CSSProperties}
               />
             );
           })}
-          {activeDrag !== null && dragPoint && (
+          {activeDrag !== null && dragPoint && wireAnchors[activeDrag] && (
             <path
-              d={`M 51 ${rowCenter(activeDrag, count)} C 53 ${rowCenter(activeDrag, count)}, 56 ${dragPoint.y}, ${dragPoint.x} ${dragPoint.y}`}
+              d={`M ${wireAnchors[activeDrag].source.x} ${wireAnchors[activeDrag].source.y} C ${(wireAnchors[activeDrag].source.x + dragPoint.x) / 2} ${wireAnchors[activeDrag].source.y}, ${(wireAnchors[activeDrag].source.x + dragPoint.x) / 2} ${dragPoint.y}, ${dragPoint.x} ${dragPoint.y}`}
               className={`${styles.wire} ${styles.wirePreview}`}
               style={
                 { '--wire-color': wireColors[activeDrag % wireColors.length] } as CSSProperties
@@ -160,7 +221,10 @@ export function ToasterPuzzle({
           {photos.map((photo) => {
             const color = wireColors[photo.index % wireColors.length];
             return (
-              <div className={styles.sourceRow} key={photo.index}>
+              <div
+                className={`${styles.sourceRow} ${previewIndex === photo.index ? styles.sourceRowPreview : ''}`}
+                key={photo.index}
+              >
                 <button
                   type="button"
                   className={styles.photoButton}
@@ -170,7 +234,6 @@ export function ToasterPuzzle({
                   onClick={() =>
                     setSelectedPhoto((current) => (current === photo.index ? null : photo.index))
                   }
-                  onPointerDown={(event) => beginDrag(event, photo.index)}
                   onPointerEnter={() => setPreviewIndex(photo.index)}
                   onPointerLeave={() => setPreviewIndex(null)}
                   onFocus={() => setPreviewIndex(photo.index)}
@@ -178,7 +241,6 @@ export function ToasterPuzzle({
                   data-testid={`toaster-photo-${photo.index}`}
                   style={{ '--wire-color': color } as CSSProperties}
                 >
-                  <span className={styles.photoNumber}>{photo.index}</span>
                   <img className={styles.thumbnail} src={photo.src} alt="" draggable={false} />
                   {canShowPreview && previewIndex === photo.index && (
                     <span className={styles.preview} aria-hidden="true">
@@ -191,6 +253,7 @@ export function ToasterPuzzle({
                   className={styles.port}
                   style={{ '--wire-color': color } as CSSProperties}
                   aria-label={labels.photo(photo.index)}
+                  data-wire-source={photo.index}
                   disabled={interactionDisabled}
                   onPointerDown={(event) => beginDrag(event, photo.index)}
                   onClick={() => setSelectedPhoto(photo.index)}
@@ -201,7 +264,7 @@ export function ToasterPuzzle({
         </div>
 
         <div className={styles.column}>
-          {terminals.map((letter, index) => {
+          {terminals.map((letter) => {
             const connectedPhoto = Object.entries(connections).find(
               ([, terminal]) => terminal === letter,
             )?.[0];

@@ -13,16 +13,16 @@ export type ToasterPuzzleConfig = {
 };
 
 const photosByYear: ToasterPhoto[] = [
+  { year: 2018, src: '/quests/toaster/5.jpg' },
   { year: 2000, src: '/quests/toaster/0.jpg' },
+  { year: 2022, src: '/quests/toaster/8.jpg' },
   { year: 2004, src: '/quests/toaster/1.jpg' },
-  { year: 2007, src: '/quests/toaster/2.jpg' },
+  { year: 2021, src: '/quests/toaster/7.jpg' },
   { year: 2009, src: '/quests/toaster/3.jpg' },
   { year: 2017, src: '/quests/toaster/4.jpg' },
-  { year: 2018, src: '/quests/toaster/5.jpg' },
-  { year: 2020, src: '/quests/toaster/6.jpg' },
-  { year: 2021, src: '/quests/toaster/7.jpg' },
-  { year: 2022, src: '/quests/toaster/8.jpg' },
   { year: 2025, src: '/quests/toaster/9.jpg' },
+  { year: 2007, src: '/quests/toaster/2.jpg' },
+  { year: 2020, src: '/quests/toaster/6.jpg' },
 ];
 
 const shuffledTerminalYears = [2021, 2007, 2025, 2004, 2017, 2000, 2022, 2009, 2020, 2018];
