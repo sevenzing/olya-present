@@ -1029,7 +1029,6 @@ body {
 .agent-entry-card h1,
 .agent-card h1,
 .lobby-message-card h1 {
-  margin: 9px 0 10px;
   color: #49382d;
   font-size: clamp(26px, 4vw, 34px);
   line-height: 1.12;
