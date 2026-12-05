@@ -15,6 +15,8 @@ import type { LiveQuest } from './ui/quest-types';
 import { MAZE_QUEST_ID } from './game/quest-assignment';
 import type { DialogueSpeech } from './config/dialogue-types';
 import { BeanRewardFlight, type BeanFlight } from './ui/BeanRewardFlight';
+import { playGameSound } from './ui/gameAudio';
+import { GameMusicPlayer } from './ui/GameMusicPlayer';
 import {
   findDoor,
   getDoorMenuState,
@@ -89,6 +91,15 @@ export default function App({
   const endingSeenRequest = useRef(false);
   const giftFocusRestored = useRef(false);
   const seenTVCommandIds = useRef(new Set<number>());
+  const questCompletionTracker = useRef<{
+    sessionId: string;
+    loaded: boolean;
+    completed: Set<string>;
+  }>({
+    sessionId: liveSessionId,
+    loaded: false,
+    completed: new Set(),
+  });
   const activeSceneCommandId = useRef<number | null>(null);
   const [dialogueReplaySignal, setDialogueReplaySignal] = useState(0);
 
@@ -143,6 +154,26 @@ export default function App({
       ending: { coffeeBrewed: boolean; endingSeen: boolean };
       commands: TVCommand[];
     };
+    const tracker = questCompletionTracker.current;
+    const completedIds = new Set(
+      snapshot.quests.filter((quest) => quest.completed).map((quest) => quest.id),
+    );
+    if (tracker.sessionId !== liveSessionId) {
+      questCompletionTracker.current = {
+        sessionId: liveSessionId,
+        loaded: true,
+        completed: completedIds,
+      };
+    } else if (tracker.loaded) {
+      const newlyCompleted = snapshot.quests.filter(
+        (quest) => quest.completed && !tracker.completed.has(quest.id),
+      );
+      newlyCompleted.forEach(() => playGameSound('quest-completed'));
+      tracker.completed = completedIds;
+    } else {
+      tracker.loaded = true;
+      tracker.completed = completedIds;
+    }
     setLiveQuests(snapshot.quests);
     setLiveBeanCount(snapshot.beanCount);
     setLiveBeanTotal(snapshot.beanTotal);
@@ -360,6 +391,10 @@ export default function App({
   }, []);
   const markSceneReady = useCallback(() => setSceneReady(true), []);
   const revealMap = useCallback(() => setMapRevealed(true), []);
+  const focusGift = useCallback(() => {
+    playGameSound('gift-reveal');
+    focusOttoman();
+  }, [focusOttoman]);
 
   useEffect(() => {
     if (!isSceneReady || !serverEnding?.endingSeen || giftFocusRestored.current) return;
@@ -578,6 +613,17 @@ export default function App({
         openedRooms={openedRooms}
       />
 
+      <GameMusicPlayer
+        className={`game-music-player-overlay${gamePhase === 'playing' ? ' game-music-player-playing' : ''}`}
+        dialogueActive={
+          gamePhase === 'opening' ||
+          gamePhase === 'ending' ||
+          activeObjectDialogue !== null ||
+          activeTVDialogue !== null
+        }
+        mode="game"
+      />
+
       {gamePhase === 'playing' && (
         <GameHud
           beanCount={displayedBeanCount}
@@ -590,7 +636,7 @@ export default function App({
           notice={notice}
           onOpenSettings={() => setSettingsOpen(true)}
           embedded={embedded}
-          hideHints={activeObjectDialogue !== null}
+          hideHints={gamePhase !== 'playing' || activeObjectDialogue !== null}
         />
       )}
 
@@ -658,7 +704,7 @@ export default function App({
           mode={gamePhase}
           isSceneReady={isSceneReady}
           onMapReveal={revealMap}
-          onFocusGift={focusOttoman}
+          onFocusGift={focusGift}
           onComplete={completeDialogue}
         />
       )}

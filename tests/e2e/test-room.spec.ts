@@ -103,7 +103,7 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   );
   await tv.getByTestId('interaction-tv-mint').click();
   const olyaPortrait = tv.locator('.dialogue-character-olya');
-  await expect(tv.locator('.dialogue-character-villain')).toHaveCount(1);
+  await expect(tv.locator('.dialogue-character-villain')).toHaveCount(0);
   await expect(olyaPortrait).toHaveAttribute('data-character-state', 'talk');
   await tv.getByTestId('object-dialogue-next').click();
   await expect(tv.getByTestId('object-dialogue-line')).not.toBeEmpty();
@@ -119,6 +119,7 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     .toBe(true);
   await tv.getByTestId('object-dialogue-next').click();
   const villainPortrait = tv.locator('.dialogue-character-villain');
+  await expect(olyaPortrait).toHaveCount(0);
   await expect(villainPortrait).toHaveAttribute('data-character-state', 'talk');
   await tv.getByTestId('object-dialogue-close').click();
   await expect(tv.getByTestId('object-dialogue')).toHaveCount(0);
