@@ -78,8 +78,16 @@ test('host music starts in the lobby, resumes the next track in game, and keeps 
     await expect
       .poll(() => gameAudio.evaluate((element: HTMLAudioElement) => element.paused))
       .toBe(false);
-    expect(musicRequests.some((url) => url.includes('01%20-%20It'))).toBe(true);
-    expect(musicRequests.length).toBeLessThanOrEqual(3);
+    const requestedTracks = [
+      ...new Set(
+        musicRequests.map((url) =>
+          decodeURIComponent(new URL(url).pathname.split('/').at(-1) ?? ''),
+        ),
+      ),
+    ].sort();
+    expect(requestedTracks).toEqual(
+      ["01 - It's the Sims.mp3", '03 - Test Card 44.mp3', '04 - Breakfast.mp3'].sort(),
+    );
   } finally {
     if (sessionId) {
       await page
