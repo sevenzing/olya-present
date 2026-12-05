@@ -614,7 +614,7 @@ export default function App({
       />
 
       <GameMusicPlayer
-        className="game-music-player-overlay"
+        className={`game-music-player-overlay${gamePhase === 'playing' ? ' game-music-player-playing' : ''}`}
         dialogueActive={
           gamePhase === 'opening' ||
           gamePhase === 'ending' ||

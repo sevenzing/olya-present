@@ -149,6 +149,9 @@ body {
   top: 22px;
   right: 24px;
 }
+.game-music-player-playing {
+  right: 90px;
+}
 .game-music-player-host-entry {
   position: fixed;
   z-index: 40;
@@ -644,6 +647,10 @@ body {
   }
   .game-music-player-track {
     display: none;
+  }
+  .game-music-player-overlay.game-music-player-playing {
+    top: 12px;
+    right: 58px;
   }
   .game-music-player-volume input {
     width: 48px;
