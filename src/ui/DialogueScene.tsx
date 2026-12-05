@@ -219,7 +219,7 @@ function DialoguePresentation({
 
   return (
     <div className="dialogue-layout">
-      {speakers.has('olya') && (
+      {speech.speaker === 'olya' && (
         <CharacterPortrait
           character="olya"
           state={speech.speaker === 'olya' ? speech.state : 'idle'}
@@ -247,7 +247,7 @@ function DialoguePresentation({
           <span aria-hidden="true">→</span>
         </button>
       </section>
-      {speakers.has('villain') && (
+      {speech.speaker === 'villain' && (
         <CharacterPortrait
           character="villain"
           state={speech.speaker === 'villain' ? speech.state : 'idle'}

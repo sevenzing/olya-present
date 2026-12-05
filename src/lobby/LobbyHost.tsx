@@ -1,13 +1,15 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Copy, QrCode, Sparkles, Users } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { getSupabaseBrowserClient } from '@/src/server/supabase/browser';
 import { ru } from '@/src/config/locale';
 import { FinishedRoom } from './FinishedRoom';
 import type { LobbySession, LobbySnapshot } from './types';
+import { GameMusicPlayer, type GameMusicControls } from '@/src/ui/GameMusicPlayer';
 
 const PrototypeGame = dynamic(() => import('../App'), {
   ssr: false,
@@ -33,6 +35,7 @@ async function ensureUser() {
 }
 
 export function LobbyHost({ publicId }: { publicId?: string }) {
+  const router = useRouter();
   const [lobby, setLobby] = useState<PublicLobbySnapshot>(emptyLobby);
   const [isChecking, setChecking] = useState(true);
   const [isBusy, setBusy] = useState(false);
@@ -41,6 +44,10 @@ export function LobbyHost({ publicId }: { publicId?: string }) {
   const [isConfigured, setConfigured] = useState(true);
   const [isLinkCopied, setLinkCopied] = useState(false);
   const [rooms, setRooms] = useState<LobbySession[]>([]);
+  const musicControls = useRef<GameMusicControls | null>(null);
+  const registerMusicControls = useCallback((controls: GameMusicControls) => {
+    musicControls.current = controls;
+  }, []);
 
   const refreshLobby = useCallback(async () => {
     await ensureUser();
@@ -94,6 +101,7 @@ export function LobbyHost({ publicId }: { publicId?: string }) {
   }, [lobby.isOwner, lobby.session, publicId, refreshLobby]);
 
   const createLobby = async () => {
+    musicControls.current?.start();
     setBusy(true);
     setError('');
 
@@ -103,7 +111,7 @@ export function LobbyHost({ publicId }: { publicId?: string }) {
         await fetch('/api/lobby', { method: 'POST', cache: 'no-store' }),
       );
       if (nextLobby.session?.public_id) {
-        window.location.assign(`/play/${nextLobby.session.public_id}`);
+        router.push(`/play/${nextLobby.session.public_id}`);
       }
     } catch (createError) {
       setError(createError instanceof Error ? createError.message : ru.lobby.createError);
@@ -125,6 +133,7 @@ export function LobbyHost({ publicId }: { publicId?: string }) {
           body: JSON.stringify({ sessionId: lobby.session.id }),
         }),
       )) as { session: LobbySession };
+      await musicControls.current?.fadeOut();
       setLobby((current) => ({ ...current, session: body.session }));
     } catch (startError) {
       setError(startError instanceof Error ? startError.message : ru.lobby.startError);
@@ -186,6 +195,12 @@ export function LobbyHost({ publicId }: { publicId?: string }) {
   if (!publicId) {
     return (
       <main className="lobby-screen">
+        <GameMusicPlayer
+          autoPlay={false}
+          className="game-music-player-host-entry"
+          mode="lobby"
+          onRegisterControls={registerMusicControls}
+        />
         <section className="lobby-card host-entry-card">
           <div className="lobby-brand-icon">
             <span>☕</span>
@@ -244,6 +259,7 @@ export function LobbyHost({ publicId }: { publicId?: string }) {
             <h1>{ru.lobby.gathering}</h1>
           </div>
         </div>
+        <GameMusicPlayer mode="lobby" onRegisterControls={registerMusicControls} />
       </header>
 
       <section className="lobby-layout">

@@ -3,6 +3,7 @@ import { MousePointer2, Settings, Sparkles } from 'lucide-react';
 import type { InteractiveObject } from '../game/quests';
 import { ru } from '../config/locale';
 import { CoffeeBeanIcon } from './CoffeeBeanIcon';
+import { playGameSound } from './gameAudio';
 
 export type InteractionChoice = {
   label: string;
@@ -128,7 +129,10 @@ export function GameHud({
                   '--choice-delay': `${index * 55}ms`,
                 } as CSSProperties
               }
-              onClick={choice.onChoose}
+              onClick={() => {
+                playGameSound('select-action');
+                choice.onChoose();
+              }}
             >
               {choice.label}
               <span>›</span>

@@ -16,6 +16,13 @@ function coffeeBeanCount(count: number) {
 }
 
 export const ru = {
+  gameMusic: {
+    play: 'Включить музыку',
+    pause: 'Пауза',
+    previous: 'Предыдущий трек',
+    next: 'Следующий трек',
+    volume: 'Громкость музыки',
+  },
   app: {
     title: 'Квест "Потерянный подарок"',
     description: 'Сможет ли Оля найти подарок?',
