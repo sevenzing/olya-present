@@ -16,6 +16,7 @@ export type InteractionChoice = {
 type GameHudProps = {
   beanCount: number;
   beanTotal: number;
+  beanGoal?: number;
   hoveredObject: InteractiveObject | null;
   selectedObject: InteractiveObject | null;
   selectedDoor: { id: string; label: string } | null;
@@ -30,6 +31,7 @@ type GameHudProps = {
 export function GameHud({
   beanCount,
   beanTotal,
+  beanGoal = beanTotal,
   hoveredObject,
   selectedObject,
   selectedDoor,
@@ -48,7 +50,7 @@ export function GameHud({
     typeof window === 'undefined' ? 0 : (gameElement?.clientHeight ?? window.innerHeight);
   const menuX = Math.max(190, Math.min(viewportWidth - 190, menuPoint.x));
   const menuY = Math.max(150, Math.min(viewportHeight - 140, menuPoint.y));
-  const progress = beanTotal ? Math.min((beanCount / beanTotal) * 100, 100) : 0;
+  const progress = beanGoal ? Math.min((beanCount / beanGoal) * 100, 100) : 0;
 
   return (
     <>
@@ -67,7 +69,7 @@ export function GameHud({
           </div>
           <div>
             <strong data-testid="coffee-bean-count">
-              {beanCount} <small>/ {beanTotal}</small>
+              {beanCount} <small>/ {beanGoal}</small>
             </strong>
             <span>{ru.game.beans}</span>
           </div>

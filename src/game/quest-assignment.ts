@@ -15,6 +15,7 @@ export const QUEST_IDS = [
 ] as const;
 
 export const MAZE_QUEST_ID = 'washing-machine-maze' satisfies QuestId;
+export const MAZE_HELPER_COUNT = 3;
 export const HELPERS_PER_STANDARD_QUEST = 1;
 
 export type QuestId = (typeof QUEST_IDS)[number];
@@ -60,7 +61,7 @@ export function createQuestAssignments(participantIds: string[], seed: number): 
   for (const quest_id of shuffleQuestIds(seed)) {
     const assignedParticipantCount =
       quest_id === MAZE_QUEST_ID
-        ? participantIds.length
+        ? Math.min(MAZE_HELPER_COUNT, participantIds.length)
         : Math.min(HELPERS_PER_STANDARD_QUEST, participantIds.length);
 
     const selectedParticipants = new Set<number>();

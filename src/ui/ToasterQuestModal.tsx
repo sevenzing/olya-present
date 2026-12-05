@@ -38,7 +38,7 @@ export function ToasterQuestModal({
       </div>
       <div className="live-quest-code">
         <span>{ru.gameplay.taskCode}</span>
-        <strong>{quest.showCode}</strong>
+        <strong>{quest.showCode.replace(/^show-/, '')}</strong>
       </div>
       <p className="live-quest-reward">{ru.quest.reward(quest.reward)}</p>
       <ToasterQuestPanel

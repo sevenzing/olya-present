@@ -12,6 +12,8 @@ export type GameSession = {
   finished_at: string | null;
   coffee_brewed_at: string | null;
   ending_seen_at: string | null;
+  bean_threshold_dialogue_seen_at: string | null;
+  all_quests_dialogue_seen_at: string | null;
 };
 
 export type Participant = {
@@ -65,6 +67,8 @@ export type Database = {
           finished_at?: string | null;
           coffee_brewed_at?: string | null;
           ending_seen_at?: string | null;
+          bean_threshold_dialogue_seen_at?: string | null;
+          all_quests_dialogue_seen_at?: string | null;
         };
         Relationships: [];
       };
@@ -167,7 +171,7 @@ export type Database = {
         Returns: boolean;
       };
       brew_session_coffee: {
-        Args: { p_session_id: string; p_quest_ids: string[] };
+        Args: { p_session_id: string; p_bean_threshold: number; p_quest_rewards: Json };
         Returns: boolean;
       };
       mark_session_ending_seen: {

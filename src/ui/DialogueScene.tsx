@@ -122,22 +122,6 @@ export function DialogueScene({
   );
 }
 
-export function GameComplete() {
-  return (
-    <div className="dialogue-scene dialogue-scene-complete" data-dialogue-scene="complete">
-      <section className="dialogue-complete-card">
-        <div className="dialogue-complete-portraits">
-          <CharacterPortrait character="olya" state="surprise" active />
-          <CharacterPortrait character="villain" state="laugh" active={false} />
-        </div>
-        <p className="dialogue-speaker">{ru.app.title}</p>
-        <h1>{ru.dialogue.completeTitle}</h1>
-        <p className="dialogue-complete-copy">{ru.dialogue.completeDescription}</p>
-      </section>
-    </div>
-  );
-}
-
 export function ObjectDialogueScene({
   dialogue,
   onClose,

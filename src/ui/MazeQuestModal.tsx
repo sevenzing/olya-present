@@ -41,6 +41,7 @@ export function MazeQuestModal({
   const [collision, setCollision] = useState<MazeCollision | null>(null);
   const [isMoving, setIsMoving] = useState(false);
   const [error, setError] = useState(false);
+  const rewardPlayed = useRef(quest.completed);
   const endpoint = `/api/game/${sessionId}/maze`;
 
   const load = useCallback(
@@ -66,6 +67,12 @@ export function MazeQuestModal({
     };
   }, [load]);
 
+  useEffect(() => {
+    if (!quest.completed || rewardPlayed.current || !card.current) return;
+    rewardPlayed.current = true;
+    void onReward(quest.reward, card.current.getBoundingClientRect());
+  }, [onReward, quest.completed, quest.reward]);
+
   const move = async (direction: MazeDirection) => {
     if (!state || state.completed || isMoving || collision) return;
 
@@ -90,9 +97,32 @@ export function MazeQuestModal({
 
       if (next.completed) {
         const source = card.current?.getBoundingClientRect();
-        if (next.newlyCompleted && source) await onReward(quest.reward, source);
+        if (next.newlyCompleted && source && !rewardPlayed.current) {
+          rewardPlayed.current = true;
+          await onReward(quest.reward, source);
+        }
         await onRefresh();
       }
+    } catch {
+      setError(true);
+    } finally {
+      setIsMoving(false);
+    }
+  };
+
+  const restart = async () => {
+    if (!state || isMoving) return;
+    setIsMoving(true);
+    setError(false);
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'restart', revision: state.revision }),
+      });
+      if (!response.ok) throw new Error();
+      setState((await response.json()) as MazeState);
+      setCollision(null);
     } catch {
       setError(true);
     } finally {
@@ -116,7 +146,7 @@ export function MazeQuestModal({
       </div>
       <div className="live-quest-code">
         <span>{ru.gameplay.taskCode}</span>
-        <strong>{quest.showCode}</strong>
+        <strong>{quest.showCode.replace(/^show-/, '')}</strong>
       </div>
       <p className="live-quest-reward">{ru.quest.reward(quest.reward)}</p>
 
@@ -135,7 +165,7 @@ export function MazeQuestModal({
               className={`maze-move maze-move--${direction}`}
               data-testid={`maze-move-${direction}`}
               aria-label={ru.maze.direction[direction]}
-              disabled={state.completed || isMoving || Boolean(collision)}
+              disabled={state.completed || quest.completed || isMoving || Boolean(collision)}
               onClick={() => void move(direction)}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -143,6 +173,15 @@ export function MazeQuestModal({
               </svg>
             </button>
           ))}
+          <button
+            type="button"
+            className="maze-restart"
+            data-testid="maze-restart"
+            onClick={() => void restart()}
+            disabled={isMoving}
+          >
+            {ru.maze.restart}
+          </button>
         </div>
       )}
       {!state && !error && <p role="status">{ru.maze.loading}</p>}
@@ -156,7 +195,7 @@ export function MazeQuestModal({
           )}
         </div>
       )}
-      {state?.completed && (
+      {(state?.completed || quest.completed) && (
         <p className="maze-complete" data-testid="maze-complete" role="status">
           {ru.maze.victory}
         </p>
