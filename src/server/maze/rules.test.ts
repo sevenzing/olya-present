@@ -5,7 +5,7 @@ import type { MazeDirection, MazePosition } from './rules';
 vi.mock('server-only', () => ({}));
 
 describe('maze movement', () => {
-  it('moves one cell through a passage and resets on a wall', () => {
+  it('moves through a passage and leaves the player in place on a wall', () => {
     const { walls } = getHelperMaze(getMazeZones(0, 1));
     const interiorWalls = new Set(
       walls.filter((wall) => wall.axis === 'horizontal').map(({ x, y }) => `${x},${y}`),
@@ -24,7 +24,7 @@ describe('maze movement', () => {
     });
     expect(stepInMaze({ x: wall.x, y: wall.y - 1 }, 'down')).toEqual({
       outcome: 'collision',
-      position: mazeStart,
+      position: { x: wall.x, y: wall.y - 1 },
     });
   });
 
@@ -64,17 +64,15 @@ describe('maze movement', () => {
 });
 
 describe('helper maze zones', () => {
-  it('assigns all nine zones evenly in join order for each roster size', () => {
-    for (let count = 1; count <= 9; count++) {
-      const zones = Array.from({ length: count }, (_, index) => getMazeZones(index, count));
-      expect(zones.flat()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
-      expect(zones.map((assigned) => assigned.length)).toEqual(
-        Array.from(
-          { length: count },
-          (_, index) => Math.floor(9 / count) + Number(index < 9 % count),
-        ),
-      );
-    }
+  it('assigns horizontal thirds to the first three helpers and full coverage below three', () => {
+    expect(Array.from({ length: 3 }, (_, index) => getMazeZones(index, 3))).toEqual([
+      [0, 1, 2],
+      [3, 4, 5],
+      [6, 7, 8],
+    ]);
+    expect(getMazeZones(0, 1)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    expect([...getMazeZones(0, 2), ...getMazeZones(1, 2)]).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(getMazeZones(3, 9)).toEqual([]);
   });
 
   it('omits walls outside the assigned zones', () => {

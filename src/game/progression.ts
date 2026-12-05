@@ -1,0 +1,1 @@
+export const COFFEE_BEAN_THRESHOLD = 100;

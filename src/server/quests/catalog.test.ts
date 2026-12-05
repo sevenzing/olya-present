@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { objects } from '../../game/quests';
 import { QUEST_IDS } from '../../game/quest-assignment';
-import { serverQuests } from './catalog';
+import { getTotalBeanReward, normalizeQuestCode, serverQuests } from './catalog';
 
 vi.mock('server-only', () => ({}));
 
@@ -25,6 +25,15 @@ describe('server quest catalog', () => {
       expect(quest.title.trim().length).toBeGreaterThan(0);
       expect(quest.instruction.trim().length).toBeGreaterThan(0);
     }
+  });
+
+  it('keeps the configured maximum reward total at 146 beans', () => {
+    expect(getTotalBeanReward()).toBe(146);
+    expect(serverQuests.find((quest) => quest.id === 'pill-time')?.reward).toBe(5);
+  });
+
+  it('normalizes four digits without dropping a leading zero', () => {
+    expect(normalizeQuestCode('0442')).toBe('show-0442');
   });
 
   it('configures the chicken physical code as a standard assigned quest', () => {

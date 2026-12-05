@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
-import { verifyCooperativeMaze } from './maze';
+import { enterHelperCode, verifyCooperativeMaze } from './maze';
 
 test('the no-login test room runs helper lookup and quest completion against Supabase', async ({
   page,
@@ -44,13 +44,14 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   const assignedQuestIds = Object.values(room.assignmentsByParticipant).flat();
   const uniqueAssignedQuestIds = new Set(assignedQuestIds);
   expect(uniqueAssignedQuestIds.size).toBeGreaterThan(0);
-  expect(assignedQuestIds).toHaveLength(uniqueAssignedQuestIds.size + helperCount - 1);
+  const mazeHelperCount = Math.min(3, helperCount);
+  expect(assignedQuestIds).toHaveLength(uniqueAssignedQuestIds.size + mazeHelperCount - 1);
   expect(assignedQuestIds.filter((questId) => questId === 'washing-machine-maze')).toHaveLength(
-    helperCount,
+    mazeHelperCount,
   );
   for (const questId of new Set(assignedQuestIds)) {
     const assignmentCount = assignedQuestIds.filter((assignedId) => assignedId === questId).length;
-    expect(assignmentCount).toBe(questId === 'washing-machine-maze' ? helperCount : 1);
+    expect(assignmentCount).toBe(questId === 'washing-machine-maze' ? mazeHelperCount : 1);
   }
 
   await expect(page.getByTestId('skip-dialogue')).toBeVisible();
@@ -145,7 +146,10 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   const helperPhone = page.locator('.mock-phone').nth(laptopHelperIndex);
   const laptopQuest = gameState.quests.find((quest) => quest.id === 'laptop-pinned-messages');
   if (!laptopQuest) throw new Error('The laptop quest is missing from the test room.');
-  await helperPhone.getByTestId('helper-code-input').fill(laptopQuest.showCode);
+  await enterHelperCode(
+    helperPhone.getByTestId('helper-code-input'),
+    laptopQuest.showCode.replace(/^show-/, ''),
+  );
   await helperPhone.getByTestId('helper-code-submit').click();
   await expect(helperPhone.getByTestId('helper-instruction')).toBeVisible();
   await expect(helperPhone.getByTestId('helper-instruction-title')).not.toBeEmpty();
@@ -158,7 +162,10 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   );
   expect(toasterHelperIndex).toBeGreaterThanOrEqual(0);
   const toasterHelper = page.locator('.mock-phone').nth(toasterHelperIndex);
-  await toasterHelper.getByTestId('helper-code-input').fill(toasterQuest.showCode);
+  await enterHelperCode(
+    toasterHelper.getByTestId('helper-code-input'),
+    toasterQuest.showCode.replace(/^show-/, ''),
+  );
   await toasterHelper.getByTestId('helper-code-submit').click();
   const helperMapping = toasterHelper.getByTestId('toaster-helper-mapping');
   await expect(helperMapping).toBeVisible();
@@ -208,23 +215,23 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     newlyCompleted: true,
     beanCount: laptopQuest.reward,
   });
-  await expect(page.getByTestId('coffee-bean-count')).toHaveText(
-    `${laptopQuest.reward} / ${gameState.beanTotal}`,
-    { timeout: 7000 },
-  );
+  await expect(page.getByTestId('coffee-bean-count')).toHaveText(`${laptopQuest.reward} / 100`, {
+    timeout: 7000,
+  });
 
   const maze = gameState.quests.find((quest) => quest.id === 'washing-machine-maze');
   if (!maze) throw new Error('The maze quest is missing from the test room.');
   await verifyCooperativeMaze(page, {
     sessionId: room.session.id,
     showCode: maze.showCode,
-    zoneCounts: room.guests.map((_, index) => {
-      return Math.floor(9 / helperCount) + Number(index < 9 % helperCount);
-    }),
+    zoneCounts: Array.from({ length: mazeHelperCount }, (_, index) =>
+      helperCount === 1 ? 9 : helperCount === 2 && index === 1 ? 6 : 3,
+    ),
     canvasBounds,
     beanCount: laptopQuest.reward + maze.reward,
     beanTotal: gameState.beanTotal,
   });
+  await tv.getByRole('button', { name: 'Закрыть' }).click();
 
   const blockedBrew = await page.request.post(`/api/game/${room.session.id}/ending`, {
     data: { action: 'brew' },
@@ -239,7 +246,10 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   );
   expect(chickenHelperIndex).toBeGreaterThanOrEqual(0);
   const chickenHelper = page.locator('.mock-phone').nth(chickenHelperIndex);
-  await chickenHelper.getByTestId('helper-code-input').fill(chickenQuest.showCode);
+  await enterHelperCode(
+    chickenHelper.getByTestId('helper-code-input'),
+    chickenQuest.showCode.replace(/^show-/, ''),
+  );
   await chickenHelper.getByTestId('helper-code-submit').click();
   await expect(chickenHelper.getByTestId('helper-instruction')).toBeVisible();
 
@@ -265,11 +275,21 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     process.env.SUPABASE_SECRET_KEY!,
     { auth: { autoRefreshToken: false, persistSession: false } },
   );
+  const partialQuestSet = gameState.quests.slice(0, -1);
+  const partialBeanCount = partialQuestSet.reduce((sum, quest) => sum + quest.reward, 0);
+  expect(partialBeanCount).toBeGreaterThanOrEqual(100);
+  expect(partialBeanCount).toBeLessThan(gameState.beanTotal);
   const { error: completionSeedError } = await admin.from('quest_completions').upsert(
-    gameState.quests.map(({ id }) => ({ session_id: room.session.id, quest_id: id })),
+    partialQuestSet.map(({ id }) => ({ session_id: room.session.id, quest_id: id })),
     { onConflict: 'session_id,quest_id', ignoreDuplicates: true },
   );
   if (completionSeedError) throw completionSeedError;
+
+  await expect(tv.getByTestId('object-dialogue')).toBeVisible({ timeout: 7000 });
+  await tv.getByTestId('object-dialogue-next').click();
+  await tv.getByTestId('object-dialogue-next').click();
+  await tv.getByTestId('object-dialogue-close').click();
+  await expect(tv.getByTestId('object-dialogue')).toHaveCount(0);
 
   const brewResponse = await page.request.post(`/api/game/${room.session.id}/ending`, {
     data: { action: 'brew' },
@@ -283,7 +303,9 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   const nextLine = tv.getByTestId('dialogue-next');
   for (let index = 0; index < 5; index += 1) await nextLine.click();
   await expect(tv.locator('[data-dialogue-event="giftReveal"]')).toBeVisible();
-  await expect(tv.locator('[data-dialogue-scene="complete"]')).toBeVisible({ timeout: 5000 });
+  await expect(tv.locator('.game')).toHaveAttribute('data-game-phase', 'playing', {
+    timeout: 5000,
+  });
 
   const repeatedBrew = await page.request.post(`/api/game/${room.session.id}/ending`, {
     data: { action: 'brew' },
@@ -294,9 +316,39 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   });
 
   await page.reload();
-  await expect(page.locator('.mock-player-pane [data-dialogue-scene="complete"]')).toBeVisible({
-    timeout: 15_000,
-  });
+  await expect(page.locator('.mock-player-pane .game')).toHaveAttribute(
+    'data-game-phase',
+    'playing',
+    { timeout: 15_000 },
+  );
+
+  const finalQuest = gameState.quests.at(-1);
+  if (!finalQuest) throw new Error('The final quest is missing from the test room.');
+  const { error: finalCompletionError } = await admin
+    .from('quest_completions')
+    .upsert(
+      { session_id: room.session.id, quest_id: finalQuest.id },
+      { onConflict: 'session_id,quest_id', ignoreDuplicates: true },
+    );
+  if (finalCompletionError) throw finalCompletionError;
+  const tvAfterReload = page.locator('.mock-player-pane');
+  await expect(tvAfterReload.getByTestId('object-dialogue')).toBeVisible({ timeout: 10_000 });
+  await tvAfterReload.getByTestId('object-dialogue-next').click();
+  await tvAfterReload.getByTestId('object-dialogue-next').click();
+  await tvAfterReload.getByTestId('object-dialogue-close').click();
+  await expect(tvAfterReload.getByTestId('object-dialogue')).toHaveCount(0);
+  const postFinalState = await page.evaluate(async (sessionId) => {
+    const response = await fetch(`/api/game/${sessionId}`);
+    return (await response.json()) as {
+      beanCount: number;
+      beanTotal: number;
+      ending: { coffeeBrewed: boolean; endingSeen: boolean };
+      milestones: { beanThresholdDialogueSeen: boolean; allQuestsDialogueSeen: boolean };
+    };
+  }, room.session.id);
+  expect(postFinalState.beanCount).toBe(postFinalState.beanTotal);
+  expect(postFinalState.ending).toEqual({ coffeeBrewed: true, endingSeen: true });
+  expect(postFinalState.milestones.allQuestsDialogueSeen).toBe(true);
 
   const resetResponse = page.waitForResponse(
     (response) =>
@@ -312,6 +364,7 @@ test('the no-login test room runs helper lookup and quest completion against Sup
       beanCount: number;
       beanTotal: number;
       ending: { coffeeBrewed: boolean; endingSeen: boolean };
+      milestones: { beanThresholdDialogueSeen: boolean; allQuestsDialogueSeen: boolean };
     };
   }, room.session.id);
   expect(resetState.beanCount).toBe(0);
@@ -319,6 +372,10 @@ test('the no-login test room runs helper lookup and quest completion against Sup
     resetState.quests.reduce((total, quest) => total + quest.reward, 0),
   );
   expect(resetState.ending).toEqual({ coffeeBrewed: false, endingSeen: false });
+  expect(resetState.milestones).toEqual({
+    beanThresholdDialogueSeen: false,
+    allQuestsDialogueSeen: false,
+  });
   expect(new Set(resetState.quests.map((quest) => quest.id)).size).toBe(resetState.quests.length);
 
   const resetMaze = await page.request.get(`/api/game/${room.session.id}/maze`);

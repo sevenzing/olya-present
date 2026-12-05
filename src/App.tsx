@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ru } from './config/locale';
 import type { InteractiveObject } from './game/quests';
-import { DialogueScene, GameComplete, ObjectDialogueScene } from './ui/DialogueScene';
+import { DialogueScene, ObjectDialogueScene } from './ui/DialogueScene';
 import { EndGameDialog } from './ui/EndGameDialog';
 import { GameHud, type InteractionChoice } from './ui/GameHud';
 import { SettingsDialog } from './ui/SettingsDialog';
@@ -13,6 +13,7 @@ import { SimpleAnswerQuestModal } from './ui/SimpleAnswerQuestModal';
 import { ToasterQuestModal } from './ui/ToasterQuestModal';
 import type { LiveQuest } from './ui/quest-types';
 import { MAZE_QUEST_ID } from './game/quest-assignment';
+import { COFFEE_BEAN_THRESHOLD } from './game/progression';
 import type { DialogueSpeech } from './config/dialogue-types';
 import { BeanRewardFlight, type BeanFlight } from './ui/BeanRewardFlight';
 import {
@@ -29,7 +30,7 @@ const Apartment = dynamic(() => import('./scene/Apartment').then((module) => mod
 
 type Point = { x: number; y: number };
 type DoorSelection = { id: string; label: string };
-type GamePhase = 'loading' | 'opening' | 'playing' | 'ending' | 'complete';
+type GamePhase = 'loading' | 'opening' | 'playing' | 'ending';
 type TVCommand = {
   id: number;
   command: { type: string; lines?: DialogueSpeech[] };
@@ -76,6 +77,11 @@ export default function App({
   const [liveQuests, setLiveQuests] = useState<LiveQuest[]>([]);
   const [liveBeanCount, setLiveBeanCount] = useState(0);
   const [liveBeanTotal, setLiveBeanTotal] = useState(0);
+  const [serverMilestones, setServerMilestones] = useState({
+    beanThresholdDialogueSeen: false,
+    allQuestsDialogueSeen: false,
+  });
+  const [activeMilestone, setActiveMilestone] = useState<'threshold' | 'maximum' | null>(null);
   const [tvCommands, setTVCommands] = useState<TVCommand[]>([]);
   const [activeTVDialogue, setActiveTVDialogue] = useState<{
     id: number;
@@ -88,6 +94,7 @@ export default function App({
   const sessionStateLoaded = useRef(false);
   const endingSeenRequest = useRef(false);
   const giftFocusRestored = useRef(false);
+  const refreshGeneration = useRef(0);
   const seenTVCommandIds = useRef(new Set<number>());
   const activeSceneCommandId = useRef<number | null>(null);
   const [dialogueReplaySignal, setDialogueReplaySignal] = useState(0);
@@ -96,6 +103,11 @@ export default function App({
     if (!embedded || restartSignal === 0) return;
 
     setServerEnding({ coffeeBrewed: false, endingSeen: false });
+    setServerMilestones({ beanThresholdDialogueSeen: false, allQuestsDialogueSeen: false });
+    setActiveMilestone(null);
+    setLiveBeanCount(0);
+    setLiveBeanTotal(0);
+    refreshGeneration.current += 1;
     setTVCommands([]);
     setActiveTVDialogue(null);
     seenTVCommandIds.current.clear();
@@ -134,6 +146,7 @@ export default function App({
   const activeLiveQuest = liveQuests.find((quest) => quest.id === activeLiveQuestId) ?? null;
 
   const refreshLiveGame = useCallback(async () => {
+    const generation = refreshGeneration.current;
     const response = await fetch(`/api/game/${liveSessionId}`, { cache: 'no-store' });
     if (!response.ok) return undefined;
     const snapshot = (await response.json()) as {
@@ -141,12 +154,15 @@ export default function App({
       beanCount: number;
       beanTotal: number;
       ending: { coffeeBrewed: boolean; endingSeen: boolean };
+      milestones: { beanThresholdDialogueSeen: boolean; allQuestsDialogueSeen: boolean };
       commands: TVCommand[];
     };
+    if (generation !== refreshGeneration.current) return undefined;
     setLiveQuests(snapshot.quests);
     setLiveBeanCount(snapshot.beanCount);
     setLiveBeanTotal(snapshot.beanTotal);
     setServerEnding(snapshot.ending);
+    setServerMilestones(snapshot.milestones);
     const newCommands = snapshot.commands.filter(({ id }) => {
       if (seenTVCommandIds.current.has(id)) return false;
       seenTVCommandIds.current.add(id);
@@ -181,24 +197,23 @@ export default function App({
       sessionStateLoaded.current = true;
       setMapRevealed(serverEnding.coffeeBrewed);
       setGamePhase(
-        serverEnding.coffeeBrewed ? (serverEnding.endingSeen ? 'complete' : 'ending') : 'opening',
+        serverEnding.coffeeBrewed ? (serverEnding.endingSeen ? 'playing' : 'ending') : 'opening',
       );
       return;
     }
 
     if (!serverEnding.coffeeBrewed) {
       endingSeenRequest.current = false;
-      setGamePhase((current) =>
-        current === 'ending' || current === 'complete' ? 'playing' : current,
-      );
+      setGamePhase((current) => (current === 'ending' ? 'playing' : current));
       return;
     }
 
     if (serverEnding.coffeeBrewed) {
       setMapRevealed(true);
       setGamePhase((current) => {
-        if (current === 'playing') return serverEnding.endingSeen ? 'complete' : 'ending';
-        if (current === 'ending' && serverEnding.endingSeen) return 'complete';
+        if (current === 'playing' && !serverEnding.endingSeen && !endingSeenRequest.current)
+          return 'ending';
+        if (current === 'ending' && serverEnding.endingSeen) return 'playing';
         return current;
       });
     }
@@ -408,8 +423,12 @@ export default function App({
       }
 
       if (object.action === 'coffee') {
-        if (liveBeanCount < liveBeanTotal) {
-          const remainingBeans = liveBeanTotal - liveBeanCount;
+        if (serverEnding?.coffeeBrewed) {
+          showNotice(ru.game.coffeeBrewed);
+          return;
+        }
+        if (liveBeanCount < COFFEE_BEAN_THRESHOLD) {
+          const remainingBeans = COFFEE_BEAN_THRESHOLD - liveBeanCount;
           showNotice(ru.game.coffeeNeeds(remainingBeans));
           return;
         }
@@ -418,7 +437,7 @@ export default function App({
         return;
       }
     },
-    [brewCoffee, liveBeanCount, liveBeanTotal, liveQuests, showNotice],
+    [brewCoffee, liveBeanCount, liveQuests, serverEnding?.coffeeBrewed, showNotice],
   );
 
   const completeDialogue = useCallback(() => {
@@ -435,6 +454,7 @@ export default function App({
 
     if (gamePhase === 'ending' && !endingSeenRequest.current) {
       endingSeenRequest.current = true;
+      setGamePhase('playing');
       const persistEndingSeen = async () => {
         try {
           const response = await fetch(`/api/game/${liveSessionId}/ending`, {
@@ -455,6 +475,54 @@ export default function App({
       void persistEndingSeen();
     }
   }, [acknowledgeTVCommand, gamePhase, liveSessionId]);
+
+  const closeMilestone = useCallback(async () => {
+    if (!activeMilestone) return;
+    try {
+      const response = await fetch(`/api/game/${liveSessionId}/ending`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'milestone', milestone: activeMilestone }),
+      });
+      const result = (await response.json()) as {
+        milestones?: typeof serverMilestones;
+      };
+      if (!response.ok || !result.milestones) throw new Error();
+      setServerMilestones(result.milestones);
+      setActiveMilestone(null);
+    } catch {
+      showNotice(ru.gameplay.actionError);
+    }
+  }, [activeMilestone, liveSessionId, serverMilestones, showNotice]);
+
+  useEffect(() => {
+    if (
+      gamePhase !== 'playing' ||
+      liveBeanTotal <= 0 ||
+      activeLiveQuestId ||
+      activeObjectDialogue ||
+      activeTVDialogue ||
+      activeMilestone ||
+      beanFlight
+    ) {
+      return;
+    }
+    if (liveBeanCount >= COFFEE_BEAN_THRESHOLD && !serverMilestones.beanThresholdDialogueSeen) {
+      setActiveMilestone('threshold');
+    } else if (liveBeanCount >= liveBeanTotal && !serverMilestones.allQuestsDialogueSeen) {
+      setActiveMilestone('maximum');
+    }
+  }, [
+    activeLiveQuestId,
+    activeMilestone,
+    activeObjectDialogue,
+    activeTVDialogue,
+    beanFlight,
+    gamePhase,
+    liveBeanCount,
+    liveBeanTotal,
+    serverMilestones,
+  ]);
 
   const confirmEndGame = useCallback(async () => {
     if (!onEndGame) return;
@@ -513,14 +581,18 @@ export default function App({
       ];
     }
 
-    const actionLabel =
-      liveBeanCount >= liveBeanTotal ? ru.game.brewCoffee : ru.game.coffeeProgress;
+    const actionLabel = serverEnding?.coffeeBrewed
+      ? ru.game.coffeeBrewed
+      : liveBeanCount >= COFFEE_BEAN_THRESHOLD
+        ? ru.game.brewCoffee
+        : ru.game.coffeeProgress;
 
     if (selectedObject.action === 'coffee') {
       return [
         {
           label: actionLabel,
           tone: 'mint',
+          disabled: Boolean(serverEnding?.coffeeBrewed),
           offset: { x: -51, y: -68 },
           onChoose: () => handleObjectAction(selectedObject),
         },
@@ -551,6 +623,7 @@ export default function App({
     openedDoorIds,
     selectedDoor,
     selectedObject,
+    serverEnding?.coffeeBrewed,
   ]);
 
   const QuestModalComponent =
@@ -582,6 +655,7 @@ export default function App({
         <GameHud
           beanCount={displayedBeanCount}
           beanTotal={displayedBeanTotal}
+          beanGoal={Math.min(COFFEE_BEAN_THRESHOLD, displayedBeanTotal)}
           hoveredObject={hoveredObject}
           selectedObject={selectedObject}
           selectedDoor={selectedDoor}
@@ -642,6 +716,16 @@ export default function App({
         />
       )}
 
+      {activeMilestone && (
+        <ObjectDialogueScene
+          dialogue={
+            ru.dialogue[activeMilestone === 'threshold' ? 'beanThreshold' : 'allQuestsComplete']
+          }
+          className="dialogue-scene-milestone"
+          onClose={() => void closeMilestone()}
+        />
+      )}
+
       {isEndGameConfirmationOpen && (
         <EndGameDialog
           isBusy={isEndingGame}
@@ -662,7 +746,6 @@ export default function App({
           onComplete={completeDialogue}
         />
       )}
-      {gamePhase === 'complete' && <GameComplete />}
       {gamePhase === 'loading' && (
         <div className="dialogue-loading" aria-live="polite">
           {ru.app.loadingApartment}

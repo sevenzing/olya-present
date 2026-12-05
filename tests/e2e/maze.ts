@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 type Cell = { x: number; y: number };
 type Wall = Cell & { axis: 'horizontal' | 'vertical' };
@@ -26,6 +26,14 @@ const directions = [
   { name: 'left', x: -1, y: 0 },
   { name: 'right', x: 1, y: 0 },
 ] as const;
+
+export async function enterHelperCode(input: Locator, code: string) {
+  await input.click();
+  await input.press('ControlOrMeta+A');
+  await input.pressSequentially(code);
+  await expect(input).toHaveValue(code);
+  await expect(input).toBeFocused();
+}
 
 function wallKey({ x, y, axis }: Wall) {
   return `${x},${y},${axis}`;
@@ -59,7 +67,7 @@ function findPath(size: number, start: Cell, finish: Cell, walls: ReadonlySet<st
 }
 
 export async function verifyCooperativeMaze(page: Page, scenario: MazeScenario) {
-  const { sessionId, showCode, zoneCounts, canvasBounds, beanCount, beanTotal } = scenario;
+  const { sessionId, showCode, zoneCounts, canvasBounds, beanCount } = scenario;
   const helperPhones = page.locator('.mock-phone');
   const tv = page.locator('.mock-player-pane');
   const helperMaps: HelperMap[] = [];
@@ -67,14 +75,14 @@ export async function verifyCooperativeMaze(page: Page, scenario: MazeScenario) 
   for (const [index, count] of zoneCounts.entries()) {
     const phone = helperPhones.nth(index);
     await expect(phone.getByTestId('maze-board')).toHaveCount(0);
-    await phone.getByTestId('helper-code-input').fill(showCode);
+    await enterHelperCode(phone.getByTestId('helper-code-input'), showCode.replace(/^show-/, ''));
     const lookup = page.waitForResponse(
       (response) => response.url().endsWith('/helper') && response.request().method() === 'POST',
     );
     await phone.getByTestId('helper-code-submit').click();
     const response = await lookup;
     expect(response.ok()).toBe(true);
-    const payload = (await response.json()) as { maze: HelperMap };
+    const payload = (await response.json()) as { maze: HelperMap; mazePosition: Cell };
     expect(payload.maze.zones).toHaveLength(count);
     const { size, zones, walls } = payload.maze;
     const hasAssignedZone = ({ x, y }: Cell) =>
@@ -95,7 +103,14 @@ export async function verifyCooperativeMaze(page: Page, scenario: MazeScenario) 
     for (const zone of payload.maze.zones) {
       await expect(phone.getByTestId(`maze-zone-${zone}`)).toBeVisible();
     }
-    await expect(phone.getByTestId('maze-player')).toHaveCount(0);
+    await expect(phone.getByTestId('maze-player')).toHaveAttribute(
+      'data-x',
+      String(payload.mazePosition.x),
+    );
+    await expect(phone.getByTestId('maze-player')).toHaveAttribute(
+      'data-y',
+      String(payload.mazePosition.y),
+    );
     await expect(phone.getByTestId('maze-move-up')).toHaveCount(0);
   }
 
@@ -136,10 +151,19 @@ export async function verifyCooperativeMaze(page: Page, scenario: MazeScenario) 
 
   let current = start;
   let collision: Direction | undefined;
+  let checkedLivePosition = false;
   for (const step of winningPath) {
     const direction = directions.find((entry) => entry.name === step)!;
     current = { x: current.x + direction.x, y: current.y + direction.y };
     expect((await move(step)).outcome).toBe('moved');
+    if (!checkedLivePosition) {
+      await expect(helperPhones.nth(0).getByTestId('maze-player')).toHaveAttribute(
+        'data-x',
+        String(current.x),
+        { timeout: 7000 },
+      );
+      checkedLivePosition = true;
+    }
     collision = directions.find((candidate) => {
       const next = { x: current.x + candidate.x, y: current.y + candidate.y };
       return walls.has(wallKey(crossedWall(current, next)));
@@ -151,8 +175,17 @@ export async function verifyCooperativeMaze(page: Page, scenario: MazeScenario) 
   expect((await move(collision)).outcome).toBe('collision');
   await expect(tv.getByTestId('maze-collision')).toHaveCount(1);
   await expect(tv.getByTestId('maze-collision')).toHaveCount(0);
+  await expect(player).toHaveAttribute('data-x', String(current.x));
+  await expect(player).toHaveAttribute('data-y', String(current.y));
+
+  await tv.getByTestId('maze-restart').click();
   await expect(player).toHaveAttribute('data-x', String(start.x));
   await expect(player).toHaveAttribute('data-y', String(start.y));
+  await expect(helperPhones.nth(0).getByTestId('maze-player')).toHaveAttribute(
+    'data-x',
+    String(start.x),
+    { timeout: 7000 },
+  );
 
   for (const step of winningPath) {
     expect((await move(step)).outcome).toBe('moved');
@@ -161,7 +194,7 @@ export async function verifyCooperativeMaze(page: Page, scenario: MazeScenario) 
 
   await expect(tv.getByTestId('maze-complete')).toBeVisible();
   const beanCounter = tv.getByTestId('coffee-bean-count');
-  await expect(beanCounter).toHaveText(`${beanCount} / ${beanTotal}`, { timeout: 7_000 });
+  await expect(beanCounter).toHaveText(`${beanCount} / 100`, { timeout: 7_000 });
 
   const completedState = await page.request.get(`/api/game/${sessionId}/maze`);
   expect(completedState.ok()).toBe(true);
@@ -171,5 +204,5 @@ export async function verifyCooperativeMaze(page: Page, scenario: MazeScenario) 
   });
   expect(repeat.ok()).toBe(true);
   expect(await repeat.json()).toMatchObject({ completed: true, newlyCompleted: false });
-  await expect(beanCounter).toHaveText(`${beanCount} / ${beanTotal}`);
+  await expect(beanCounter).toHaveText(`${beanCount} / 100`);
 }

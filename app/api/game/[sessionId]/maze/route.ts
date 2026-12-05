@@ -83,11 +83,12 @@ export async function GET(_request: Request, context: Context) {
 export async function POST(request: Request, context: Context) {
   try {
     const body = (await request.json().catch(() => null)) as {
+      action?: unknown;
       direction?: unknown;
       revision?: unknown;
     } | null;
     if (
-      !isMazeDirection(body?.direction) ||
+      (body?.action !== 'restart' && !isMazeDirection(body?.direction)) ||
       typeof body.revision !== 'number' ||
       !Number.isSafeInteger(body.revision) ||
       body.revision < 0
@@ -107,7 +108,10 @@ export async function POST(request: Request, context: Context) {
       return Response.json({ ...current, outcome: 'stale', newlyCompleted: false });
     }
 
-    const { outcome, position } = stepInMaze(current.position, body.direction);
+    const restarted = body.action === 'restart';
+    const { outcome, position } = restarted
+      ? { outcome: 'restarted' as const, position: mazeStart }
+      : stepInMaze(current.position, body.direction as Parameters<typeof stepInMaze>[1]);
     const completed = outcome === 'completed';
     const { data: applied, error } = await admin.rpc('apply_maze_move', {
       p_session_id: sessionId,

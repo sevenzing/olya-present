@@ -2,6 +2,8 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { LogOut, Users } from 'lucide-react';
 import { ru } from '@/src/config/locale';
 import { MazeBoard, type MazeHelperMap } from '@/src/ui/MazeBoard';
+import { FourDigitCodeInput } from '@/src/ui/FourDigitCodeInput';
+import { getSupabaseBrowserClient } from '@/src/server/supabase/browser';
 
 type AgentPhoneProps = {
   displayName: string;
@@ -30,12 +32,14 @@ export function AgentPhone({
     text: string;
     maze?: MazeHelperMap;
     toasterMapping?: { letter: string; year: number }[];
+    mazePosition?: { x: number; y: number };
   } | null>(null);
   const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
   const [lockedUntil, setLockedUntil] = useState(0);
   const [isSearching, setSearching] = useState(false);
   const [isCheckingLock, setCheckingLock] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [mazePosition, setMazePosition] = useState<{ x: number; y: number } | undefined>();
   const noticeTitleId = useId();
 
   const refreshSearchLock = useCallback(async () => {
@@ -87,9 +91,42 @@ export function AgentPhone({
     };
   }, [phase, refreshSearchLock, sessionId]);
 
+  useEffect(() => {
+    if (!instruction?.maze || !sessionId) return;
+    let active = true;
+    const refreshPosition = async () => {
+      try {
+        const participantQuery = testParticipantId
+          ? `?participantId=${encodeURIComponent(testParticipantId)}`
+          : '';
+        const response = await fetch(`/api/game/${sessionId}/helper${participantQuery}`, {
+          cache: 'no-store',
+        });
+        if (!response.ok) return;
+        const result = (await response.json()) as { mazePosition?: { x: number; y: number } };
+        if (active) setMazePosition(result.mazePosition);
+      } catch {
+        // The next poll refreshes the shared maze position.
+      }
+    };
+    void refreshPosition();
+    const timer = window.setInterval(() => void refreshPosition(), 5000);
+    const channel = testParticipantId
+      ? null
+      : getSupabaseBrowserClient()
+          .channel(`session:${sessionId}:public`, { config: { private: true } })
+          .on('broadcast', { event: 'maze_changed' }, () => void refreshPosition())
+          .subscribe();
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      if (channel) void getSupabaseBrowserClient().removeChannel(channel);
+    };
+  }, [instruction?.maze, sessionId, testParticipantId]);
+
   const search = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!sessionId || !code.trim() || secondsLeft > 0 || isCheckingLock) return;
+    if (!sessionId || code.length !== 4 || secondsLeft > 0 || isCheckingLock) return;
     setSearching(true);
     setNotice(null);
     setInstruction(null);
@@ -106,6 +143,7 @@ export function AgentPhone({
         title?: string;
         instruction?: string;
         maze?: MazeHelperMap;
+        mazePosition?: { x: number; y: number };
         toasterMapping?: { letter: string; year: number }[];
         completed?: boolean;
         reason?: string;
@@ -123,6 +161,7 @@ export function AgentPhone({
           title: result.title || '',
           text: result.instruction || '',
           maze: result.maze,
+          mazePosition: result.mazePosition,
           toasterMapping: result.toasterMapping,
         });
         if (result.completed) {
@@ -187,19 +226,18 @@ export function AgentPhone({
           <form onSubmit={search}>
             <label>
               {ru.gameplay.codePrompt}
-              <input
-                data-testid="helper-code-input"
-                autoComplete="off"
+              <FourDigitCodeInput
                 value={code}
-                onChange={(event) => setCode(event.target.value)}
-                placeholder={ru.gameplay.codePlaceholder}
+                onChange={setCode}
+                testIdPrefix="helper-code-input"
+                label={ru.gameplay.codePrompt}
                 disabled={secondsLeft > 0 || isSearching || isCheckingLock}
               />
             </label>
             <button
               data-testid="helper-code-submit"
               className="lobby-primary-button"
-              disabled={secondsLeft > 0 || isSearching || isCheckingLock}
+              disabled={code.length !== 4 || secondsLeft > 0 || isSearching || isCheckingLock}
             >
               {secondsLeft > 0
                 ? ru.gameplay.searchBlocked(secondsLeft)
@@ -214,7 +252,12 @@ export function AgentPhone({
                 {ru.gameplay.taskTitle(instruction.title)}
               </strong>
               <em data-testid="helper-instruction-body">{instruction.text}</em>
-              {instruction.maze && <MazeBoard {...instruction.maze} />}
+              {instruction.maze && (
+                <MazeBoard
+                  {...instruction.maze}
+                  position={mazePosition ?? instruction.mazePosition}
+                />
+              )}
               {instruction.toasterMapping && (
                 <div className="helper-toaster-mapping" data-testid="toaster-helper-mapping">
                   <strong>{ru.gameplay.toaster.helperMappingTitle}</strong>

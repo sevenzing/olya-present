@@ -14,7 +14,7 @@ describe('quest assignments', () => {
   });
 
   it.each([1, 2, 3, 7, 9])(
-    'assigns one helper to every standard quest and all $participantCount helpers to the maze',
+    'assigns one helper to every standard quest and at most three to the maze',
     (participantCount) => {
       const participantIds = Array.from(
         { length: participantCount },
@@ -40,7 +40,7 @@ describe('quest assignments', () => {
       }
 
       expect(assignments.filter(({ quest_id }) => quest_id === MAZE_QUEST_ID)).toHaveLength(
-        participantCount,
+        Math.min(3, participantCount),
       );
 
       const countsByParticipant = participantIds.map(
@@ -49,7 +49,7 @@ describe('quest assignments', () => {
       );
       expect(
         Math.max(...countsByParticipant) - Math.min(...countsByParticipant),
-      ).toBeLessThanOrEqual(1);
+      ).toBeLessThanOrEqual(participantCount > 7 ? 2 : 1);
 
       for (const participantId of participantIds) {
         const orders = assignments

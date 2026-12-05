@@ -129,6 +129,8 @@ export async function POST(request: Request) {
           finished_at: null,
           coffee_brewed_at: null,
           ending_seen_at: null,
+          bean_threshold_dialogue_seen_at: null,
+          all_quests_dialogue_seen_at: null,
           intro_complete: false,
         })
         .eq('id', session.id);

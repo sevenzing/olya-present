@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { enterHelperCode } from './maze';
 import { createClient } from '@supabase/supabase-js';
 import { advanceOpeningDialogue } from './dialogue';
 
@@ -140,19 +141,25 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
       (candidate) => !knownCodes.has(candidate),
     );
     if (!unknownCode) throw new Error('Could not choose an unknown task code.');
-    await firstAssigned.getByTestId('helper-code-input').fill(unknownCode);
+    await enterHelperCode(
+      firstAssigned.getByTestId('helper-code-input'),
+      unknownCode.replace(/^show-/, ''),
+    );
     await firstAssigned.getByTestId('helper-code-submit').click();
     await expect(firstAssigned.getByRole('alertdialog')).toBeVisible();
     await firstAssigned.getByRole('button', { name: 'Понятно' }).click();
     for (const { guest } of assignedGuests) {
-      await guest.getByTestId('helper-code-input').fill(taskCode);
+      await enterHelperCode(guest.getByTestId('helper-code-input'), taskCode.replace(/^show-/, ''));
       await guest.getByTestId('helper-code-submit').click();
       await expect(guest.getByTestId('helper-instruction')).toBeVisible();
       await expect(guest.getByTestId('helper-instruction-title')).not.toBeEmpty();
       await expect(guest.getByTestId('helper-instruction-body')).not.toBeEmpty();
     }
 
-    await unassignedGuest!.getByTestId('helper-code-input').fill(taskCode);
+    await enterHelperCode(
+      unassignedGuest!.getByTestId('helper-code-input'),
+      taskCode.replace(/^show-/, ''),
+    );
     await unassignedGuest!.getByTestId('helper-code-submit').click();
     await expect(unassignedGuest!.getByRole('alertdialog')).toBeVisible();
     await unassignedGuest!.getByRole('button', { name: 'Понятно' }).click();
@@ -214,11 +221,13 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
       newlyCompleted: false,
       beanCount: laptopQuest.reward,
     });
-    await expect(tv.getByTestId('coffee-bean-count')).toHaveText(
-      `${laptopQuest.reward} / ${gameSnapshot.beanTotal}`,
-      { timeout: 7000 },
+    await expect(tv.getByTestId('coffee-bean-count')).toHaveText(`${laptopQuest.reward} / 100`, {
+      timeout: 7000,
+    });
+    await enterHelperCode(
+      assignedGuests[0].guest.getByTestId('helper-code-input'),
+      taskCode.replace(/^show-/, ''),
     );
-    await assignedGuests[0].guest.getByTestId('helper-code-input').fill(taskCode);
     await assignedGuests[0].guest.getByTestId('helper-code-submit').click();
     await expect(assignedGuests[0].guest.getByRole('alertdialog')).toBeVisible();
     await assignedGuests[0].guest.getByRole('button', { name: 'Понятно' }).click();

@@ -139,11 +139,12 @@ export const ru = {
   },
   maze: {
     boardLabel: 'Лабиринт 9 на 9',
-    playerInstructions: 'Попроси каждого помощника ввести этот код и помочь тебе найти выход.',
+    playerInstructions: 'Попроси помощников ввести этот код и помочь тебе найти выход.',
     direction: { up: 'Вверх', right: 'Вправо', down: 'Вниз', left: 'Влево' },
     loading: 'Загружаем лабиринт…',
     retry: 'Попробовать ещё раз',
     victory: 'Ты нашла выход!',
+    restart: 'Заново',
   },
   testRoom: {
     loading: 'Подключаем тестовую комнату...',
@@ -227,6 +228,7 @@ export const ru = {
     coffeeProgress: 'Проверить запас зёрен',
     coffeeNeeds: (count: number) => `Для кофе нужно ещё ${coffeeBeanCount(count)}.`,
     coffeeError: 'Не получилось сварить кофе. Попробуй ещё раз.',
+    coffeeBrewed: 'Кофе уже сварен',
     sceneLoading: 'Загружаем квест',
     brandStamp: 'for jopsen with love',
   },
@@ -372,7 +374,7 @@ export const ru = {
       {
         speaker: 'villain',
         state: 'think',
-        text: 'Ну что ж, ладно. Ты отлично показала себя, выполнила все задания и сварила лучший кофе в моей жизни...',
+        text: 'Ну что ж, ладно. Ты собрала 100 кофейных зёрен и сварила лучший кофе в моей жизни...',
       },
       {
         speaker: 'villain',
@@ -381,8 +383,32 @@ export const ru = {
       },
       { type: 'giftReveal' },
     ] satisfies DialogueEntry[],
-    completeTitle: 'Всё получилось!',
-    completeDescription: 'С днём рождения, Оля! Твой подарок уже ждёт тебя дома.',
+    beanThreshold: [
+      {
+        speaker: 'villain',
+        state: 'think',
+        text: 'Я думаю 100 зерен тебе хватит, чтобы сделать кофе.',
+      },
+      {
+        speaker: 'villain',
+        state: 'talk',
+        text: 'Если хочешь пройти остальные квесты - никто не останавливает',
+      },
+      {
+        speaker: 'villain',
+        state: 'laugh',
+        text: 'Если устала и хочешь понять где твой подарок - свари кофе и узнаешь.',
+      },
+    ] satisfies DialogueEntry[],
+    allQuestsComplete: [
+      { speaker: 'villain', state: 'surprise', text: 'Ты прошла ВСЕ задания, это реально круто!' },
+      {
+        speaker: 'villain',
+        state: 'talk',
+        text: 'Я надеюсь тебе понравилось, потому что мне - очень.',
+      },
+      { speaker: 'villain', state: 'talk', text: 'С днем рождения, малышка!' },
+    ] satisfies DialogueEntry[],
   },
   quest: {
     defaultEyebrow: 'ВАЖНОЕ ЗАДАНИЕ',

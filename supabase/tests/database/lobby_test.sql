@@ -1,5 +1,5 @@
 begin;
-select plan(22);
+select plan(27);
 
 select is(
   (select count(*)::integer from public.agent_code_pool),
@@ -146,8 +146,8 @@ select is(
     from public.quest_assignments
     where session_id = (select session_id from lobby_test_state)
   ),
-  29,
-  'starting assigns standard quests twice and the maze to every agent'
+  23,
+  'starting assigns standard quests twice and the maze to three agents'
 );
 
 select is(
@@ -157,13 +157,13 @@ select is(
     where session_id = (select session_id from lobby_test_state)
       and quest_id = 'washing-machine-maze'
   ),
-  9,
-  'the shared maze is assigned to every registered agent'
+  3,
+  'the shared maze is assigned to the first three agents'
 );
 
 select is(
   (
-    select bool_and(assignment_count between 3 and 4)
+    select bool_and(assignment_count between 2 and 4)
     from (
       select participant.id, count(assignment.quest_id)::integer as assignment_count
       from public.participants as participant
@@ -194,6 +194,60 @@ select is(
   'each standard quest is assigned to two different agents'
 );
 
+select is(
+  public.brew_session_coffee(
+    (select session_id from lobby_test_state),
+    100,
+    '{}'::jsonb
+  ),
+  false,
+  'coffee remains locked below 100 configured beans'
+);
+
+insert into public.quest_completions (session_id, quest_id)
+values
+  ((select session_id from lobby_test_state), 'guitar-stickers'),
+  ((select session_id from lobby_test_state), 'painting-brown-objects'),
+  ((select session_id from lobby_test_state), 'notebook-code');
+
+select is(
+  public.brew_session_coffee(
+    (select session_id from lobby_test_state),
+    100,
+    '{"guitar-stickers":40,"painting-brown-objects":40,"notebook-code":20}'::jsonb
+  ),
+  true,
+  'coffee can be brewed at 100 beans before every quest is complete'
+);
+
+select is(
+  (select coffee_brewed_at is not null from public.game_sessions where id = (select session_id from lobby_test_state)),
+  true,
+  'brewing coffee stores its persisted state'
+);
+
+select is(
+  public.mark_session_ending_seen((select session_id from lobby_test_state)),
+  true,
+  'the ending can be marked as seen'
+);
+
+select public.set_session_quest_completion(
+  (select session_id from lobby_test_state),
+  'guitar-stickers',
+  false
+);
+
+select is(
+  (
+    select coffee_brewed_at is not null and ending_seen_at is not null
+    from public.game_sessions
+    where id = (select session_id from lobby_test_state)
+  ),
+  true,
+  'reopening a quest after the ending preserves coffee and ending state'
+);
+
 update lobby_test_state
 set started_at = (
   select started_at
@@ -215,7 +269,7 @@ select is(
     from public.quest_assignments
     where session_id = (select session_id from lobby_test_state)
   ),
-  29,
+  23,
   'restarting an already-started session keeps its original assignments'
 );
 

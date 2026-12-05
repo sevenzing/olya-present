@@ -51,7 +51,7 @@ export function stepInMaze(from: MazePosition, direction: MazeDirection) {
   const finish = direction === 'up' && from.x === mazeFinish.x && from.y === mazeFinish.y;
 
   if (finish && !blocked) return { outcome: 'completed', position: from } as const;
-  if (blocked || !isInside(next)) return { outcome: 'collision', position: mazeStart } as const;
+  if (blocked || !isInside(next)) return { outcome: 'collision', position: from } as const;
   return { outcome: 'moved', position: next } as const;
 }
 
@@ -60,11 +60,13 @@ export function getMazeZones(helperIndex: number, helperCount: number): number[]
     return [];
   }
 
-  const minimum = Math.floor(9 / helperCount);
-  const remainder = 9 % helperCount;
-  const start = helperIndex * minimum + Math.min(helperIndex, remainder);
-  const length = minimum + Number(helperIndex < remainder);
-  return Array.from({ length }, (_, index) => start + index);
+  if (helperCount <= 3) {
+    const first = helperCount === 2 ? helperIndex * 3 : helperIndex * 3;
+    const end = helperCount === 1 ? 9 : helperCount === 2 && helperIndex === 1 ? 9 : first + 3;
+    return Array.from({ length: end - first }, (_, index) => first + index);
+  }
+  if (helperIndex >= 3) return [];
+  return Array.from({ length: 3 }, (_, index) => helperIndex * 3 + index);
 }
 
 export function getHelperMaze(zones: number[]) {

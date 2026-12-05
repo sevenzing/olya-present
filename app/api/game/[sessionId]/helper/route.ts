@@ -8,7 +8,7 @@ import {
   serverQuests,
 } from '@/src/server/quests/catalog';
 import { MAZE_QUEST_ID } from '@/src/game/quest-assignment';
-import { getHelperMaze, getMazeZones } from '@/src/server/maze/rules';
+import { getHelperMaze, getMazeZones, mazeFinish, mazeStart } from '@/src/server/maze/rules';
 import { ru } from '@/src/config/locale';
 import { isTestModeAvailable } from '@/src/server/lobby/test-mode';
 import { getToasterPuzzleConfig } from '@/src/server/quests/toaster-puzzle';
@@ -58,26 +58,51 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
     );
     if (!participant || participant.role !== 'agent') return jsonError(ru.lobby.noRoomAccess, 403);
 
-    const [{ data: assignments }, { data: completions }, { data: searchLock }] = await Promise.all([
-      admin
-        .from('quest_assignments')
-        .select('quest_id')
-        .eq('session_id', sessionId)
-        .eq('participant_id', participant.id),
-      admin.from('quest_completions').select('quest_id').eq('session_id', sessionId),
-      admin
-        .from('helper_search_locks')
-        .select('locked_until')
-        .eq('session_id', sessionId)
-        .eq('participant_id', participant.id)
-        .maybeSingle(),
-    ]);
+    const [{ data: assignments }, { data: completions }, { data: searchLock }, { data: session }] =
+      await Promise.all([
+        admin
+          .from('quest_assignments')
+          .select('quest_id')
+          .eq('session_id', sessionId)
+          .eq('participant_id', participant.id),
+        admin.from('quest_completions').select('quest_id').eq('session_id', sessionId),
+        admin
+          .from('helper_search_locks')
+          .select('locked_until')
+          .eq('session_id', sessionId)
+          .eq('participant_id', participant.id)
+          .maybeSingle(),
+        admin.from('game_sessions').select('started_at').eq('id', sessionId).maybeSingle(),
+      ]);
     if (!assignments || !completions) return jsonError(ru.lobby.updateRoomError, 500);
 
     const assignedIds = new Set(assignments.map((assignment) => assignment.quest_id));
     const completedQuestIds = completions
       .map((completion) => completion.quest_id)
       .filter((questId) => assignedIds.has(questId));
+    let mazePosition: { x: number; y: number } | undefined;
+    if (assignedIds.has(MAZE_QUEST_ID) && session?.started_at) {
+      const [{ data: progress }, { data: mazeCompletion }] = await Promise.all([
+        admin
+          .from('maze_progress')
+          .select('x, y')
+          .eq('session_id', sessionId)
+          .eq('run_started_at', session.started_at)
+          .maybeSingle(),
+        admin
+          .from('quest_completions')
+          .select('quest_id')
+          .eq('session_id', sessionId)
+          .eq('quest_id', MAZE_QUEST_ID)
+          .maybeSingle(),
+      ]);
+      mazePosition = mazeCompletion
+        ? mazeFinish
+        : progress
+          ? { x: progress.x, y: progress.y }
+          : mazeStart;
+    }
+
     return Response.json({
       completedQuestIds,
       beanCount: countBeansForQuests(completions.map((completion) => completion.quest_id)),
@@ -85,6 +110,7 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
       searchLockSeconds: searchLock
         ? Math.max(0, Math.ceil((Date.parse(searchLock.locked_until) - Date.now()) / 1000))
         : 0,
+      mazePosition,
     });
   } catch {
     return jsonError(ru.lobby.updateRoomError, 503);
@@ -159,6 +185,7 @@ export async function POST(request: Request, context: { params: Promise<{ sessio
     if (completionError) return jsonError(ru.gameplay.actionError, 500);
 
     let maze: ReturnType<typeof getHelperMaze> | undefined;
+    let mazePosition: { x: number; y: number } | undefined;
     if (quest.id === MAZE_QUEST_ID) {
       const { data: agents, error } = await admin
         .from('participants')
@@ -173,6 +200,32 @@ export async function POST(request: Request, context: { params: Promise<{ sessio
       const zones = getMazeZones(index, agents.length);
       if (zones.length === 0) return jsonError(ru.lobby.noRoomAccess, 403);
       maze = getHelperMaze(zones);
+      const { data: sessionState } = await admin
+        .from('game_sessions')
+        .select('started_at')
+        .eq('id', sessionId)
+        .maybeSingle();
+      if (sessionState?.started_at) {
+        const [{ data: progress }, { data: mazeCompletion }] = await Promise.all([
+          admin
+            .from('maze_progress')
+            .select('x, y')
+            .eq('session_id', sessionId)
+            .eq('run_started_at', sessionState.started_at)
+            .maybeSingle(),
+          admin
+            .from('quest_completions')
+            .select('quest_id')
+            .eq('session_id', sessionId)
+            .eq('quest_id', MAZE_QUEST_ID)
+            .maybeSingle(),
+        ]);
+        mazePosition = mazeCompletion
+          ? mazeFinish
+          : progress
+            ? { x: progress.x, y: progress.y }
+            : mazeStart;
+      }
     }
 
     return Response.json({
@@ -182,6 +235,7 @@ export async function POST(request: Request, context: { params: Promise<{ sessio
       instruction: quest.instruction,
       completed: Boolean(completion),
       maze,
+      mazePosition,
       ...(quest.id === 'toaster-time-machine'
         ? { toasterMapping: getToasterPuzzleConfig().helperMapping }
         : {}),
