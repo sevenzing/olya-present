@@ -58,7 +58,8 @@ body {
   pointer-events: auto;
 }
 .brand,
-.bean-card {
+.bean-card,
+.game-music-player {
   display: flex;
   align-items: center;
   background: rgba(255, 252, 247, 0.94);
@@ -94,6 +95,65 @@ body {
   font-size: 11px;
   color: #9b8879;
   margin-top: 2px;
+}
+.game-music-player {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 42px;
+  padding: 4px 8px;
+  border-radius: 16px;
+  color: #705a45;
+}
+.game-music-player button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.game-music-player button:hover:not(:disabled) {
+  background: #f4e9dc;
+}
+.game-music-player button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.game-music-player-track {
+  max-width: 150px;
+  overflow: hidden;
+  color: #8b7765;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game-music-player-volume {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-left: 4px;
+  color: #8b7765;
+}
+.game-music-player-volume input {
+  width: 64px;
+  accent-color: #9b7658;
+}
+.game-music-player-overlay {
+  position: absolute;
+  z-index: 40;
+  top: 22px;
+  right: 24px;
+}
+.game-music-player-host-entry {
+  position: fixed;
+  z-index: 40;
+  top: 22px;
+  right: 24px;
 }
 .bean-card {
   position: absolute;
@@ -576,6 +636,17 @@ body {
   }
   .brand {
     padding-right: 10px;
+  }
+  .game-music-player {
+    gap: 1px;
+    min-height: 38px;
+    padding: 3px;
+  }
+  .game-music-player-track {
+    display: none;
+  }
+  .game-music-player-volume input {
+    width: 48px;
   }
   .brand strong {
     font-size: 12px;
@@ -1123,6 +1194,9 @@ body {
   width: 100%;
   max-width: 1160px;
   margin: 0 auto 34px;
+}
+.lobby-topbar .game-music-player {
+  margin-left: auto;
 }
 .lobby-title-lockup {
   display: flex;
@@ -1974,7 +2048,12 @@ body {
     min-height: 450px;
   }
   .lobby-topbar {
+    flex-wrap: wrap;
+    gap: 12px;
     margin-bottom: 20px;
+  }
+  .lobby-topbar .game-music-player {
+    margin-left: 0;
   }
   .lobby-signout {
     top: 0;
