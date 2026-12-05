@@ -1,6 +1,6 @@
 # Current project state
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 ## Product stage
 
@@ -31,11 +31,13 @@ The product direction has expanded from a solo apartment quest into a live birth
 - TASK-015 routes object inspection through the same reusable character-dialogue presentation as the opening and ending. Object dialogue can alternate between Olya and the villain, with per-line speaker portrait states and animated text. The object menu closes while dialogue is open; the old bottom toast is reserved for statuses and errors. Localized object dialogue lives in `src/config/locale.ts`; the coffee machine also has an Inspect option beside its brew/progress action.
 - TASK-016 adds the toaster wire puzzle. The ten year-tagged photos are served as optimized files from `public/quests/toaster/`; editable photo/year data and a deliberately shuffled letter-to-year mapping live in `src/server/quests/toaster-puzzle.ts`. Only the assigned helper receives the mapping; the TV API receives photos and terminal letters but not the answer key. Connections persist in Supabase per session, incorrect wires are cleared while correct wires stay connected, and a correct solution awards the configured reward once.
 - TASK-017 adds the chicken code quest. Its instruction is sent only to the assigned helper, while the TV accepts the configured `aks-1050` code through the standard answer endpoint. Both new quests are included in the normal randomized assignment and bean total, bringing the current total to 13.
+- TASK-013 adds the shared coffee-bean reward flight from the completed quest to the counter, uses the shared bean icon, caps visual particles for larger rewards, and respects reduced-motion preferences.
 - TASK-014 supports independent public rooms created by anonymous screen sessions, with no shared single-room limit. The home page lists unfinished rooms for the current anonymous host and creates rooms that open at `/play/<public_id>`. Helpers join at `/join/<public_id>` and can leave before the game starts. Public room IDs are six uppercase letters or digits; UUIDs remain internal database identifiers. `/admin` uses the existing Supabase account restricted by `HOST_EMAIL`; it lists every room by creation time, and `/admin/<public_id>` opens its live controls. Admins can finish rooms and delete only finished rooms.
 - Admin room controls show helper roster, quest assignments/progress, bean total, and helper/quest lock countdowns. Commands can complete or reopen a quest, clear either lock, send either per-quest hint, send a one-line custom villain message, play one of four named draft dialogues, and replay the opening or post-coffee ending.
 - TV dialogue commands are stored in an ordered Supabase queue and acknowledged by the owning screen after display. Hints remain server-side until the host selects one; quests without a tailored draft receive a generic editable fallback.
 - TASK-009 persists coffee brewing and completion of the final dialogue in Supabase. The server checks that all configured quests are complete before brewing; a repeat brew request preserves the final-dialogue state. The test-room restart clears both fields.
 - Lobby database tests cover the agent-code pool, host registration, idempotent reconnect, nine-agent cap, and closed registration after start. Playwright covers the TV and helper lobby flow through the shared test room.
+- The lobby snapshot now returns the host ownership flag required to start roster polling and realtime updates; Playwright covers new guests appearing without a TV reload and the enabled start flow.
 - Dialogue E2E checks sprite states, hides the message-count indicator, confirms the apartment stays concealed before `mapReveal`, and waits through the five-second reveal and final camera event.
 - Helper quest errors and already-completed notices use a modal; opened instructions appear in a single title-and-italic-text box. The answer-format hint is sent separately from the private instruction text.
 - Olya's answer cooldown is restored from the server whenever a live quest dialog opens, counted down locally, and rechecked once when it reaches zero. Helper search locks use the same local countdown and server recheck behavior.
@@ -86,4 +88,4 @@ New TV rooms and guest phones use anonymous Supabase Auth sessions without a use
 
 ## Next useful step
 
-Apply outstanding migrations to hosted Supabase before deploying, including `202612040001_public_rooms_and_admin_commands.sql` and `202612040002_multiple_rooms_and_helper_exit.sql`, and set `HOST_EMAIL` in Vercel Production and Preview. Confirm the coffee ending and toaster puzzle migrations are also applied. See `docs/lobby-setup.md` and `docs/testing.md` for setup details.
+Verify that every migration through `202612040003_public_room_ids.sql` is applied to hosted Supabase, and set `HOST_EMAIL` in Vercel Production and Preview. Confirm the production GLB loads and run the lobby flow on the deployed site. See `docs/lobby-setup.md` and `docs/testing.md` for setup details.
