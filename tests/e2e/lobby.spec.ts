@@ -28,7 +28,7 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
 
   try {
     await tv.goto('/');
-    await tv.getByRole('button', { name: 'Создать комнату' }).click();
+    await tv.getByTestId('create-room-button').click();
 
     const joinUrl = await tv.locator('.lobby-link-row input').inputValue();
     expect(tv.url()).toMatch(/\/play\/[A-Z0-9]{6}$/);
@@ -36,6 +36,11 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
     if (!joinUrl) throw new Error('The lobby did not show a guest link.');
     const publicId = new URL(joinUrl).pathname.split('/').at(-1);
     if (!publicId) throw new Error('The guest URL did not contain a public room ID.');
+    const sessionId = await tv.evaluate(async (id) => {
+      const response = await fetch(`/api/lobby/${id}?host=1`);
+      const body = (await response.json()) as { session: { id: string } };
+      return body.session.id;
+    }, publicId);
     await tv.goto('/');
     const resumeRoomLink = tv.getByRole('link', { name: new RegExp(publicId) });
     await expect(resumeRoomLink).toBeVisible();
@@ -101,7 +106,7 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
         beanCount: number;
         beanTotal: number;
       };
-    }, new URL(joinUrl).pathname.split('/').at(-1));
+    }, sessionId);
     const laptopQuest = gameSnapshot.quests.find((quest) => quest.id === 'laptop-pinned-messages');
     if (!laptopQuest) throw new Error('The laptop quest is missing from the game snapshot.');
     expect(laptopQuest?.showCode).toMatch(/^show-\d{4}$/);
@@ -155,11 +160,6 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
     await unassignedGuest!.reload();
     await expect(unassignedGuest!.getByTestId('helper-code-submit')).toBeDisabled();
 
-    const sessionId = await tv.evaluate(async (id) => {
-      const response = await fetch(`/api/lobby/${id}?host=1`);
-      const body = (await response.json()) as { session: { id: string } };
-      return body.session.id;
-    }, publicId);
     const admin = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.SUPABASE_SECRET_KEY!,
@@ -235,7 +235,7 @@ test('host gathers guests, reconnects them without duplicates, and closes entry 
     const privateSnapshotStatus = await lateGuest.evaluate(async (id) => {
       const response = await fetch(`/api/lobby/${id}`);
       return response.status;
-    }, sessionId);
+    }, publicId);
     expect(privateSnapshotStatus).toBe(409);
 
     const forbiddenFinish = await lateGuest.evaluate(async (id) => {

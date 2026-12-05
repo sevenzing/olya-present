@@ -209,7 +209,12 @@ export function LobbyHost({ publicId }: { publicId?: string }) {
               {error}
             </p>
           )}
-          <button className="lobby-primary-button" disabled={isBusy} onClick={createLobby}>
+          <button
+            className="lobby-primary-button"
+            data-testid="create-room-button"
+            disabled={isBusy}
+            onClick={createLobby}
+          >
             {isBusy ? ru.lobby.creatingNewRoom : ru.lobby.createRoom}
           </button>
         </section>

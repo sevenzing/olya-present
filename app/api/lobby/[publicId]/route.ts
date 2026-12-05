@@ -80,6 +80,7 @@ export async function GET(request: Request, context: { params: Promise<{ publicI
         participant: participantWithIdentity,
         guests: guestsWithIdentity,
         assignments,
+        isOwner: isHost,
       });
     } catch {
       return jsonError(ru.lobby.guestsLoadError, 500);
