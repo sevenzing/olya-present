@@ -2,6 +2,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type GameSession = {
   id: string;
+  public_id: string;
   host_user_id: string;
   phase: 'lobby' | 'started' | 'finished';
   is_test: boolean;
@@ -133,6 +134,24 @@ export type Database = {
         Update: { locked_until?: string };
         Relationships: [];
       };
+      session_tv_commands: {
+        Row: {
+          id: number;
+          session_id: string;
+          command: Json;
+          created_at: string;
+          acknowledged_at: string | null;
+        };
+        Insert: {
+          id?: never;
+          session_id: string;
+          command: Json;
+          created_at?: string;
+          acknowledged_at?: string | null;
+        };
+        Update: { acknowledged_at?: string | null };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -153,6 +172,14 @@ export type Database = {
       };
       mark_session_ending_seen: {
         Args: { p_session_id: string };
+        Returns: boolean;
+      };
+      set_session_quest_completion: {
+        Args: { p_session_id: string; p_quest_id: string; p_completed: boolean };
+        Returns: boolean;
+      };
+      leave_game_lobby: {
+        Args: { p_session_id: string; p_user_id: string };
         Returns: boolean;
       };
       create_game_lobby: {

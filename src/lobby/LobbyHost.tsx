@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useState } from 'react';
-import { QrCode, Users, LogOut, Sparkles, Copy, Check } from 'lucide-react';
+import { Check, Copy, QrCode, Sparkles, Users } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { getSupabaseBrowserClient } from '@/src/server/supabase/browser';
 import { ru } from '@/src/config/locale';
@@ -14,47 +14,71 @@ const PrototypeGame = dynamic(() => import('../App'), {
   loading: () => <div className="scene-loading">{ru.app.loadingApartment}</div>,
 });
 
-const emptyLobby: LobbySnapshot = { session: null, guests: [] };
+type PublicLobbySnapshot = LobbySnapshot & { isOwner: boolean };
+const emptyLobby: PublicLobbySnapshot = { session: null, guests: [], isOwner: false };
 
 async function readResponse(response: Response) {
-  const body = (await response.json()) as { error?: string } & LobbySnapshot;
+  const body = (await response.json()) as { error?: string } & PublicLobbySnapshot;
   if (!response.ok) throw new Error(body.error || ru.lobby.genericActionError);
   return body;
 }
 
-export function LobbyHost() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [lobby, setLobby] = useState<LobbySnapshot>(emptyLobby);
+async function ensureUser() {
+  const supabase = getSupabaseBrowserClient();
+  const { data } = await supabase.auth.getSession();
+  if (data.session) return;
+
+  const { data: anonymous, error } = await supabase.auth.signInAnonymously();
+  if (error || !anonymous.user) throw new Error(ru.lobby.sessionSetupError);
+}
+
+export function LobbyHost({ publicId }: { publicId?: string }) {
+  const [lobby, setLobby] = useState<PublicLobbySnapshot>(emptyLobby);
   const [isChecking, setChecking] = useState(true);
-  const [isSignedIn, setSignedIn] = useState(false);
   const [isBusy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [origin, setOrigin] = useState('');
+  const [isConfigured, setConfigured] = useState(true);
   const [isLinkCopied, setLinkCopied] = useState(false);
+  const [rooms, setRooms] = useState<LobbySession[]>([]);
 
   const refreshLobby = useCallback(async () => {
-    const response = await fetch('/api/lobby', { cache: 'no-store' });
+    await ensureUser();
+    const response = await fetch(publicId ? `/api/lobby/${publicId}?host=1` : '/api/lobby', {
+      cache: 'no-store',
+    });
+    if (!publicId) {
+      const body = (await response.json()) as { rooms?: LobbySession[]; error?: string };
+      if (!response.ok) throw new Error(body.error || ru.lobby.genericActionError);
+      setRooms(body.rooms ?? []);
+      return;
+    }
     const nextLobby = await readResponse(response);
-    setSignedIn(true);
-    setLobby(nextLobby);
-  }, []);
+    setLobby((current) =>
+      current.session?.phase === 'finished' && !nextLobby.session ? current : nextLobby,
+    );
+  }, [publicId]);
 
   useEffect(() => {
     setOrigin(window.location.origin);
-
-    fetch('/api/lobby', { cache: 'no-store' })
-      .then(readResponse)
-      .then((nextLobby) => {
-        setSignedIn(true);
-        setLobby(nextLobby);
-      })
-      .catch(() => {})
+    setConfigured(
+      Boolean(
+        process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+      ),
+    );
+    refreshLobby()
+      .catch((loadError) =>
+        setError(loadError instanceof Error ? loadError.message : ru.lobby.connectError),
+      )
       .finally(() => setChecking(false));
-  }, []);
+  }, [refreshLobby]);
 
   useEffect(() => {
-    if (!lobby.session || lobby.session.phase === 'finished') return;
+    if (!publicId) {
+      const refreshInterval = window.setInterval(() => void refreshLobby(), 5000);
+      return () => window.clearInterval(refreshInterval);
+    }
+    if (!lobby.session || !lobby.isOwner || lobby.session.phase === 'finished') return;
 
     const supabase = getSupabaseBrowserClient();
     const channel = supabase
@@ -67,39 +91,20 @@ export function LobbyHost() {
       window.clearInterval(refreshInterval);
       void supabase.removeChannel(channel);
     };
-  }, [lobby.session, refreshLobby]);
-
-  const signIn = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setBusy(true);
-    setError('');
-
-    try {
-      const supabase = getSupabaseBrowserClient();
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (signInError) throw new Error(ru.lobby.signInError);
-      await refreshLobby();
-      setPassword('');
-    } catch (signInError) {
-      setError(signInError instanceof Error ? signInError.message : ru.lobby.genericSignInError);
-    } finally {
-      setBusy(false);
-    }
-  };
+  }, [lobby.isOwner, lobby.session, publicId, refreshLobby]);
 
   const createLobby = async () => {
     setBusy(true);
     setError('');
 
     try {
+      await ensureUser();
       const nextLobby = await readResponse(
         await fetch('/api/lobby', { method: 'POST', cache: 'no-store' }),
       );
-      setSignedIn(true);
-      setLobby(nextLobby);
+      if (nextLobby.session?.public_id) {
+        window.location.assign(`/play/${nextLobby.session.public_id}`);
+      }
     } catch (createError) {
       setError(createError instanceof Error ? createError.message : ru.lobby.createError);
     } finally {
@@ -139,21 +144,20 @@ export function LobbyHost() {
     setLobby((current) => ({ ...current, session: body.session }));
   };
 
-  const signOut = async () => {
-    await getSupabaseBrowserClient().auth.signOut();
-    setSignedIn(false);
-    setLobby(emptyLobby);
-    setError('');
-  };
-
   const copyJoinUrl = async () => {
     await navigator.clipboard.writeText(joinUrl);
     setLinkCopied(true);
     window.setTimeout(() => setLinkCopied(false), 1600);
   };
 
-  if (lobby.session?.phase === 'started') {
+  if (publicId && lobby.session?.phase === 'started' && lobby.isOwner) {
     return <PrototypeGame onEndGame={finishGame} liveSessionId={lobby.session.id} />;
+  }
+
+  if (publicId && lobby.session?.phase === 'finished' && lobby.isOwner) {
+    return (
+      <FinishedRoom isHost isBusy={isBusy} error={error} onCreateRoom={() => void createLobby()} />
+    );
   }
 
   if (isChecking) {
@@ -164,7 +168,7 @@ export function LobbyHost() {
     );
   }
 
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
+  if (!isConfigured) {
     return (
       <main className="lobby-screen">
         <section className="lobby-card lobby-message-card">
@@ -179,86 +183,49 @@ export function LobbyHost() {
     );
   }
 
-  if (!isSignedIn) {
+  if (!publicId) {
     return (
       <main className="lobby-screen">
         <section className="lobby-card host-entry-card">
           <div className="lobby-brand-icon">
             <span>☕</span>
           </div>
-          <p className="eyebrow">{ru.lobby.brand}</p>
-          <h1>{ru.lobby.hostRoom}</h1>
-          <p className="lobby-copy">{ru.lobby.hostLoginIntro}</p>
-
-          <form className="lobby-form" onSubmit={signIn}>
-            <label>
-              {ru.lobby.email}
-              <input
-                autoComplete="username"
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
-              />
-            </label>
-            <label>
-              {ru.lobby.password}
-              <input
-                autoComplete="current-password"
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-              />
-            </label>
-            {error && (
-              <p className="lobby-error" role="alert">
-                {error}
-              </p>
-            )}
-            <button className="lobby-primary-button" disabled={isBusy} type="submit">
-              {isBusy ? ru.lobby.signingIn : ru.lobby.signIn}
-            </button>
-          </form>
-        </section>
-      </main>
-    );
-  }
-
-  if (!lobby.session) {
-    return (
-      <main className="lobby-screen">
-        <section className="lobby-card host-entry-card">
-          <div className="lobby-brand-icon">
-            <span>☕</span>
-          </div>
-          <p className="eyebrow">{ru.lobby.brand}</p>
+          <p className="eyebrow">{ru.lobby.birthday}</p>
           <h1>{ru.lobby.createTitle}</h1>
-          <p className="lobby-copy">{ru.lobby.createText}</p>
+          {rooms.length > 0 && (
+            <div className="lobby-guest-list" aria-label="Активные комнаты">
+              {rooms.map((room) => (
+                <a className="lobby-guest-row" key={room.id} href={`/play/${room.public_id}`}>
+                  <span>
+                    {ru.admin.createdAt(new Date(room.created_at).toLocaleString('ru-RU'))}
+                  </span>
+                  <span>{room.public_id}</span>
+                </a>
+              ))}
+            </div>
+          )}
+          {error && (
+            <p className="lobby-error" role="alert">
+              {error}
+            </p>
+          )}
           <button className="lobby-primary-button" disabled={isBusy} onClick={createLobby}>
-            {ru.lobby.createRoom}
-          </button>
-          <button className="lobby-text-button" onClick={signOut}>
-            {ru.lobby.signOut}
+            {isBusy ? ru.lobby.creatingNewRoom : ru.lobby.createRoom}
           </button>
         </section>
       </main>
     );
   }
 
-  if (lobby.session.phase === 'finished') {
+  if (!lobby.session || lobby.session.phase === 'finished') {
     return (
-      <FinishedRoom
-        isHost
-        isBusy={isBusy}
-        error={error}
-        onCreateRoom={createLobby}
-        onSignOut={signOut}
-      />
+      <main className="lobby-screen">
+        <div className="lobby-loading">{ru.lobby.roomNotFound}</div>
+      </main>
     );
   }
 
-  const joinUrl = `${origin}/join/${lobby.session.id}`;
+  const joinUrl = `${origin}/join/${lobby.session.public_id}`;
 
   return (
     <main className="lobby-screen lobby-screen-room">
@@ -272,14 +239,6 @@ export function LobbyHost() {
             <h1>{ru.lobby.gathering}</h1>
           </div>
         </div>
-        <button
-          className="lobby-icon-button lobby-signout"
-          onClick={signOut}
-          aria-label={ru.lobby.signOut}
-          title={ru.lobby.signOut}
-        >
-          <LogOut size={20} />
-        </button>
       </header>
 
       <section className="lobby-layout">
@@ -362,7 +321,7 @@ export function LobbyHost() {
             <p>{ru.lobby.startWhenReady}</p>
             <button
               className="lobby-primary-button"
-              disabled={isBusy || lobby.guests.length === 0}
+              disabled={isBusy || !lobby.isOwner || lobby.guests.length === 0}
               onClick={startGame}
             >
               {isBusy ? ru.lobby.starting : ru.lobby.start}

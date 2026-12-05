@@ -141,9 +141,11 @@ export function GameComplete() {
 export function ObjectDialogueScene({
   dialogue,
   onClose,
+  className = '',
 }: {
   dialogue: ObjectDialogue;
   onClose: () => void;
+  className?: string;
 }) {
   const lines: readonly DialogueSpeech[] =
     typeof dialogue === 'string' ? [{ speaker: 'olya', state: 'talk', text: dialogue }] : dialogue;
@@ -165,7 +167,7 @@ export function ObjectDialogueScene({
     <div
       aria-labelledby="inspect-dialogue-speaker"
       aria-modal="true"
-      className="dialogue-scene dialogue-scene-inspect"
+      className={`dialogue-scene dialogue-scene-inspect ${className}`.trim()}
       data-testid="object-dialogue"
       role="dialog"
     >

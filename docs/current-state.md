@@ -1,10 +1,10 @@
 # Current project state
 
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 
 ## Product stage
 
-The product direction has expanded from a solo apartment quest into a live birthday experience for Olya and 7 expected guests, with a maximum of 9. The current quest inventory has 13 entries after adding the toaster wire puzzle and chicken code quest. Host admin tools remain planned in `docs/plans/first-multiplayer-stage.md`. See `docs/product-brief.md` and `docs/owner-inputs.md` for confirmed direction and owner-supplied prerequisites.
+The product direction has expanded from a solo apartment quest into a live birthday experience for Olya and 7 expected guests, with a maximum of 9. The current quest inventory has 13 entries after adding the toaster wire puzzle and chicken code quest. Public rooms and Supabase-authenticated admin controls are implemented. See `docs/product-brief.md` and `docs/owner-inputs.md` for confirmed direction and owner-supplied prerequisites.
 
 ## Implemented prototype
 
@@ -13,6 +13,7 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Mouse camera controls, object selection, contextual interactions, hover highlighting, and wall visibility mode.
 - Object hover style is selected in `src/scene/highlight-config.ts`: the default is a white silhouette outline based on the object's meshes; the previous bounding-box outline remains available as `bounds`.
 - Multiplayer coffee-bean progression and a coffee-machine ending. Quest completion, rewards, coffee brewing, and final-dialogue completion are stored in Supabase and restored after TV reload.
+- Admin-sent hints and dialogue commands display over open game dialogs and opening/ending scenes on the TV; closing the message returns to the underlying scene. The apartment stays hidden until the opening's `mapReveal` event, including across game-state polling and opening replay. TV command deduplication stays outside state updaters so React Strict Mode does not discard commands during development.
 - Settings include wall visibility and the host's finish-game action.
 - The scene and quest flow were visually checked in a desktop browser after the Next.js migration. The production build and formatting check passed.
 - Camera reset controls were removed from the HUD and settings; the scene still frames itself automatically on load.
@@ -30,6 +31,9 @@ The product direction has expanded from a solo apartment quest into a live birth
 - TASK-015 routes object inspection through the same reusable character-dialogue presentation as the opening and ending. Object dialogue can alternate between Olya and the villain, with per-line speaker portrait states and animated text. The object menu closes while dialogue is open; the old bottom toast is reserved for statuses and errors. Localized object dialogue lives in `src/config/locale.ts`; the coffee machine also has an Inspect option beside its brew/progress action.
 - TASK-016 adds the toaster wire puzzle. The ten year-tagged photos are served as optimized files from `public/quests/toaster/`; editable photo/year data and a deliberately shuffled letter-to-year mapping live in `src/server/quests/toaster-puzzle.ts`. Only the assigned helper receives the mapping; the TV API receives photos and terminal letters but not the answer key. Connections persist in Supabase per session, incorrect wires are cleared while correct wires stay connected, and a correct solution awards the configured reward once.
 - TASK-017 adds the chicken code quest. Its instruction is sent only to the assigned helper, while the TV accepts the configured `aks-1050` code through the standard answer endpoint. Both new quests are included in the normal randomized assignment and bean total, bringing the current total to 13.
+- TASK-014 supports independent public rooms created by anonymous screen sessions, with no shared single-room limit. The home page lists unfinished rooms for the current anonymous host and creates rooms that open at `/play/<public_id>`. Helpers join at `/join/<public_id>` and can leave before the game starts. Public room IDs are six uppercase letters or digits; UUIDs remain internal database identifiers. `/admin` uses the existing Supabase account restricted by `HOST_EMAIL`; it lists every room by creation time, and `/admin/<public_id>` opens its live controls. Admins can finish rooms and delete only finished rooms.
+- Admin room controls show helper roster, quest assignments/progress, bean total, and helper/quest lock countdowns. Commands can complete or reopen a quest, clear either lock, send either per-quest hint, send a one-line custom villain message, play one of four named draft dialogues, and replay the opening or post-coffee ending.
+- TV dialogue commands are stored in an ordered Supabase queue and acknowledged by the owning screen after display. Hints remain server-side until the host selects one; quests without a tailored draft receive a generic editable fallback.
 - TASK-009 persists coffee brewing and completion of the final dialogue in Supabase. The server checks that all configured quests are complete before brewing; a repeat brew request preserves the final-dialogue state. The test-room restart clears both fields.
 - Lobby database tests cover the agent-code pool, host registration, idempotent reconnect, nine-agent cap, and closed registration after start. Playwright covers the TV and helper lobby flow through the shared test room.
 - Dialogue E2E checks sprite states, hides the message-count indicator, confirms the apartment stays concealed before `mapReveal`, and waits through the five-second reveal and final camera event.
@@ -49,7 +53,6 @@ The product direction has expanded from a solo apartment quest into a live birth
 ## Not implemented yet
 
 - Final owner-edited quest instructions and answer wording.
-- Host/admin controls from a phone.
 
 ## Recently clarified for v1
 
@@ -70,7 +73,7 @@ Player-facing text is centralized in `src/config/locale.ts`. Quest definitions a
 
 Quest windows share the `src/ui/QuestModal.tsx` shell. `SimpleAnswerQuestModal`, `ToasterQuestModal`, and `MazeQuestModal` provide quest-specific content and behavior.
 
-The lobby and quest loop use Supabase sessions. `/mock` shares the current environment's Supabase project and keeps its test session marked with `is_test`; it does not ask for a password. The hosting architecture is documented in `docs/decisions/001-multiplayer-session-backend.md`; setup steps are in `docs/lobby-setup.md`. Supabase Free may pause after a week of low activity, so check its status close to the event.
+New TV rooms and guest phones use anonymous Supabase Auth sessions without a user-facing login. `/admin` uses the existing Supabase account and checks its email against `HOST_EMAIL`. `/mock` shares the current environment's Supabase project and keeps its test session marked with `is_test`; it does not ask for a password. The hosting architecture is documented in `docs/decisions/001-multiplayer-session-backend.md`; setup steps are in `docs/lobby-setup.md`. Supabase Free may pause after a week of low activity, so check its status close to the event.
 
 ## Scene issues and requirements
 
@@ -83,4 +86,4 @@ The lobby and quest loop use Supabase sessions. `/mock` shares the current envir
 
 ## Next useful step
 
-Apply any outstanding migrations to hosted Supabase before deploying. TASK-009 adds `202612030001_coffee_ending_state.sql`; it is applied to local Supabase and must be applied to the hosted project. Local E2E passed against the local database after this migration. The CLI needed the ignored `supabase/.temp/rest-version` override to use PostgREST `v16.3` because the requested `v17.1` image is not published yet. See `docs/testing.md` for the startup workaround.
+Apply outstanding migrations to hosted Supabase before deploying, including `202612040001_public_rooms_and_admin_commands.sql` and `202612040002_multiple_rooms_and_helper_exit.sql`, and set `HOST_EMAIL` in Vercel Production and Preview. Confirm the coffee ending and toaster puzzle migrations are also applied. See `docs/lobby-setup.md` and `docs/testing.md` for setup details.

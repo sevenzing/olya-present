@@ -1,14 +1,12 @@
 import { createAdminSupabaseClient } from '@/src/server/supabase/server';
-import { getRequestUser, isConfiguredHost } from '@/src/server/lobby/auth';
+import { getRequestUser } from '@/src/server/lobby/auth';
 import { isUuid, jsonError } from '@/src/server/lobby/http';
 import { ru } from '@/src/config/locale';
 
 export async function POST(request: Request) {
   try {
     const { user } = await getRequestUser();
-    if (!user || !isConfiguredHost(user.email)) {
-      return jsonError(ru.lobby.hostSignInRequired, 401);
-    }
+    if (!user) return jsonError(ru.lobby.guestAuthRequired, 401);
 
     let sessionId = '';
     try {

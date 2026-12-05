@@ -1,5 +1,5 @@
 import { createAdminSupabaseClient } from '@/src/server/supabase/server';
-import { getRequestUser, isConfiguredHost } from '@/src/server/lobby/auth';
+import { getRequestUser } from '@/src/server/lobby/auth';
 import { isUuid, jsonError } from '@/src/server/lobby/http';
 import { isTestModeAvailable } from '@/src/server/lobby/test-mode';
 import { countBeansForQuests, getTotalBeanReward, serverQuests } from '@/src/server/quests/catalog';
@@ -31,9 +31,7 @@ export async function POST(request: Request, context: Context) {
     }
     if (!(session.is_test && isTestModeAvailable())) {
       const { user } = await getRequestUser();
-      if (!user || !isConfiguredHost(user.email)) {
-        return jsonError(ru.lobby.hostSignInRequired, 401);
-      }
+      if (!user) return jsonError(ru.lobby.guestAuthRequired, 401);
       if (session.host_user_id !== user.id) return jsonError(ru.lobby.noRoomAccess, 403);
     }
 

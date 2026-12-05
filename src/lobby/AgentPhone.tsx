@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState } from 'react';
-import { Users } from 'lucide-react';
+import { LogOut, Users } from 'lucide-react';
 import { ru } from '@/src/config/locale';
 import { MazeBoard, type MazeHelperMap } from '@/src/ui/MazeBoard';
 
@@ -11,6 +11,7 @@ type AgentPhoneProps = {
   guestCount: number;
   sessionId?: string;
   testParticipantId?: string;
+  onExit?: () => void;
 };
 
 export function AgentPhone({
@@ -21,6 +22,7 @@ export function AgentPhone({
   guestCount,
   sessionId,
   testParticipantId,
+  onExit,
 }: AgentPhoneProps) {
   const [code, setCode] = useState('');
   const [instruction, setInstruction] = useState<{
@@ -158,6 +160,17 @@ export function AgentPhone({
 
   return (
     <section className="lobby-card agent-card">
+      {phase === 'lobby' && onExit && (
+        <button
+          type="button"
+          className="agent-exit-button"
+          onClick={onExit}
+          aria-label={ru.lobby.signOut}
+          title={ru.lobby.signOut}
+        >
+          <LogOut size={19} />
+        </button>
+      )}
       <div className="lobby-brand-icon">
         <span>☕</span>
       </div>

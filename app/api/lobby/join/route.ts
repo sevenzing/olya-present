@@ -1,12 +1,12 @@
 import { createAdminSupabaseClient } from '@/src/server/supabase/server';
 import { getRequestUser } from '@/src/server/lobby/auth';
-import { isUuid, jsonError } from '@/src/server/lobby/http';
+import { isPublicRoomId, jsonError } from '@/src/server/lobby/http';
 import { addHelperIdentities, addParticipantHelperIdentity } from '@/src/server/lobby/helpers';
 import { getParticipantQuestAssignments } from '@/src/server/lobby/quest-assignments';
 import { ru } from '@/src/config/locale';
 
 type JoinBody = {
-  sessionId?: unknown;
+  publicId?: unknown;
   displayName?: unknown;
 };
 
@@ -34,14 +34,23 @@ export async function POST(request: Request) {
       return jsonError(ru.lobby.malformedInvite, 400);
     }
 
-    const sessionId = typeof body.sessionId === 'string' ? body.sessionId : '';
+    const publicId = typeof body.publicId === 'string' ? body.publicId : '';
     const displayName = typeof body.displayName === 'string' ? body.displayName.trim() : '';
-    if (!isUuid(sessionId)) return jsonError(ru.lobby.malformedLink, 400);
+    if (!isPublicRoomId(publicId)) return jsonError(ru.lobby.malformedLink, 400);
     if (!displayName || displayName.length > 40) {
       return jsonError(ru.lobby.nameLength, 400);
     }
 
     const admin = createAdminSupabaseClient();
+    const { data: sessionToJoin, error: lookupError } = await admin
+      .from('game_sessions')
+      .select('id')
+      .eq('public_id', publicId)
+      .maybeSingle();
+    if (lookupError) return jsonError(ru.lobby.joinError, 500);
+    if (!sessionToJoin) return jsonError(ru.lobby.roomNotFound, 404);
+    const sessionId = sessionToJoin.id;
+
     const { data: participant, error } = await admin.rpc('join_game_lobby', {
       p_session_id: sessionId,
       p_user_id: user.id,
@@ -54,7 +63,7 @@ export async function POST(request: Request) {
 
     const { data: session, error: sessionError } = await admin
       .from('game_sessions')
-      .select('id, phase, created_at, started_at, finished_at, intro_complete')
+      .select('id, public_id, phase, created_at, started_at, finished_at, intro_complete')
       .eq('id', sessionId)
       .single();
 
