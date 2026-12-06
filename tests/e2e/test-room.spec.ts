@@ -287,8 +287,8 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   if (completionSeedError) throw completionSeedError;
 
   await expect(tv.getByTestId('object-dialogue')).toBeVisible({ timeout: 7000 });
-  await tv.getByTestId('object-dialogue-next').click();
-  await tv.getByTestId('object-dialogue-next').click();
+  const nextDialogueButton = tv.getByTestId('object-dialogue-next');
+  while (await nextDialogueButton.count()) await nextDialogueButton.click();
   await tv.getByTestId('object-dialogue-close').click();
   await expect(tv.getByTestId('object-dialogue')).toHaveCount(0);
 
@@ -302,7 +302,7 @@ test('the no-login test room runs helper lookup and quest completion against Sup
 
   await expect(tv.locator('[data-dialogue-scene="ending"]')).toBeVisible({ timeout: 7000 });
   const nextLine = tv.getByTestId('dialogue-next');
-  for (let index = 0; index < 5; index += 1) await nextLine.click();
+  while (await nextLine.count()) await nextLine.click();
   await expect(tv.locator('[data-dialogue-event="giftReveal"]')).toBeVisible();
   await expect(tv.locator('.game')).toHaveAttribute('data-game-phase', 'playing', {
     timeout: 5000,
