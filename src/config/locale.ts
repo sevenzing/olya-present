@@ -477,6 +477,22 @@ export const ru = {
     ],
     washingMachine: 'Стиральная машина',
     washingMachineDescription: 'Внутри, кажется, можно ненадолго заблудиться.',
+    oven: 'Плита',
+    ovenDescription: [
+      {
+        speaker: 'olya',
+        state: 'talk',
+        text: 'Почему-то плита выглядит белой и без текстурок. Лев, тут как будто баг!',
+      },
+      { speaker: 'villain', state: 'talk', text: 'Черт, я думал никто не заметит!' },
+    ] satisfies DialogueEntry[],
+    workRoomChair: 'Кресло',
+    workRoomChairDescription:
+      'Это моя вешалка для одежды, ой, то есть это мое креслице любимое, дааа, точно, ага',
+    showerCabinet: 'Шкафчик в ванной',
+    showerCabinetDescription: 'Место где создаются блюмбы...',
+    bathroomToilet: 'Туалет',
+    bathroomToiletDescription: 'Туалетный юмор я конечно люблю, но шутить про какашки не буду',
     exerciseBook: 'Тетрадь',
     exerciseBookDescription: 'Пишу сюда заметки каждое утро. Интересно я заметка или утро? Лееееев',
     fridge: 'Холодильник',

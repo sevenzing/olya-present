@@ -152,6 +152,7 @@ const bigRoomObjectIds = new Set([
   'coffee-machine',
 ]);
 const objectRooms: Partial<Record<InteractiveObject['id'], RoomId>> = {
+  'shower-cabinet': 'bathroom-two',
   'laptop-work-room-model': 'work-room',
   'laptop-big-room-model': 'big-room',
   'quest-empty-frame-above-sofa': 'work-room',

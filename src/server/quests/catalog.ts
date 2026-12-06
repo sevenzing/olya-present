@@ -58,7 +58,7 @@ export const serverQuests: ServerQuest[] = [
     showCode: 'show-5892',
     instruction: 'Я точно видел, что у одного из помощников в телеграмме необычное описание...',
     reward: 12,
-    accepts: aksCodeAnswer('aks-0711'),
+    accepts: aksCodeAnswer('aks-0712'),
   },
   {
     id: 'connect-four-red-counters',
@@ -140,7 +140,7 @@ export const serverQuests: ServerQuest[] = [
     title: 'Куриное предательство',
     answerType: 'Ответ в формате кода aks-####',
     objectId: 'chicken',
-    showCode: 'show-5010',
+    showCode: 'show-5210',
     instruction:
       'Говорят, что курица без головы может жить еще несколько минут! Интересно, сколько может прожить Лего курица без головы?',
     reward: 12,

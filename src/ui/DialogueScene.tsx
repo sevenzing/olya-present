@@ -59,7 +59,6 @@ export function DialogueScene({
   const [entryIndex, setEntryIndex] = useState(0);
   const entry = lines[entryIndex];
   const speech = isSpeech(entry) ? entry : null;
-  const speakers = new Set(lines.filter(isSpeech).map(({ speaker }) => speaker));
   const hasMoreSpeech = lines.slice(entryIndex + 1).some(isSpeech);
   const actionLabel = hasMoreSpeech
     ? ru.dialogue.continue
@@ -115,7 +114,6 @@ export function DialogueScene({
         lineKey={`${mode}-${entryIndex}`}
         lineTestId="dialogue-line"
         onAdvance={advance}
-        speakers={speakers}
         speech={speech}
       />
     </div>
@@ -135,7 +133,6 @@ export function ObjectDialogueScene({
     typeof dialogue === 'string' ? [{ speaker: 'olya', state: 'talk', text: dialogue }] : dialogue;
   const [lineIndex, setLineIndex] = useState(0);
   const currentLine = lines[lineIndex];
-  const speakers = new Set(lines.map(({ speaker }) => speaker));
   const isLastLine = lineIndex === lines.length - 1;
 
   useEffect(() => {
@@ -169,7 +166,6 @@ export function ObjectDialogueScene({
 
           setLineIndex((current) => current + 1);
         }}
-        speakers={speakers}
         speech={currentLine}
       />
     </div>
@@ -184,7 +180,6 @@ function DialoguePresentation({
   buttonTestId,
   lineTestId,
   labelledBy,
-  speakers,
 }: {
   speech: DialogueSpeech;
   lineKey: string;
@@ -193,7 +188,6 @@ function DialoguePresentation({
   buttonTestId: string;
   lineTestId: string;
   labelledBy?: string;
-  speakers: ReadonlySet<DialogueSpeech['speaker']>;
 }) {
   const characters = Array.from(speech.text);
   const [visibleCharacterCount, setVisibleCharacterCount] = useState(0);
@@ -219,13 +213,11 @@ function DialoguePresentation({
 
   return (
     <div className="dialogue-layout">
-      {speech.speaker === 'olya' && (
-        <CharacterPortrait
-          character="olya"
-          state={speech.speaker === 'olya' ? speech.state : 'idle'}
-          active={speech.speaker === 'olya'}
-        />
-      )}
+      <CharacterPortrait
+        character="olya"
+        state={speech.speaker === 'olya' ? speech.state : 'idle'}
+        active={speech.speaker === 'olya'}
+      />
       <section aria-live="polite" aria-labelledby={labelledBy} className="dialogue-panel">
         <p className="dialogue-speaker" id={labelledBy}>
           {ru.dialogue.characters[speech.speaker].name}
@@ -247,13 +239,11 @@ function DialoguePresentation({
           <span aria-hidden="true">→</span>
         </button>
       </section>
-      {speech.speaker === 'villain' && (
-        <CharacterPortrait
-          character="villain"
-          state={speech.speaker === 'villain' ? speech.state : 'idle'}
-          active={speech.speaker === 'villain'}
-        />
-      )}
+      <CharacterPortrait
+        character="villain"
+        state={speech.speaker === 'villain' ? speech.state : 'idle'}
+        active={speech.speaker === 'villain'}
+      />
     </div>
   );
 }

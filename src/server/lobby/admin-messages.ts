@@ -32,4 +32,15 @@ export const adminMessages: { id: string; title: string; lines: DialogueSpeech[]
       { speaker: 'olya', state: 'talk', text: 'Нет, я сама разберусь, спасибо, мистер Злюкинс' },
     ],
   },
+  {
+    id: 'walls-reminder',
+    title: 'про стены',
+    lines: [
+      {
+        speaker: 'villain',
+        state: 'talk',
+        text: 'Кстати, если стены мешают, их можно выключить в настройках, они сверху справа, успехов. Ой, то есть, мухахахаха!',
+      },
+    ],
+  },
 ];

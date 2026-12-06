@@ -72,7 +72,7 @@ export default function App({
   const [isEndingGame, setEndingGame] = useState(false);
   const [endGameError, setEndGameError] = useState('');
   const [gamePhase, setGamePhase] = useState<GamePhase>('loading');
-  const [wallsCutaway, setWallsCutaway] = useState(true);
+  const [wallsCutaway, setWallsCutaway] = useState(false);
   const [isSceneReady, setSceneReady] = useState(false);
   const [isMapRevealed, setMapRevealed] = useState(false);
   const [focusOttoman, setFocusOttoman] = useState<() => void>(() => () => {});
