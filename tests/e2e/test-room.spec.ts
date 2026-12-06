@@ -287,8 +287,8 @@ test('the no-login test room runs helper lookup and quest completion against Sup
   if (completionSeedError) throw completionSeedError;
 
   await expect(tv.getByTestId('object-dialogue')).toBeVisible({ timeout: 7000 });
-  await tv.getByTestId('object-dialogue-next').click();
-  await tv.getByTestId('object-dialogue-next').click();
+  const nextDialogueButton = tv.getByTestId('object-dialogue-next');
+  while (await nextDialogueButton.count()) await nextDialogueButton.click();
   await tv.getByTestId('object-dialogue-close').click();
   await expect(tv.getByTestId('object-dialogue')).toHaveCount(0);
 
