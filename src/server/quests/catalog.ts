@@ -78,9 +78,9 @@ export const serverQuests: ServerQuest[] = [
     objectId: 'quest-red-book-sofa-right-arm',
     showCode: 'show-5097',
     instruction:
-      'Как-то раз я узнал номер у последней страницы Олиной книги "Смешная история"... после этого я не мог уснуть...',
+      'На какой странице закладка в этой книге?',
     reward: 4,
-    accepts: integerRange(387, 389),
+    accepts: integerRange(147, 160),
   },
   {
     id: 'laptop-pinned-messages',
