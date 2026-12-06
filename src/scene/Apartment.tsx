@@ -319,15 +319,6 @@ function ApartmentModel({
   };
 
   useEffect(() => {
-    clone.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) {
-        const m = o as THREE.Mesh;
-        m.castShadow = true;
-        m.receiveShadow = true;
-      }
-    });
-  }, [clone]);
-  useEffect(() => {
     const handleLeave = () => publishHover(null);
     gl.domElement.addEventListener('pointerleave', handleLeave);
     return () => gl.domElement.removeEventListener('pointerleave', handleLeave);
@@ -715,6 +706,11 @@ export function Apartment({
   openedRooms: ReadonlySet<RoomId>;
   onDoorPick: (doorId: string, point: { x: number; y: number }) => void;
 }) {
+  const daylightTarget = useMemo(() => {
+    const target = new THREE.Object3D();
+    target.position.set(15, -7.117, 12);
+    return target;
+  }, []);
   const { scene } = useGLTF(apartmentModelUrl);
   const [sceneBounds, setSceneBounds] = useState<THREE.Box3 | null>(null);
   const markSceneReady = useCallback(
@@ -726,22 +722,16 @@ export function Apartment({
   );
   return (
     <Canvas
-      shadows
       dpr={[1, 1.6]}
       camera={{ position: [9, 11, 13], fov: 34, near: 0.5, far: 500 }}
       onPointerMissed={onDismiss}
       onContextMenu={(e) => e.preventDefault()}
-      gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.36 }}
+      gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.55 }}
     >
       <color attach="background" args={['#eee8df']} />
-      <ambientLight intensity={0.48} />
-      <directionalLight
-        position={[4, 10, 6]}
-        intensity={1}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-      />
-      <Environment preset="apartment" />
+      <directionalLight position={[32, 10, 10]} target={daylightTarget} intensity={1.8} />
+      <primitive object={daylightTarget} />
+      <Environment preset="apartment" environmentIntensity={0.85} />
       <Bounds margin={1.45}>
         <ApartmentModel
           onPick={onPick}

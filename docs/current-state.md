@@ -16,7 +16,7 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Object hover style is selected in `src/scene/highlight-config.ts`: the default is a white silhouette outline based on the object's meshes; the previous bounding-box outline remains available as `bounds`.
 - Multiplayer coffee-bean progression and a coffee-machine ending. Quest completion, rewards, coffee brewing, and final-dialogue completion are stored in Supabase and restored after TV reload.
 - Admin-sent hints and dialogue commands display over open game dialogs and opening/ending scenes on the TV; closing the message returns to the underlying scene. The apartment stays hidden until the opening's `mapReveal` event, including across game-state polling and opening replay. TV command deduplication stays outside state updaters so React Strict Mode does not discard commands during development.
-- Settings include wall visibility and the host's finish-game action.
+- Settings include wall visibility and the host's finish-game action. The apartment uses one directional daylight source from the big-room window, soft environment fill, and no shadow rendering.
 - The scene and quest flow were visually checked in a desktop browser after the Next.js migration. The production build and formatting check passed.
 - Camera reset controls were removed from the HUD and settings; the scene still frames itself automatically on load.
 - TASK-012 adds a confirmed host action to finish a started room. The terminal state is persisted, sent to connected guest phones, and shown after guest reload; the host can create a new room while preserving the finished session.
