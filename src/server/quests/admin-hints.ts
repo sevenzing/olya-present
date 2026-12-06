@@ -48,6 +48,14 @@ export const adminQuestHints: Record<string, QuestHints> = {
     find: 'Подсказка: следующий квест можно найти, если нажать на записную книжку на кресле в твоей комнате.',
     solve: 'Подсказка: про адронный коллайдер - выдумка',
   },
+  'chicken-betrayal': {
+    find: 'Подсказка: следующий квест можно найти, если нажать на курочку на моем столе',
+    solve: 'Подсказка: внутри реальной курицы можно найти сокровище!',
+  },
+  'toaster-time-machine': {
+    find: 'Подсказка: слеующий квест можно найти, если нажать на тостер на кухне',
+    solve: '',
+  },
 };
 
 export function getAdminQuestHints(questId: string, title: string): QuestHints {

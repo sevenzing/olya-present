@@ -230,7 +230,7 @@ export const ru = {
     objectHint: '· нажми, чтобы взаимодействовать',
     inspect: 'Осмотреть',
     startQuest: 'Начать задание',
-    continueQuest: 'Продолжить задание',
+    continueQuest: 'Посмотреть готовое задание',
     brewCoffee: 'Сварить кофу',
     coffeeProgress: 'Проверить запас зёрен',
     coffeeNeeds: (count: number) => `Для кофе нужно ещё ${coffeeBeanCount(count)}.`,
@@ -337,17 +337,17 @@ export const ru = {
       {
         speaker: 'villain',
         state: 'idle',
-        text: 'Некоторые предметы - особые, через них можно открывать выполнения заданий.',
+        text: 'Некоторые предметы - особые, через них можно открыть глупенькие задания.',
       },
       {
         speaker: 'villain',
         state: 'think',
-        text: 'Ах, да, забыл сказать что ТЕКСТОВ заданий ты не увидишь, тексты будут знать только твои друзья.',
+        text: 'Ах, да, забыл сказать что ТЕКСТОВ заданий ты не увидишь, тексты будут даны твоим друзьям-помощникам!',
       },
       {
         speaker: 'villain',
         state: 'talk',
-        text: 'Можешь выполнять задания в любом порядке! Главное выполнить их все!',
+        text: 'Можешь выполнять задания в любом порядке!',
       },
       {
         speaker: 'villain',
@@ -367,7 +367,7 @@ export const ru = {
       },
     ] satisfies DialogueEntry[],
     ending: [
-      { speaker: 'villain', state: 'think', text: 'Ого, у тебя получилось?!' },
+      { speaker: 'villain', state: 'think', text: 'О, ты принесла мне чашечку кофе? Как мило' },
       {
         speaker: 'villain',
         state: 'drink',
@@ -380,13 +380,18 @@ export const ru = {
       },
       {
         speaker: 'villain',
+        state: 'drink',
+        text: '*Пьёт*',
+      },
+      {
+        speaker: 'villain',
         state: 'think',
-        text: 'Ну что ж, ладно. Ты собрала 100 кофейных зёрен и сварила лучший кофе в моей жизни...',
+        text: 'Ну что ж, ладно. Ты выполнила много заданий, собрала достаточно кофейных зёрен и сварила лучший кофе в моей жизни!',
       },
       {
         speaker: 'villain',
         state: 'laugh',
-        text: 'Думаю, тебе стоит заглянуть в круглый красный пуфик в своей комнате...',
+        text: 'Думаю, чтобы РЕАЛЬНО найти свой подарок, тебе стоит заглянуть в круглый красный пуфик в своей комнате...',
       },
       { type: 'giftReveal' },
     ] satisfies DialogueEntry[],
@@ -394,7 +399,7 @@ export const ru = {
       {
         speaker: 'villain',
         state: 'think',
-        text: 'Я думаю 100 зерен тебе хватит, чтобы сделать кофе.',
+        text: 'Я думаю столько зерен тебе хватит, чтобы сварить кофе.',
       },
       {
         speaker: 'villain',
@@ -404,15 +409,24 @@ export const ru = {
       {
         speaker: 'villain',
         state: 'laugh',
-        text: 'Если устала и хочешь понять где твой подарок - свари кофе и узнаешь.',
+        text: 'Но если устала и хочешь понять где твой подарок - свари кофе и узнаешь!',
+      },
+      {
+        speaker: 'olya',
+        state: 'talk',
+        text: 'Оки!',
       },
     ] satisfies DialogueEntry[],
     allQuestsComplete: [
-      { speaker: 'villain', state: 'surprise', text: 'Ты прошла ВСЕ задания, это реально круто!' },
+      {
+        speaker: 'villain',
+        state: 'surprise',
+        text: 'Ты прошла ВСЕ задания и собрала ВСЕ зерна, это реально круто!',
+      },
       {
         speaker: 'villain',
         state: 'talk',
-        text: 'Я надеюсь тебе понравилось, потому что мне - очень.',
+        text: 'Я надеюсь тебе понравилось, потому что мне - очень :)',
       },
       { speaker: 'villain', state: 'talk', text: 'С днем рождения, малышка!' },
     ] satisfies DialogueEntry[],
@@ -443,7 +457,8 @@ export const ru = {
     painting: 'Картина',
     paintingDescription: 'На картине медведь ест тефтельку, ничего не обычного.',
     notebook: 'Тетрадь',
-    notebookDescription: 'Пишу сюда заметки каждое утро. Интересно я заметка или утро? Лееееев',
+    notebookDescription:
+      'Каждый раз, когда я прошу вырвать листочек из этой тетради для меня, Лев начинает цирк с подписями...',
     phone: 'Телефон',
     phoneDescription: 'Мой телефончик. Я, кстати, купила его в Дубае!',
     connectFour: 'Настольная игра',
@@ -463,8 +478,7 @@ export const ru = {
     washingMachine: 'Стиральная машина',
     washingMachineDescription: 'Внутри, кажется, можно ненадолго заблудиться.',
     exerciseBook: 'Тетрадь',
-    exerciseBookDescription:
-      'Каждый раз, когда я прошу вырвать листочек из этой тетради для меня, Лев начинает цирк с подписями...',
+    exerciseBookDescription: 'Пишу сюда заметки каждое утро. Интересно я заметка или утро? Лееееев',
     fridge: 'Холодильник',
     fridgeDescription:
       'На холодильнике висит наш график. Немного переживаю, что в этом месяце у меня будет слишком мало Е-БАЛЛОВ',
