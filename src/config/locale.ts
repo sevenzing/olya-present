@@ -230,7 +230,7 @@ export const ru = {
     objectHint: '· нажми, чтобы взаимодействовать',
     inspect: 'Осмотреть',
     startQuest: 'Начать задание',
-    continueQuest: 'Посмотреть готовое задание',
+    continueQuest: 'Задание готово',
     brewCoffee: 'Сварить кофу',
     coffeeProgress: 'Проверить запас зёрен',
     coffeeNeeds: (count: number) => `Для кофе нужно ещё ${coffeeBeanCount(count)}.`,
