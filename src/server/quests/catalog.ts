@@ -77,8 +77,7 @@ export const serverQuests: ServerQuest[] = [
     answerType: 'Ответ в формате числа',
     objectId: 'quest-red-book-sofa-right-arm',
     showCode: 'show-5097',
-    instruction:
-      'На какой странице закладка в этой книге?',
+    instruction: 'На какой странице закладка в этой книге?',
     reward: 4,
     accepts: integerRange(147, 160),
   },
