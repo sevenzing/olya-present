@@ -1,6 +1,6 @@
 # Current project state
 
-Last updated: 2026-12-05
+Last updated: 2026-12-06
 
 ## Product stage
 
@@ -11,6 +11,8 @@ The product direction has expanded from a solo apartment quest into a live birth
 - Next.js App Router with TypeScript.
 - A client-rendered Three.js / React Three Fiber apartment loaded from `public/apartment.glb`.
 - Mouse camera controls, object selection, contextual interactions, hover highlighting, and wall visibility mode.
+- The apartment camera uses a 34-degree vertical field of view. It fits the model at the existing starting angle, sets wheel zoom by moving the camera, and moves closer to the work-room ottoman during the gift reveal.
+- The perspective camera adjusts its depth range to the apartment and camera distance. This improves depth precision for the thin rug and fog layers at distant views.
 - Object hover style is selected in `src/scene/highlight-config.ts`: the default is a white silhouette outline based on the object's meshes; the previous bounding-box outline remains available as `bounds`.
 - Multiplayer coffee-bean progression and a coffee-machine ending. Quest completion, rewards, coffee brewing, and final-dialogue completion are stored in Supabase and restored after TV reload.
 - Admin-sent hints and dialogue commands display over open game dialogs and opening/ending scenes on the TV; closing the message returns to the underlying scene. The apartment stays hidden until the opening's `mapReveal` event, including across game-state polling and opening replay. TV command deduplication stays outside state updaters so React Strict Mode does not discard commands during development.
@@ -84,7 +86,9 @@ New TV rooms and guest phones use anonymous Supabase Auth sessions without a use
 - Blender iteration 020 cuts through the rebuilt full walls at the work-room window, bedroom window, and entrance doorway. The Blender mesh is manifold, and 30 direct rays from both sides pass through those openings. `public/apartment.glb` currently contains this export. See `reports/scene-iteration-020-wall-openings.md`.
 - The marked laundry/closet area was checked at four corner columns; the full-height wall volume is continuous there. No geometry was added because a missing corner could not be reproduced from the current scene data. A close-up game view may be needed to locate any remaining visual issue.
 - The room fog polygons and room-content groups are authored in the current GLB as named `FogBounds_*` markers and `RoomContent_*` groups. The game renders the contours and hides room contents until access is granted. The iteration-023 contours were exported from the saved Blender file after the owner's manual point adjustments; the Blender source was not changed.
-- The current `public/apartment.glb` is Blender iteration 026. It includes the chicken on `computer-table-big-room` at 45°, places `microwave` and `toaster` under `RoomContent_BigRoom`, and places `olya-notes` under `RoomContent_WorkRoom`. The appliance and notes hierarchy changes preserve their positions in the apartment.
+- Blender iteration 026 includes the chicken on `computer-table-big-room` at 45°, places `microwave` and `toaster` under `RoomContent_BigRoom`, and places `olya-notes` under `RoomContent_WorkRoom`. The appliance and notes hierarchy changes preserve their positions in the apartment.
+- The current `public/apartment.glb` is Blender iteration 028, based on iteration 027. It preserves the washing-machine geometry and runtime root name `washing-machine` under `RoomContent_LaundryRoom`, while replacing its 4K textures with six 1024×1024 textures. The washer has 1,396 triangles and leaves about 13 cm clearance on each side of the laundry niche. The iteration export is `output/iterations/028-apartment-washing-machine-replacement.glb`.
+- The iteration-027 geometry-only washer test retained the 4K maps and did not resolve the browser hitch. The owner confirmed that reducing the washer texture resolution in iteration 028 improved the hitch. The whole apartment GLB fell from about 95 MiB to 68 MiB.
 - Room access and the short-wall door representation are implemented as specified in `docs/features/room-access.md`.
 - Short-view decision: keep door leaves visible and hide door frames.
 

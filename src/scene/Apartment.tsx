@@ -449,6 +449,49 @@ function ApartmentModel({
     </group>
   );
 }
+function getPerspectiveFitDistance(
+  bounds: THREE.Box3,
+  target: THREE.Vector3,
+  direction: THREE.Vector3,
+  fov: number,
+  aspect: number,
+) {
+  const right = new THREE.Vector3().crossVectors(direction, new THREE.Vector3(0, 1, 0)).normalize();
+  const up = new THREE.Vector3().crossVectors(right, direction).normalize();
+  const tanVertical = Math.tan((fov * Math.PI) / 360);
+  const tanHorizontal = tanVertical * aspect;
+  let fitDistance = 0;
+  for (const x of [bounds.min.x, bounds.max.x])
+    for (const y of [bounds.min.y, bounds.max.y])
+      for (const z of [bounds.min.z, bounds.max.z]) {
+        const offset = new THREE.Vector3(x, y, z).sub(target);
+        const depth = offset.dot(direction);
+        fitDistance = Math.max(
+          fitDistance,
+          depth + Math.abs(offset.dot(right)) / tanHorizontal,
+          depth + Math.abs(offset.dot(up)) / tanVertical,
+        );
+      }
+  return fitDistance;
+}
+
+function configurePerspectiveDepth(
+  camera: THREE.PerspectiveCamera,
+  sceneSize: THREE.Vector3,
+  cameraDistance: number,
+  maxCameraDistance: number,
+) {
+  const sceneDiagonal = sceneSize.length();
+  camera.near = getPerspectiveNear(cameraDistance, sceneDiagonal);
+  camera.far = Math.max(maxCameraDistance + sceneDiagonal * 1.5, sceneDiagonal * 4, 100);
+  camera.updateProjectionMatrix();
+}
+
+function getPerspectiveNear(cameraDistance: number, sceneDiagonal: number) {
+  const nearestSceneBound = cameraDistance - sceneDiagonal / 2;
+  return Math.max(0.5, Math.min(cameraDistance / 2, nearestSceneBound / 4));
+}
+
 function CameraRig({
   onFocusOttoman,
   scene,
@@ -459,119 +502,135 @@ function CameraRig({
   sceneBounds: THREE.Box3 | null;
 }) {
   const controls = useRef<ComponentRef<typeof OrbitControls> | null>(null);
-  const { camera } = useThree();
-  const start = useRef<{ position: THREE.Vector3; target: THREE.Vector3; zoom: number } | null>(
-    null,
-  );
+  const { camera, size } = useThree();
+  const perspective = camera as THREE.PerspectiveCamera;
+  const startDistance = useRef<number | null>(null);
+  const hasFittedScene = useRef(false);
+  const focusedOttoman = useRef(false);
   const transition = useRef<{
     elapsed: number;
     duration: number;
-    fromPosition: THREE.Vector3;
-    toPosition: THREE.Vector3;
     fromTarget: THREE.Vector3;
     toTarget: THREE.Vector3;
-    fromZoom: number;
-    toZoom: number;
+    direction: THREE.Vector3;
+    fromDistance: number;
+    toDistance: number;
   } | null>(null);
 
   const focusOttoman = useCallback(() => {
     const names = ['ottoman-work-room', 'ottoman', 'pouf-work-room', 'pouf'];
     let targetObject: THREE.Object3D | null = null;
     let bestMatch = Infinity;
-
     scene.traverse((node) => {
-      const name = node.name.toLowerCase();
-      const match = names.findIndex((candidate) => name.includes(candidate));
+      const match = names.findIndex((candidate) => node.name.toLowerCase().includes(candidate));
       if (match >= 0 && match < bestMatch) {
         targetObject = node;
         bestMatch = match;
       }
     });
-
     if (!targetObject || !controls.current) return;
-
     const bounds = new THREE.Box3().setFromObject(targetObject);
     if (bounds.isEmpty()) return;
-
-    const ortho = camera as THREE.OrthographicCamera;
+    focusedOttoman.current = true;
     const currentTarget = controls.current.target.clone();
     const nextTarget = bounds.getCenter(new THREE.Vector3());
-    const targetOffset = nextTarget.clone().sub(currentTarget);
-    const minZoom = controls.current.minZoom ?? 0;
-    const maxZoom = controls.current.maxZoom ?? Infinity;
-
+    const currentDistance = camera.position.distanceTo(currentTarget);
     transition.current = {
       elapsed: 0,
       duration: 1.25,
-      fromPosition: camera.position.clone(),
-      toPosition: camera.position.clone().add(targetOffset),
       fromTarget: currentTarget,
       toTarget: nextTarget,
-      fromZoom: ortho.zoom,
-      toZoom: THREE.MathUtils.clamp((start.current?.zoom ?? ortho.zoom) * 3.4, minZoom, maxZoom),
+      direction: camera.position.clone().sub(currentTarget).normalize(),
+      fromDistance: currentDistance,
+      toDistance: THREE.MathUtils.clamp(
+        (startDistance.current ?? currentDistance) / 3.4,
+        controls.current.minDistance,
+        controls.current.maxDistance,
+      ),
     };
   }, [camera, scene]);
 
   useEffect(() => onFocusOttoman(focusOttoman), [focusOttoman, onFocusOttoman]);
   useEffect(() => {
     if (!sceneBounds) return;
-    const ortho = camera as THREE.OrthographicCamera;
+    perspective.aspect = Math.max(size.width, 1) / Math.max(size.height, 1);
+    perspective.updateProjectionMatrix();
     const center = sceneBounds.getCenter(new THREE.Vector3());
     const sceneSize = sceneBounds.getSize(new THREE.Vector3());
+    if (hasFittedScene.current) {
+      if (focusedOttoman.current) return;
+      const currentTarget = controls.current?.target ?? center;
+      const direction = camera.position.clone().sub(currentTarget).normalize();
+      const fitDistance = getPerspectiveFitDistance(
+        sceneBounds,
+        currentTarget,
+        direction,
+        perspective.fov,
+        perspective.aspect,
+      );
+      const requiredDistance = fitDistance * 1.2;
+      if (camera.position.distanceTo(currentTarget) < requiredDistance) {
+        if (controls.current) {
+          controls.current.maxDistance = Math.max(controls.current.maxDistance, requiredDistance);
+        }
+        camera.position.copy(currentTarget).addScaledVector(direction, requiredDistance);
+        controls.current?.update();
+      }
+      configurePerspectiveDepth(
+        perspective,
+        sceneSize,
+        camera.position.distanceTo(center),
+        Math.max(controls.current?.maxDistance ?? 0, requiredDistance),
+      );
+      return;
+    }
     const target = controls.current?.target.clone() ?? new THREE.Vector3();
     const direction = camera.position.clone().sub(target).normalize();
-
-    // Put the camera outside a sphere that contains the whole apartment. The
-    // orthographic zoom is then fitted from the projected bounds corners.
-    camera.position.copy(center).addScaledVector(direction, Math.max(sceneSize.length() * 1.8, 10));
+    const fitDistance = getPerspectiveFitDistance(
+      sceneBounds,
+      center,
+      direction,
+      perspective.fov,
+      perspective.aspect,
+    );
+    camera.position
+      .copy(center)
+      .addScaledVector(direction, Math.max(fitDistance * 1.2, sceneSize.length() * 0.1));
     camera.lookAt(center);
     if (controls.current) controls.current.target.copy(center);
     camera.updateMatrixWorld(true);
-    camera.updateProjectionMatrix();
-
-    let maxX = 0,
-      maxY = 0;
-    for (const x of [sceneBounds.min.x, sceneBounds.max.x])
-      for (const y of [sceneBounds.min.y, sceneBounds.max.y])
-        for (const z of [sceneBounds.min.z, sceneBounds.max.z]) {
-          const corner = new THREE.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse);
-          maxX = Math.max(maxX, Math.abs(corner.x));
-          maxY = Math.max(maxY, Math.abs(corner.y));
-        }
-    const fitZoom =
-      Math.min((ortho.right - ortho.left) / (2 * maxX), (ortho.top - ortho.bottom) / (2 * maxY)) /
-      1.45;
-    ortho.zoom = Math.max(fitZoom, 0.001);
-    ortho.updateProjectionMatrix();
     controls.current?.update();
-    const fittedTarget = controls.current?.target.clone() ?? center;
-    const zoom = ortho.zoom;
-    start.current = { position: camera.position.clone(), target: fittedTarget, zoom };
+    const distance = camera.position.distanceTo(center);
+    startDistance.current = distance;
     if (controls.current) {
-      // Keep ordinary wheel ticks gentle, while leaving enough headroom for
-      // close inspection and preventing a huge zoom-out.
-      controls.current.minZoom = zoom * 0.78;
-      controls.current.maxZoom = zoom * 5;
+      controls.current.minDistance = distance / 5;
+      controls.current.maxDistance = distance / 0.78;
       controls.current.update();
     }
-  }, [camera, sceneBounds]);
+    configurePerspectiveDepth(
+      perspective,
+      sceneSize,
+      camera.position.distanceTo(center),
+      distance / 0.78,
+    );
+    hasFittedScene.current = true;
+  }, [camera, perspective, sceneBounds, size.height, size.width]);
+
   useFrame((_, delta) => {
     if (!controls.current || !sceneBounds) return;
-    const ortho = camera as THREE.OrthographicCamera;
-
+    const control = controls.current;
     if (transition.current) {
       const movement = transition.current;
       movement.elapsed = Math.min(movement.elapsed + delta, movement.duration);
       const progress = movement.elapsed / movement.duration;
-      const easedProgress = 1 - (1 - progress) ** 3;
-      camera.position.lerpVectors(movement.fromPosition, movement.toPosition, easedProgress);
-      controls.current.target.lerpVectors(movement.fromTarget, movement.toTarget, easedProgress);
-      ortho.zoom = THREE.MathUtils.lerp(movement.fromZoom, movement.toZoom, easedProgress);
-      ortho.updateProjectionMatrix();
+      const eased = 1 - (1 - progress) ** 3;
+      control.target.lerpVectors(movement.fromTarget, movement.toTarget, eased);
+      const distance = THREE.MathUtils.lerp(movement.fromDistance, movement.toDistance, eased);
+      camera.position.copy(control.target).addScaledVector(movement.direction, distance);
       if (progress === 1) transition.current = null;
     }
 
-    const target = controls.current.target;
+    const target = control.target;
     const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).normalize();
     const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1).normalize();
     let minRight = Infinity,
@@ -589,8 +648,18 @@ function CameraRig({
           minUp = Math.min(minUp, projectedUp);
           maxUp = Math.max(maxUp, projectedUp);
         }
-    const halfWidth = (ortho.right - ortho.left) / (2 * ortho.zoom);
-    const halfHeight = (ortho.top - ortho.bottom) / (2 * ortho.zoom);
+    const distance = camera.position.distanceTo(target);
+    const center = sceneBounds.getCenter(new THREE.Vector3());
+    const nextNear = getPerspectiveNear(
+      camera.position.distanceTo(center),
+      sceneBounds.getSize(new THREE.Vector3()).length(),
+    );
+    if (Math.abs(perspective.near - nextNear) > Math.max(0.05, perspective.near * 0.05)) {
+      perspective.near = nextNear;
+      perspective.updateProjectionMatrix();
+    }
+    const halfHeight = distance * Math.tan((perspective.fov * Math.PI) / 360);
+    const halfWidth = halfHeight * perspective.aspect;
     const insetRight = Math.min(halfWidth * 0.28, (maxRight - minRight) * 0.5);
     const insetUp = Math.min(halfHeight * 0.28, (maxUp - minUp) * 0.5);
     const targetRight = target.dot(right),
@@ -605,6 +674,7 @@ function CameraRig({
       .addScaledVector(right, boundedRight - targetRight)
       .addScaledVector(up, boundedUp - targetUp);
   });
+
   return (
     <OrbitControls
       ref={controls}
@@ -656,10 +726,9 @@ export function Apartment({
   );
   return (
     <Canvas
-      orthographic
       shadows
       dpr={[1, 1.6]}
-      camera={{ position: [9, 11, 13], zoom: 1.5, near: 0.1, far: 1000 }}
+      camera={{ position: [9, 11, 13], fov: 34, near: 0.5, far: 500 }}
       onPointerMissed={onDismiss}
       onContextMenu={(e) => e.preventDefault()}
       gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.36 }}
