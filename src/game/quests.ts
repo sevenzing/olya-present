@@ -106,13 +106,6 @@ export const objects: InteractiveObject[] = [
     dialogue: ru.objects.ovenDescription,
   },
   {
-    id: 'rest-chair-work-room',
-    label: ru.objects.workRoomChair,
-    names: ['rest-chair-work-room'],
-    action: 'inspect',
-    dialogue: ru.objects.workRoomChairDescription,
-  },
-  {
     id: 'shower-cabinet',
     label: ru.objects.showerCabinet,
     names: ['shower-cabinet'],
