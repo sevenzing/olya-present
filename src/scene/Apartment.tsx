@@ -677,7 +677,7 @@ function CameraRig({
       enablePan
       panSpeed={0.65}
       enableZoom
-      zoomSpeed={0.35}
+      zoomSpeed={1.5}
       minPolarAngle={0.38}
       maxPolarAngle={1.43}
       screenSpacePanning
