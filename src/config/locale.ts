@@ -543,5 +543,7 @@ export const ru = {
 
     radiatorWorkRoom: 'Радиатор',
     radiatorWorkRoomDescription: 'Вот бы он работал по ночам...',
+    nightstandBedroom: 'Тумбочка',
+    nightstandBedroomDescription: 'Вроде это тумбочка Льва, наверное другая тумбочка моя..?',
   },
 } as const;

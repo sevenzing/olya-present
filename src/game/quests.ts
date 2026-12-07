@@ -106,9 +106,9 @@ export const objects: InteractiveObject[] = [
     dialogue: ru.objects.ovenDescription,
   },
   {
-    id: 'chair-work-room',
+    id: 'rest-chair-work-room',
     label: ru.objects.workRoomChair,
-    names: ['chair-work-room'],
+    names: ['rest-chair-work-room'],
     action: 'inspect',
     dialogue: ru.objects.workRoomChairDescription,
   },
@@ -202,5 +202,19 @@ export const objects: InteractiveObject[] = [
     names: ['radiator-work-room'],
     action: 'inspect',
     dialogue: ru.objects.radiatorWorkRoomDescription,
+  },
+  {
+    id: 'nightstand-left',
+    label: ru.objects.nightstandBedroom,
+    names: ['nightstand-left'],
+    action: 'inspect',
+    dialogue: ru.objects.nightstandBedroomDescription,
+  },
+  {
+    id: 'nightstand-right',
+    label: ru.objects.nightstandBedroom,
+    names: ['nightstand-right'],
+    action: 'inspect',
+    dialogue: ru.objects.nightstandBedroomDescription,
   },
 ];

@@ -586,7 +586,7 @@ function CameraRig({
     );
     camera.position
       .copy(center)
-      .addScaledVector(direction, Math.max(fitDistance * 1.2, sceneSize.length() * 0.1));
+      .addScaledVector(direction, Math.max(fitDistance * 0.85, sceneSize.length() * 0.1));
     camera.lookAt(center);
     if (controls.current) controls.current.target.copy(center);
     camera.updateMatrixWorld(true);
@@ -594,7 +594,7 @@ function CameraRig({
     const distance = camera.position.distanceTo(center);
     startDistance.current = distance;
     if (controls.current) {
-      controls.current.minDistance = distance / 5;
+      controls.current.minDistance = distance / 15;
       controls.current.maxDistance = distance / 0.78;
       controls.current.update();
     }
